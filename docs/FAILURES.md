@@ -36,3 +36,14 @@ Fixed by: pinning both cases as test files; the validation service must handle "
 Error: `AssertionError: no report written.` in CI, while KoSIT itself printed `Acceptable: 1 Rejected: 0 ... Validation successful!` with empty stderr.
 Tried: the same tests on Windows, where they passed, because Docker Desktop ignores bind-mount permissions.
 Fixed by: making the private temp output folder writable for the container's own non-root user (uid 10001). The first CI run caught a bug that my laptop never could, and the same mount pattern in the validation service now has to be fixed before it can be merged.
+
+## 2026-11-27 — Strict type checking rejected code whose tests all passed
+Error: `nocap/kosit.py:105: error: Incompatible return value type (got "str", expected "Literal['format_error', …] | None")`, and the same for the severity mapping.
+Tried: nothing before; this was the first mypy --strict run on code that had passing tests.
+Fixed by: rewriting both mappings as explicit branches that return only the allowed values. The behaviour did not change; the point is that the type checker can now prove the result type is one of the values the API contract allows.
+
+## 2026-11-27 — One unquoted colon broke the whole API spec
+Error: `yaml.scanner.ScannerError: mapping values are not allowed here … line 742` in the OpenAPI file.
+Tried: reading the file as YAML the way any tool would, in the first test run.
+Fixed by: quoting the description that contained "KoSIT step: xml = …". The test that loads the spec and checks every example against it caught it before anything was built on it.
+

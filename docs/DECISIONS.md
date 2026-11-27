@@ -72,3 +72,19 @@ Every upload is untrusted input. Python's standard XML parser is open to entity-
 Further libraries for the parser: pydantic for the internal invoice model and pypdf to pull the
 embedded XML out of a ZUGFeRD PDF (never reading the PDF picture). All versions are pinned in a
 hashed lock file so CI installs exactly what I tested.
+
+## 2026-11-28 — A file that never reached the validator gets no validator verdict
+Some uploads are stopped before the KoSIT validator runs: a PDF with no invoice XML inside, a
+ZUGFeRD MINIMUM or BASIC-WL file (not a valid e-invoice format), an unreadable PDF, or XML with
+entity declarations that I refuse for security. For these the result says `assessment: null`
+("the validator was not asked") and names the reason, instead of pretending KoSIT rejected them.
+MINIMUM and BASIC-WL are not sent to KoSIT at all: the XRechnung configuration has no scenario for
+them, so the report would only say "no scenario matched" and tell the user nothing new.
+Revisit when: the validator configuration covers ZUGFeRD profiles directly.
+
+## 2026-11-28 — Lock files are built inside the same Python as CI
+My laptop runs Python 3.14 on Windows, CI runs 3.12 on Linux. A lock file compiled on the laptop
+could pin different versions than CI needs, so `make lock` runs pip-compile inside a pinned
+python:3.12-slim image. `pyproject.toml` says what the backend needs (lower bounds), the lock says
+exactly what runs (versions plus SHA-256 hashes).
+

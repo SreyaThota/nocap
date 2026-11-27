@@ -25,9 +25,16 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   2.5.2 package, plus 2 MINIMUM and 2 BASIC-WL from a public corpus, because FeRD's package has
   none of those two profiles), and the first CI pipeline on GitHub Actions, which runs every test
   against the real validator container and fails if any test is skipped.
+  Late evening: the validator's XML report is now turned into structured findings (rule id,
+  severity, step, location, the official message unchanged); the backend has a pinned, hashed
+  dependency lock and CI checks lint (ruff) and types (mypy strict); the API contract is written
+  down as OpenAPI 3.1 and every example response is tested against it; and uploads are detected
+  from their bytes (UBL, CII or ZUGFeRD PDF), with the embedded XML pulled out of the PDF and the
+  ZUGFeRD profile read from it.
 - Number: all 86 official samples are ACCEPTABLE, all 18 broken files are rejected with exactly the
-  expected rules, and every ZUGFeRD PDF embeds the profile its folder promises. 35 tests pass on
-  main (2 skipped on Windows because `make` is missing; CI runs them). First green CI run: 52.5 s.
+  expected rules, and every ZUGFeRD PDF embeds the profile its folder promises. 71 tests pass on
+  main (3 skipped on Windows because `make` is missing; CI runs them). First green CI run: 52.5 s.
+  For all 57 ZUGFeRD invoice PDFs the extracted XML is byte for byte the XML FeRD publishes next to it.
 - Surprise: 4 official samples are ACCEPTABLE although their reports contain error-level rules
   ("Fehler derzeit toleriert"). "The report has errors" is not the same as "KoSIT rejects it".
 - Screenshot: TODO
