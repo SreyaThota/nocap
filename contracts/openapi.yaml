@@ -1,10 +1,840 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.0.1
+  version: 0.1.0
+  summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
-    Starter contract. Endpoints are added by proposal (see the private coordination file),
-    with example responses in contracts/examples/ before they are implemented.
-paths: {}
+    v0.1 is receiving only: upload one file, follow the check step by step, read the result,
+    download KoSIT's original report or an export for the accountant, delete the check.
+
+
+    Rules that hold for every response:
+
+    - JSON in UTF-8; timestamps are RFC 3339 in UTC; money is a decimal string with two places ("336.90").
+
+    - `validation.assessment` is KoSIT's accept/reject, copied verbatim. It is the only source of truth.
+    `validation.outcome` (the colour) is derived from it and never decided by NoCap or by an AI model.
+
+    - `findings` are KoSIT messages only. `hints` are NoCap's own sanity hints, kept separate so a hint
+    can never look like an official rule.
+
+    - Errors are RFC 9457 problem details (`application/problem+json`) with a stable `code`.
+
+
+    Every response in this file has an example in contracts/examples/ (linked with `externalValue`).
+    Checks against official rules. Not tax advice.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: Same origin as the web app.
+tags:
+  - name: checks
+    description: Upload an invoice and follow its check.
+  - name: evidence
+    description: KoSIT's original report and exports for the accountant.
+security:
+  - session: []
+
+paths:
+  /v1/checks:
+    post:
+      tags: [checks]
+      operationId: createCheck
+      summary: Upload one invoice and start a check
+      description: >
+        Accepts one XRechnung (.xml) or ZUGFeRD/Factur-X (.pdf) file of at most 10 MB. The check runs in
+        the background; poll `GET /v1/checks/{check_id}` for its progress. The first request without a
+        session cookie gets a new anonymous session.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/octet-stream
+                  description: The invoice file (.xml or .pdf).
+            encoding:
+              file:
+                contentType: application/xml, text/xml, application/pdf
+      responses:
+        "202":
+          description: Check created and queued.
+          headers:
+            Location:
+              description: URL of the new check.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckStatus"
+              examples:
+                created:
+                  externalValue: examples/check-created.json
+        "413":
+          $ref: "#/components/responses/FileTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedType"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+    get:
+      tags: [checks]
+      operationId: listChecks
+      summary: History of this session's checks, newest first
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Value of `next_cursor` from the previous page.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of checks.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckList"
+              examples:
+                history:
+                  externalValue: examples/checks-list.json
+
+  /v1/checks/{check_id}:
+    parameters:
+      - $ref: "#/components/parameters/CheckId"
+    get:
+      tags: [checks]
+      operationId: getCheck
+      summary: Progress of a check (drives the read / validate / explain animation)
+      description: >
+        Poll about once per second until `status` is `done` or `failed`. `explain` is `skipped` when
+        there is nothing to explain.
+      responses:
+        "200":
+          description: Current status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckStatus"
+              examples:
+                validating:
+                  externalValue: examples/check-status-validating.json
+                done:
+                  externalValue: examples/check-status-done.json
+                done_nothing_to_explain:
+                  externalValue: examples/check-status-done-nothing-to-explain.json
+                failed:
+                  externalValue: examples/check-status-failed.json
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [checks]
+      operationId: deleteCheck
+      summary: Delete the upload, the KoSIT report and the result
+      responses:
+        "204":
+          description: Deleted. Nothing about this check is kept.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/checks/{check_id}/result:
+    parameters:
+      - $ref: "#/components/parameters/CheckId"
+    get:
+      tags: [checks]
+      operationId: getCheckResult
+      summary: The result of a finished check
+      responses:
+        "200":
+          description: KoSIT's assessment, the derived outcome, findings and hints.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckResult"
+              examples:
+                valid:
+                  externalValue: examples/result-valid.json
+                valid_with_notes:
+                  externalValue: examples/result-valid-with-notes.json
+                invalid:
+                  externalValue: examples/result-invalid.json
+                invalid_format:
+                  externalValue: examples/result-invalid-format.json
+                unknown_document_type:
+                  externalValue: examples/result-unknown-document-type.json
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ResultNotReady"
+
+  /v1/checks/{check_id}/report:
+    parameters:
+      - $ref: "#/components/parameters/CheckId"
+    get:
+      tags: [evidence]
+      operationId: getCheckReport
+      summary: KoSIT's original report, unchanged
+      description: >
+        The validation report exactly as the KoSIT validator wrote it, as evidence of the check.
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [xml, html]
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/xml:
+              schema:
+                type: string
+            text/html:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ResultNotReady"
+
+  /v1/checks/{check_id}/export:
+    parameters:
+      - $ref: "#/components/parameters/CheckId"
+    get:
+      tags: [evidence]
+      operationId: exportCheck
+      summary: Export for the accountant
+      description: >
+        CSV: one row per finding with the columns file, invoice_number, issue_date, seller, total_gross,
+        outcome, rule_id, severity, category, kosit_message, what_to_do_de. PDF: a summary plus KoSIT's report.
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [csv, pdf]
+      responses:
+        "200":
+          description: The export file.
+          headers:
+            Content-Disposition:
+              description: attachment; filename=...
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                contentMediaType: application/pdf
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/ResultNotReady"
+
 components:
-  schemas: {}
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: nocap_session
+      description: >
+        Anonymous HttpOnly session cookie, set on the first upload. History and access are per session.
+        Magic-link sign-in comes in a later version.
+
+  parameters:
+    CheckId:
+      name: check_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    NotFound:
+      description: The check does not exist, was deleted, or belongs to another session.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            not_found:
+              externalValue: examples/error-not-found.json
+    ResultNotReady:
+      description: The check is still running.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            result_not_ready:
+              externalValue: examples/error-result-not-ready.json
+    FileTooLarge:
+      description: The file is larger than 10 MB.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/FileTooLargeProblem"
+          examples:
+            file_too_large:
+              externalValue: examples/error-file-too-large.json
+    UnsupportedType:
+      description: Not an .xml or .pdf file.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            unsupported_type:
+              externalValue: examples/error-unsupported-type.json
+    RateLimited:
+      description: Too many uploads from this session or address.
+      headers:
+        Retry-After:
+          description: Seconds to wait before the next upload.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/RateLimitedProblem"
+          examples:
+            rate_limited:
+              externalValue: examples/error-rate-limited.json
+
+  schemas:
+    Timestamp:
+      type: string
+      format: date-time
+      pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+      description: RFC 3339, always UTC (Z).
+
+    Money:
+      type: string
+      pattern: "^-?\\d+\\.\\d{2}$"
+      description: Decimal amount with exactly two places, as a string so no precision is lost.
+      examples: ["336.90"]
+
+    CheckLink:
+      type: string
+      pattern: "^/v1/checks/[0-9a-f-]{36}(/.*)?$"
+
+    Problem:
+      type: object
+      description: RFC 9457 problem details. `code` is stable; `title` and `detail` are for people.
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        code:
+          type: string
+          enum:
+            - file_too_large
+            - unsupported_type
+            - rate_limited
+            - not_found
+            - result_not_ready
+            - validator_unavailable
+
+    FileTooLargeProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [limit_bytes]
+          properties:
+            code:
+              const: file_too_large
+            status:
+              const: 413
+            limit_bytes:
+              type: integer
+              const: 10485760
+
+    RateLimitedProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [retry_after_seconds]
+          properties:
+            code:
+              const: rate_limited
+            status:
+              const: 429
+            retry_after_seconds:
+              type: integer
+              minimum: 1
+
+    Step:
+      type: object
+      additionalProperties: false
+      required: [key, state]
+      properties:
+        key:
+          type: string
+          enum: [read, validate, explain]
+        state:
+          type: string
+          enum: [pending, active, done, skipped, failed]
+
+    CheckStatus:
+      type: object
+      additionalProperties: false
+      required: [id, status, steps, created_at, updated_at, file, error, links]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued, reading, validating, explaining, done, failed]
+        steps:
+          type: array
+          description: Always read, validate, explain, in this order.
+          minItems: 3
+          maxItems: 3
+          prefixItems:
+            - allOf: [{ $ref: "#/components/schemas/Step" }, { properties: { key: { const: read } } }]
+            - allOf: [{ $ref: "#/components/schemas/Step" }, { properties: { key: { const: validate } } }]
+            - allOf: [{ $ref: "#/components/schemas/Step" }, { properties: { key: { const: explain } } }]
+        created_at:
+          $ref: "#/components/schemas/Timestamp"
+        updated_at:
+          $ref: "#/components/schemas/Timestamp"
+        file:
+          type: object
+          additionalProperties: false
+          required: [name, size_bytes]
+          properties:
+            name:
+              type: string
+              description: The uploaded file name, for display only.
+            size_bytes:
+              type: integer
+              minimum: 0
+              maximum: 10485760
+        error:
+          description: Set only when status is failed.
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Problem"
+        links:
+          type: object
+          additionalProperties: false
+          required: [self, result]
+          properties:
+            self:
+              $ref: "#/components/schemas/CheckLink"
+            result:
+              description: Set only when status is done.
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/CheckLink"
+
+    CheckList:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckListItem"
+        next_cursor:
+          type: [string, "null"]
+
+    CheckListItem:
+      type: object
+      additionalProperties: false
+      required: [id, file_name, created_at, status, outcome, error_count, links]
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_name:
+          type: string
+        created_at:
+          $ref: "#/components/schemas/Timestamp"
+        status:
+          type: string
+          enum: [queued, reading, validating, explaining, done, failed]
+        outcome:
+          description: Null until the check is done.
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Outcome"
+        error_count:
+          type: [integer, "null"]
+          minimum: 0
+        links:
+          type: object
+          additionalProperties: false
+          required: [self]
+          properties:
+            self:
+              $ref: "#/components/schemas/CheckLink"
+
+    Outcome:
+      type: string
+      enum: [valid, valid_with_notes, invalid]
+      description: >
+        Derived from KoSIT, never decided: reject → invalid (red); accept with any error, warning or hint →
+        valid_with_notes (yellow); otherwise valid (green). Information messages stay green.
+
+    CheckResult:
+      type: object
+      additionalProperties: false
+      required:
+        [id, status, created_at, completed_at, delete_after, file, format, invoice, validation, findings, hints, links]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          const: done
+        created_at:
+          $ref: "#/components/schemas/Timestamp"
+        completed_at:
+          $ref: "#/components/schemas/Timestamp"
+        delete_after:
+          $ref: "#/components/schemas/Timestamp"
+          description: When the upload, report and result are deleted automatically. Retention period not decided yet.
+        file:
+          type: object
+          additionalProperties: false
+          required: [name, size_bytes, sha256, media_type]
+          properties:
+            name:
+              type: string
+            size_bytes:
+              type: integer
+              minimum: 0
+              maximum: 10485760
+            sha256:
+              type: string
+              pattern: "^[0-9a-f]{64}$"
+            media_type:
+              type: string
+              enum: [application/xml, application/pdf]
+        format:
+          $ref: "#/components/schemas/Format"
+        invoice:
+          description: Key invoice data read from the XML. Null when the file could not be read as an invoice.
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/InvoiceSummary"
+        validation:
+          $ref: "#/components/schemas/Validation"
+        findings:
+          type: array
+          description: KoSIT messages only, in report order. Repeated rules stay repeated.
+          items:
+            $ref: "#/components/schemas/Finding"
+        hints:
+          type: array
+          description: >
+            NoCap's own sanity hints, never official rules. Item fields are defined by contract proposal
+            together with the hint engine; until then this list is always empty.
+          maxItems: 0
+        links:
+          type: object
+          additionalProperties: false
+          required: [self, result, report_xml, report_html, export_csv, export_pdf]
+          properties:
+            self:
+              $ref: "#/components/schemas/CheckLink"
+            result:
+              $ref: "#/components/schemas/CheckLink"
+            report_xml:
+              $ref: "#/components/schemas/CheckLink"
+            report_html:
+              $ref: "#/components/schemas/CheckLink"
+            export_csv:
+              $ref: "#/components/schemas/CheckLink"
+            export_pdf:
+              $ref: "#/components/schemas/CheckLink"
+
+    Format:
+      type: object
+      additionalProperties: false
+      required: [syntax, container, specification, profile, customization_id]
+      properties:
+        syntax:
+          type: [string, "null"]
+          enum: [ubl, cii, null]
+          description: Null when the XML is not a known invoice syntax.
+        container:
+          type: string
+          enum: [xml, pdf]
+        specification:
+          type: [string, "null"]
+          examples: ["XRechnung 3.0"]
+        profile:
+          type: [string, "null"]
+          description: ZUGFeRD/Factur-X profile for PDFs; null for plain XML.
+        customization_id:
+          type: [string, "null"]
+          description: BT-24 exactly as in the file.
+
+    InvoiceSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - issue_date
+        - due_date
+        - currency
+        - seller_name
+        - buyer_name
+        - buyer_reference
+        - total_net
+        - total_vat
+        - total_gross
+        - amount_due
+        - line_count
+      properties:
+        number:
+          type: [string, "null"]
+          description: BT-1
+        issue_date:
+          type: [string, "null"]
+          format: date
+          description: BT-2
+        due_date:
+          type: [string, "null"]
+          format: date
+          description: BT-9
+        currency:
+          type: [string, "null"]
+          description: BT-5
+        seller_name:
+          type: [string, "null"]
+          description: BT-27
+        buyer_name:
+          type: [string, "null"]
+          description: BT-44
+        buyer_reference:
+          type: [string, "null"]
+          description: BT-10
+        total_net:
+          $ref: "#/components/schemas/Money"
+          description: BT-109
+        total_vat:
+          $ref: "#/components/schemas/Money"
+          description: BT-110
+        total_gross:
+          $ref: "#/components/schemas/Money"
+          description: BT-112
+        amount_due:
+          $ref: "#/components/schemas/Money"
+          description: BT-115
+        line_count:
+          type: integer
+          minimum: 0
+
+    Validation:
+      type: object
+      additionalProperties: false
+      required: [engine, configuration, scenario, assessment, outcome, invalid_reason, counts]
+      properties:
+        engine:
+          type: string
+          pattern: "^KoSIT Validator "
+        configuration:
+          type: string
+        scenario:
+          type: [string, "null"]
+          description: KoSIT scenario name. Null when no XRechnung scenario matched the file.
+        assessment:
+          type: string
+          enum: [accept, reject]
+          description: KoSIT's verdict, copied verbatim. The only source of truth.
+        outcome:
+          $ref: "#/components/schemas/Outcome"
+        invalid_reason:
+          description: >
+            Set only when outcome is invalid; the worst reason wins: format_error (not well-formed or schema
+            error), unknown_document_type (well-formed XML without a matching XRechnung scenario; a format
+            error wins over it), vat_relevant_rule_error, unclassified_rule_error (a rule without a sourced
+            mapping yet), other_rule_error_only.
+          type: [string, "null"]
+          enum:
+            - format_error
+            - unknown_document_type
+            - vat_relevant_rule_error
+            - unclassified_rule_error
+            - other_rule_error_only
+            - null
+        counts:
+          type: object
+          additionalProperties: false
+          required: [error, warning, information]
+          properties:
+            error:
+              type: integer
+              minimum: 0
+            warning:
+              type: integer
+              minimum: 0
+            information:
+              type: integer
+              minimum: 0
+      if:
+        properties:
+          outcome:
+            const: invalid
+      then:
+        properties:
+          assessment:
+            const: reject
+          invalid_reason:
+            type: string
+      else:
+        properties:
+          assessment:
+            const: accept
+          invalid_reason:
+            type: "null"
+
+    Finding:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - step
+        - rule_id
+        - severity
+        - tolerated
+        - category
+        - category_source
+        - business_terms
+        - location
+        - kosit_message
+        - explanation
+      properties:
+        id:
+          type: string
+          pattern: "^f\\d+$"
+        step:
+          type: string
+          enum: [xml, schema, business_rules]
+          description: "KoSIT step: xml = not well-formed, schema = XSD, business_rules = Schematron."
+        rule_id:
+          type: string
+        severity:
+          type: string
+          enum: [error, warning, information]
+        tolerated:
+          type: boolean
+          description: True for an error KoSIT accepts anyway ("Fehler derzeit toleriert").
+        category:
+          description: Errors only. Anything other than unclassified needs a sourced fact (category_source).
+          type: [string, "null"]
+          enum: [format, vat_relevant, other_business_rule, unclassified, null]
+        category_source:
+          description: Fact id in docs/PROBLEM.md (for example L-13) that backs the category.
+          type: [string, "null"]
+          pattern: "^L-\\d{2}$"
+        business_terms:
+          type: array
+          items:
+            type: string
+            pattern: "^B[TG]-\\d+$"
+        location:
+          type: object
+          additionalProperties: false
+          required: [xpath, line]
+          properties:
+            xpath:
+              type: [string, "null"]
+            line:
+              type: [integer, "null"]
+              minimum: 1
+        kosit_message:
+          type: string
+          minLength: 1
+          description: KoSIT's message, verbatim.
+        explanation:
+          description: Errors only; null for warnings and information.
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Explanation"
+
+    Explanation:
+      type: object
+      additionalProperties: false
+      required: [status, who_should_fix_it, de, en]
+      description: >
+        Plain-language explanation of one error. pending = still being written; unavailable = AI is off or
+        failed, show kosit_message instead. The explanation never changes the assessment.
+      properties:
+        status:
+          type: string
+          enum: [pending, ready, unavailable]
+        who_should_fix_it:
+          type: [string, "null"]
+          enum: [sender, recipient, both, null]
+        de:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/ExplanationText"
+        en:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/ExplanationText"
+      if:
+        properties:
+          status:
+            const: ready
+      then:
+        properties:
+          who_should_fix_it:
+            type: string
+          de:
+            type: object
+          en:
+            type: object
+      else:
+        properties:
+          who_should_fix_it:
+            type: "null"
+          de:
+            type: "null"
+          en:
+            type: "null"
+
+    ExplanationText:
+      type: object
+      additionalProperties: false
+      required: [what_is_wrong, why_it_matters, what_to_do]
+      properties:
+        what_is_wrong:
+          type: string
+          minLength: 1
+        why_it_matters:
+          type: string
+          minLength: 1
+        what_to_do:
+          type: string
+          minLength: 1
