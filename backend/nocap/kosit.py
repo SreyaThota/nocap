@@ -1,0 +1,235 @@
+"""KoSIT validator: run it in Docker and turn its XML report into structured findings.
+
+KoSIT is the only judge of validity. This module never decides validity itself: `assessment`
+is copied from the report, and `outcome` / `invalid_reason` are derived from it with the rules
+written down in contracts (tests/test_contract_examples.py on be/P0-10).
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+IMAGE = "nocap-validator:1.6.3-xr3.0.2-2026-08-31"
+CONFIGURATION = "XRechnung 3.0.2 (validator-configuration-xrechnung 2026-08-31)"
+NS = {"rep": "http://www.xoev.de/de/validator/varl/1", "s": "http://www.xoev.de/de/validator/framework/1/scenarios"}
+
+# PROBLEM.md fact that says a format error means "not an e-invoice".
+FORMAT_ERROR_SOURCE = "L-12"
+
+Severity = Literal["error", "warning", "information"]
+Step = Literal["xml", "schema", "business_rules"]
+Category = Literal["format", "vat_relevant", "other_business_rule", "unclassified"]
+Assessment = Literal["accept", "reject"]
+Outcome = Literal["valid", "valid_with_notes", "invalid"]
+InvalidReason = Literal[
+    "format_error", "vat_relevant_rule_error", "other_rule_error_only",
+    "unclassified_rule_error", "unknown_document_type",
+]
+
+_BUSINESS_TERM = re.compile(r"\b(B[TG]-\d+)\b")
+
+
+class KositError(Exception):
+    """The validator could not run or produced no usable report. Never means "invalid"."""
+
+
+@dataclass(frozen=True)
+class Location:
+    xpath: str | None
+    line: int | None
+
+
+@dataclass(frozen=True)
+class Finding:
+    id: str
+    step: Step
+    rule_id: str
+    severity: Severity
+    tolerated: bool
+    category: Category | None
+    category_source: str | None
+    business_terms: list[str]
+    location: Location
+    kosit_message: str
+
+
+@dataclass(frozen=True)
+class KositReport:
+    engine: str
+    configuration: str
+    scenario: str | None
+    assessment: Assessment
+    findings: list[Finding] = field(default_factory=list)
+
+    @property
+    def counts(self) -> dict[str, int]:
+        counts = {"error": 0, "warning": 0, "information": 0}
+        for f in self.findings:
+            counts[f.severity] += 1
+        return counts
+
+    @property
+    def outcome(self) -> Outcome:
+        """Red only if KoSIT rejects. Yellow if KoSIT accepts with any error or warning.
+
+        Sanity hints (P1-05) can also turn a result yellow; that happens where hints are joined in.
+        """
+        if self.assessment == "reject":
+            return "invalid"
+        if any(f.severity in ("error", "warning") for f in self.findings):
+            return "valid_with_notes"
+        return "valid"
+
+    @property
+    def invalid_reason(self) -> InvalidReason | None:
+        """Worst category wins; an unmapped rule is never silently treated as harmless."""
+        if self.assessment == "accept":
+            return None
+        categories = {f.category for f in self.findings if f.severity == "error" and not f.tolerated}
+        if "format" in categories:
+            return "format_error"
+        # Well-formed XML, but KoSIT has no XRechnung scenario for it (e.g. some other XML or a
+        # ZUGFeRD profile outside XRechnung). Not called a format error: that would be a legal claim.
+        if self.scenario is None:
+            return "unknown_document_type"
+        for category, reason in (("vat_relevant", "vat_relevant_rule_error"),
+                                 ("unclassified", "unclassified_rule_error")):
+            if category in categories:
+                return reason
+        return "other_rule_error_only"
+
+
+def _step(step_id: str) -> Step:
+    if step_id == "val-xml":
+        return "xml"
+    if step_id == "val-xsd":
+        return "schema"
+    if step_id.startswith("val-sch"):
+        return "business_rules"
+    raise KositError(f"unknown KoSIT validation step {step_id!r}")
+
+
+def _severity(level: str | None) -> Severity:
+    if level in ("error", "fatal"):
+        return "error"
+    if level in ("warning", "information"):
+        return level
+    raise KositError(f"unknown KoSIT message level {level!r}")
+
+
+def _category(step: Step, severity: Severity) -> tuple[Category | None, str | None]:
+    if severity != "error":
+        return None, None
+    if step in ("xml", "schema"):
+        return "format", FORMAT_ERROR_SOURCE
+    # No sourced mapping from rule id to VAT relevance yet (PROBLEM.md L-19, Zuordnungstabelle).
+    return "unclassified", None
+
+
+def _business_terms(message: str) -> list[str]:
+    return list(dict.fromkeys(_BUSINESS_TERM.findall(message)))
+
+
+def parse_report(data: bytes) -> KositReport:
+    """Parse a KoSIT VARL report (rep:report). Raises KositError if it is not one."""
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as exc:
+        raise KositError(f"report is not well-formed XML: {exc}") from exc
+    if root.tag != f"{{{NS['rep']}}}report":
+        raise KositError(f"not a KoSIT report: root element {root.tag!r}")
+
+    if root.find("rep:assessment/rep:accept", NS) is not None:
+        assessment: Assessment = "accept"
+    elif root.find("rep:assessment/rep:reject", NS) is not None:
+        assessment = "reject"
+    else:
+        raise KositError("report has no assessment")
+
+    matched = root.find("rep:scenarioMatched", NS)
+    scenario = matched.findtext("s:scenario/s:name", namespaces=NS) if matched is not None else None
+    steps = matched if matched is not None else root.find("rep:noScenarioMatched", NS)
+
+    findings: list[Finding] = []
+    for step_result in steps.iterfind("rep:validationStepResult", NS) if steps is not None else []:
+        step = _step(step_result.get("id", ""))
+        for message in step_result.iterfind("rep:message", NS):
+            severity = _severity(message.get("level"))
+            text = (message.text or "").strip()
+            category, source = _category(step, severity)
+            line = message.get("lineNumber")
+            findings.append(Finding(
+                id=f"f{len(findings) + 1}",
+                step=step,
+                rule_id=message.get("code") or "",
+                severity=severity,
+                # KoSIT accepted the file although this error is there ("Fehler derzeit toleriert").
+                tolerated=severity == "error" and assessment == "accept",
+                category=category,
+                category_source=source,
+                business_terms=_business_terms(text),
+                location=Location(xpath=message.get("xpathLocation"), line=int(line) if line else None),
+                kosit_message=text,
+            ))
+
+    return KositReport(
+        engine=root.findtext("rep:engine/rep:name", namespaces=NS) or "",
+        configuration=CONFIGURATION,
+        scenario=scenario,
+        assessment=assessment,
+        findings=findings,
+    )
+
+
+@dataclass(frozen=True)
+class KositRun:
+    report: KositReport
+    report_xml: bytes
+    report_html: bytes
+
+
+def run_kosit(path: Path, *, image: str = IMAGE, timeout: float = 180) -> KositRun:
+    """Validate one XML file with the pinned validator image (no network, read-only, non-root).
+
+    The file is copied into a fresh folder under a fixed name, so the uploaded file name never
+    reaches the docker command line. Raises KositError if Docker or the validator fails; a
+    rejected invoice is a normal result, not an exception.
+    """
+    if shutil.which("docker") is None:
+        raise KositError("docker is not installed")
+    with tempfile.TemporaryDirectory(prefix="nocap-kosit-") as tmp:
+        in_dir, out_dir = Path(tmp, "in"), Path(tmp, "out")
+        in_dir.mkdir()
+        out_dir.mkdir()
+        shutil.copyfile(path, in_dir / "invoice.xml")
+        # The container runs as its own non-root user (uid 10001), not as us. On Linux it can only
+        # use the mounts if they are open to "other". That is safe because `tmp` itself stays 0700:
+        # other users on the host can't reach anything inside it, only the container (which gets
+        # in/ and out/ mounted directly) can. Docker Desktop on Windows ignores these bits.
+        in_dir.chmod(0o755)
+        (in_dir / "invoice.xml").chmod(0o644)
+        out_dir.chmod(0o777)
+        try:
+            proc = subprocess.run(
+                ["docker", "run", "--rm", "--network", "none", "--read-only",
+                 "--tmpfs", "/tmp", "--tmpfs", "/jansi:exec,size=4m",
+                 "-v", f"{in_dir}:/in:ro", "-v", f"{out_dir}:/out",
+                 image, "/in/invoice.xml"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise KositError(f"validator timed out after {timeout:.0f} s") from exc
+        report_xml = out_dir / "invoice-report.xml"
+        if not report_xml.exists():
+            raise KositError(f"validator wrote no report (exit {proc.returncode}): {proc.stderr[-500:]}")
+        data = report_xml.read_bytes()
+        html_path = out_dir / "invoice-report.html"
+        html = html_path.read_bytes() if html_path.exists() else b""
+    return KositRun(report=parse_report(data), report_xml=data, report_html=html)

@@ -1,0 +1,44 @@
+{
+  "id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50",
+  "status": "done",
+  "created_at": "2026-11-27T17:44:10Z",
+  "completed_at": "2026-11-27T17:44:12Z",
+  "delete_after": "2026-11-28T17:44:10Z",
+  "file": {
+    "name": "notiz.xml",
+    "size_bytes": 162,
+    "sha256": "b3268dad99f501f2fd1b3222ed6822a3c886b3a8b82eed9304790f4eb2cf0581",
+    "media_type": "application/xml"
+  },
+  "format": {
+    "syntax": null,
+    "container": "xml",
+    "specification": null,
+    "profile": null,
+    "customization_id": null
+  },
+  "invoice": null,
+  "validation": {
+    "engine": "KoSIT Validator 1.6.3",
+    "configuration": "XRechnung 3.0.2 (validator-configuration-xrechnung 2026-08-31)",
+    "scenario": null,
+    "assessment": "reject",
+    "outcome": "invalid",
+    "invalid_reason": "unknown_document_type",
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "information": 0
+    }
+  },
+  "findings": [],
+  "hints": [],
+  "links": {
+    "self": "/v1/checks/e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50",
+    "result": "/v1/checks/e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50/result",
+    "report_xml": "/v1/checks/e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50/report?format=xml",
+    "report_html": "/v1/checks/e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50/report?format=html",
+    "export_csv": "/v1/checks/e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50/export?format=csv",
+    "export_pdf": "/v1/checks/e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a50/export?format=pdf"
+  }
+}

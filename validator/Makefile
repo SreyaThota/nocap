@@ -10,7 +10,8 @@ build:
 
 validate: build
 	@test -n "$(FILE)" || (echo "usage: make validate FILE=/absolute/path/invoice.xml" && exit 2)
-	@mkdir -p $(OUT)
+	@# The container's user (uid 10001) must be able to write the reports here (Linux checks this).
+	@mkdir -p $(OUT) && chmod 777 $(OUT)
 	docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /jansi:exec,size=4m\
 		-v "$(abspath $(dir $(FILE)))":/in:ro -v "$(OUT)":/out \
 		$(IMAGE) "/in/$(notdir $(FILE))"

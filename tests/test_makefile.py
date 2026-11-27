@@ -1,11 +1,14 @@
 """Checks that the root `make validate` hands an absolute file path on to validator/Makefile.
 
-Dry-run only (`make -n`): the real Docker run is covered by test_validator.py.
-Needs GNU make; skipped (not passed) when make is unavailable, e.g. on Windows without make.
+Mostly dry-run (`make -n`). One test really runs `make validate` in Docker, because a dry run
+can't show that the container's user may write into the report folder (it couldn't, on Linux).
+Needs GNU make (and Docker for the real run); skipped (not passed) when they are unavailable,
+e.g. on Windows without make. CI fails on any skip (tests/ci.py).
 """
 
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,7 +18,13 @@ FIXTURE = "validator/fixtures/01.01a-INVOICE_ubl.xml"
 
 def make(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["make", "--no-print-directory", *args], cwd=ROOT,
-                          capture_output=True, text=True, timeout=60)
+                          capture_output=True, text=True, timeout=300)
+
+
+def docker_available() -> bool:
+    if shutil.which("docker") is None:
+        return False
+    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 @unittest.skipUnless(shutil.which("make"), "make is not available")
@@ -31,6 +40,19 @@ class RootMakefileTest(unittest.TestCase):
         proc = make("validate")
         self.assertEqual(proc.returncode, 2)
         self.assertIn("usage: make validate FILE=", proc.stdout)
+
+
+@unittest.skipUnless(shutil.which("make") and docker_available(), "make or Docker is not available")
+class RootMakefileRealRunTest(unittest.TestCase):
+    def test_validate_writes_reports_into_a_new_out_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # OUT does not exist yet, so the recipe's own mkdir + chmod is what gets tested.
+            out = Path(tmp, "out")
+            proc = make("validate", f"FILE={FIXTURE}", f"OUT={out}")
+            self.assertEqual(proc.returncode, 0, proc.stdout[-2000:] + proc.stderr[-2000:])
+            report = out / "01.01a-INVOICE_ubl-report.xml"
+            self.assertTrue(report.exists(), f"no report written: {sorted(p.name for p in out.iterdir())}")
+            self.assertIn(b"<rep:accept>", report.read_bytes())
 
 
 if __name__ == "__main__":
