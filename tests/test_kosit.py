@@ -84,6 +84,19 @@ class ParseReportTest(unittest.TestCase):
         self.assertEqual(r.findings, [])
         self.assertEqual((r.assessment, r.outcome, r.invalid_reason), ("reject", "invalid", "unknown_document_type"))
 
+    def test_unknown_document_type_matches_its_contract_example(self) -> None:
+        import json
+
+        example = json.loads((ROOT / "contracts" / "examples" / "result-unknown-document-type.json")
+                             .read_text(encoding="utf-8"))["validation"]
+        r = report("not-an-invoice")
+        self.assertEqual(
+            {"engine": r.engine, "configuration": r.configuration, "scenario": r.scenario,
+             "assessment": r.assessment, "outcome": r.outcome, "invalid_reason": r.invalid_reason,
+             "counts": r.counts},
+            example,
+        )
+
     def test_outcome_and_reason_follow_the_contract_rules(self) -> None:
         from dataclasses import asdict
 
@@ -91,12 +104,10 @@ class ParseReportTest(unittest.TestCase):
 
         for path in sorted(REPORTS.glob("*-report.xml")):
             r = parse_report(path.read_bytes())
-            if r.scenario is None:
-                continue  # Not covered by Proposal 1 yet (amendment proposed with P1-04).
             with self.subTest(path.name):
                 findings = [asdict(f) for f in r.findings]
                 self.assertEqual(r.outcome, derive_outcome(r.assessment, findings, hints=[]))
-                expected = derive_invalid_reason(findings) if r.outcome == "invalid" else None
+                expected = derive_invalid_reason(findings, r.scenario) if r.outcome == "invalid" else None
                 self.assertEqual(r.invalid_reason, expected)
 
     def test_garbage_is_an_engine_error_not_an_invalid_invoice(self) -> None:

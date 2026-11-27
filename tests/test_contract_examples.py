@@ -39,10 +39,18 @@ def derive_outcome(assessment: str, findings: list[dict], hints: list[dict]) -> 
     return "valid"
 
 
-def derive_invalid_reason(findings: list[dict]) -> str:
-    """Worst category wins; an unmapped rule is never silently treated as harmless."""
+def derive_invalid_reason(findings: list[dict], scenario: str | None) -> str:
+    """Worst category wins; an unmapped rule is never silently treated as harmless.
+
+    Proposal 2: well-formed XML for which KoSIT has no XRechnung scenario is
+    `unknown_document_type`, but a format finding wins (a truncated file has no scenario either).
+    """
     categories = {f["category"] for f in findings if f["severity"] == "error" and not f["tolerated"]}
-    for category, reason in (("format", "format_error"), ("vat_relevant", "vat_relevant_rule_error"),
+    if "format" in categories:
+        return "format_error"
+    if scenario is None:
+        return "unknown_document_type"
+    for category, reason in (("vat_relevant", "vat_relevant_rule_error"),
                              ("unclassified", "unclassified_rule_error")):
         if category in categories:
             return reason
@@ -66,7 +74,8 @@ class ResultExamplesTest(unittest.TestCase):
                 v = r["validation"]
                 self.assertIn(v["assessment"], {"accept", "reject"})
                 self.assertEqual(v["outcome"], derive_outcome(v["assessment"], r["findings"], r["hints"]))
-                expected_reason = derive_invalid_reason(r["findings"]) if v["outcome"] == "invalid" else None
+                expected_reason = (derive_invalid_reason(r["findings"], v["scenario"])
+                                   if v["outcome"] == "invalid" else None)
                 self.assertEqual(v["invalid_reason"], expected_reason)
                 counts = {s: sum(f["severity"] == s for f in r["findings"]) for s in SEVERITIES}
                 self.assertEqual(v["counts"], counts)
@@ -79,11 +88,11 @@ class ResultExamplesTest(unittest.TestCase):
             for f in r["findings"]:
                 with self.subTest(f"{name} {f['id']}"):
                     self.assertIn(f["severity"], SEVERITIES)
-                    self.assertIn(f["step"], {"schema", "business_rules"})
+                    self.assertIn(f["step"], {"xml", "schema", "business_rules"})
                     self.assertEqual(f["tolerated"], f["severity"] == "error" and accepted)
                     if f["severity"] == "error":
                         self.assertIn(f["category"], CATEGORIES)
-                        self.assertEqual(f["category"] == "format", f["step"] == "schema")
+                        self.assertEqual(f["category"] == "format", f["step"] in ("xml", "schema"))
                     else:
                         self.assertIsNone(f["category"])
                     # A category other than "unclassified" needs a sourced fact from docs/PROBLEM.md.
@@ -91,7 +100,9 @@ class ResultExamplesTest(unittest.TestCase):
                         self.assertRegex(f["category_source"] or "", r"^L-\d{2}$")
                     else:
                         self.assertIsNone(f["category_source"])
-                    self.assertTrue(f["location"]["xpath"] or f["location"]["line"])
+                    # KoSIT's not-well-formed message (step xml) has neither (Proposal 2a).
+                    if f["step"] != "xml":
+                        self.assertTrue(f["location"]["xpath"] or f["location"]["line"])
                     self.assertTrue(f["kosit_message"])
                     self.assert_explanation(f)
 
@@ -121,7 +132,21 @@ class ResultExamplesTest(unittest.TestCase):
     def test_examples_cover_every_outcome_and_reason(self) -> None:
         results = [load(n)["validation"] for n in names("result-")]
         self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid"})
-        self.assertTrue({"format_error", "other_rule_error_only"} <= {v["invalid_reason"] for v in results})
+        self.assertTrue({"format_error", "other_rule_error_only", "unknown_document_type"}
+                        <= {v["invalid_reason"] for v in results})
+
+    def test_unknown_document_type_has_no_scenario_and_no_findings(self) -> None:
+        for name in names("result-"):
+            r = load(name)
+            if r["validation"]["invalid_reason"] == "unknown_document_type":
+                with self.subTest(name):
+                    self.assertIsNone(r["validation"]["scenario"])
+                    self.assertEqual((r["findings"], r["invoice"]), ([], None))
+
+    def test_format_error_wins_over_missing_scenario(self) -> None:
+        truncated = {"step": "xml", "severity": "error", "tolerated": False, "category": "format"}
+        self.assertEqual(derive_invalid_reason([truncated], scenario=None), "format_error")
+        self.assertEqual(derive_invalid_reason([], scenario=None), "unknown_document_type")
 
 
 class StatusExamplesTest(unittest.TestCase):
