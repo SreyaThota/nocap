@@ -1,0 +1,10 @@
+openapi: 3.1.0
+info:
+  title: NoCap API
+  version: 0.0.1
+  description: >
+    Starter contract. Endpoints are added by proposal (see the private coordination file),
+    with example responses in contracts/examples/ before they are implemented.
+paths: {}
+components:
+  schemas: {}
