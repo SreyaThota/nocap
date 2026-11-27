@@ -59,3 +59,16 @@ Chose: deriving red/yellow/green from KoSIT's assessment plus the findings, over
 Because: reject → red; accept with errors, warnings or hints → yellow; otherwise green. The explanation layer
 can only explain findings, it cannot change the colour, so the validator stays the only source of truth.
 Revisit when: the API is implemented in Phase 4.
+
+## 2026-11-27 — CI fails if any test is skipped
+Locally, tests that need Docker or `make` skip when the tool is missing, which is convenient on a
+laptop. In CI a skip would hide a broken setup: the validator tests would simply not run and the
+pipeline would still be green. So CI uses a small runner that turns every skip into a failure,
+and the ZUGFeRD sample tests fail instead of skipping when the download is missing.
+
+## 2026-11-27 — Uploaded XML is parsed with defusedxml
+Every upload is untrusted input. Python's standard XML parser is open to entity-expansion attacks
+("billion laughs"), so uploaded files go through defusedxml, which refuses DTDs and entities.
+Further libraries for the parser: pydantic for the internal invoice model and pypdf to pull the
+embedded XML out of a ZUGFeRD PDF (never reading the PDF picture). All versions are pinned in a
+hashed lock file so CI installs exactly what I tested.

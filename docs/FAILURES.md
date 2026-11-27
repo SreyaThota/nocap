@@ -31,3 +31,8 @@ Fixed by: a separate 4 MB exec tmpfs at /jansi with `-Djansi.tmpdir=/jansi`, so 
 Error: for a truncated file the only message is `generic-error ... SXXP0003 ... XML document structures must start and end within the same entity.`, and the CLI counts it as a processing error; a well-formed non-invoice XML is rejected with `noScenarioMatched` and zero messages.
 Tried: expecting every rejected file to come with at least one rule id.
 Fixed by: pinning both cases as test files; the validation service must handle "rejected with no rule" as "not an e-invoice we can read".
+
+## 2026-11-27 — The validator wrote no report on Linux, and said nothing about it
+Error: `AssertionError: no report written.` in CI, while KoSIT itself printed `Acceptable: 1 Rejected: 0 ... Validation successful!` with empty stderr.
+Tried: the same tests on Windows, where they passed, because Docker Desktop ignores bind-mount permissions.
+Fixed by: making the private temp output folder writable for the container's own non-root user (uid 10001). The first CI run caught a bug that my laptop never could, and the same mount pattern in the validation service now has to be fixed before it can be merged.
