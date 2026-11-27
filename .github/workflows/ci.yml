@@ -1,0 +1,49 @@
+# Runs the whole test suite against the real KoSIT validator on every push and pull request.
+# ubuntu-24.04 already has Docker, GNU make and Python 3.12, so no setup action is needed.
+# Third-party actions are pinned by commit SHA (a tag can be moved, a commit cannot).
+name: ci
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Tool versions
+        run: |
+          python3 --version
+          docker --version
+          make --version | head -n 1
+
+      # The ZUGFeRD samples are downloaded, not committed (no licence to redistribute).
+      # fetch.py verifies every file's SHA-256, so a cache hit can't smuggle in other bytes.
+      - name: Cache ZUGFeRD samples
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/samples/zugferd/files
+          key: zugferd-${{ hashFiles('data/samples/zugferd/manifest.json') }}
+
+      - name: Fetch ZUGFeRD samples
+        run: python3 data/samples/zugferd/fetch.py
+
+      - name: Build KoSIT validator image
+        run: make validator-image
+
+      # tests/ci.py fails on any skipped test: in CI, Docker, make and the samples must all be there.
+      - name: Tests
+        env:
+          NOCAP_REQUIRE_SAMPLES: "1"
+        run: python3 tests/ci.py
