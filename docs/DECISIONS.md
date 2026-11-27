@@ -33,3 +33,29 @@ Revisit when: a new KoSIT release comes out.
 Chose: including the official validation report in the accountant export
 Because: the BMF letter of 15 Oct 2025 (Rn. 35a) recommends keeping the validation report as evidence.
 Revisit when: the export format is designed (Phase 4).
+
+## 2026-11-27 — Read KoSIT's verdict, never count errors
+Chose: taking accept/reject from the report's assessment (`rep:accept` / `rep:reject`) over "any error means invalid"
+Because: four official KoSIT samples are accepted even though their reports list error-level rules that KoSIT
+currently tolerates. Counting errors would have marked official examples as invalid. Those files show as
+"valid with notes" (yellow), not green, so the tolerated errors stay visible.
+Revisit when: KoSIT stops tolerating these rules in a new configuration release.
+
+## 2026-11-27 — Broken test files are generated from a spec, not edited by hand
+Chose: one `cases.json` (source sample, exact edit, why, expected rules) plus a generator, over hand-edited XML files
+Because: every broken file stays traceable to an official sample and a reason, an edit that matches twice is
+refused, and a test fails if a file drifts from its spec. It also showed that one mistake can break several
+rules (a wrong currency code also breaks BR-CO-15), which matters for how errors are explained.
+Revisit when: I need broken files that cannot be made with a single text edit (e.g. ZUGFeRD PDFs).
+
+## 2026-11-27 — ZUGFeRD samples are downloaded by a pinned script, not committed
+Chose: a fetch script with pinned URLs and SHA-256 checksums into a git-ignored folder, over committing the PDFs
+Because: the official FeRD sample package has no licence or terms of use, and my repo is public. Downloading
+by checksum gives the same reproducibility without redistributing files I have no clear right to share.
+Revisit when: FeRD publishes a licence for its samples.
+
+## 2026-11-27 — The result colour is derived, never decided
+Chose: deriving red/yellow/green from KoSIT's assessment plus the findings, over letting any component pick a colour
+Because: reject → red; accept with errors, warnings or hints → yellow; otherwise green. The explanation layer
+can only explain findings, it cannot change the colour, so the validator stays the only source of truth.
+Revisit when: the API is implemented in Phase 4.

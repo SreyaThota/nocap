@@ -16,9 +16,15 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   official source (UStG, BMF FAQ, BMF letters of 15 Oct 2024/2025/2026, EU 2017/1870, KoSIT), plus
   a test that fails if a fact has no official source. Packaged the official KoSIT validator 1.6.3
   with the XRechnung 3.0.2 configuration (release 2026-08-31) in Docker, pinned by version and
-  SHA-256. One command validates a file: `validator/validate.ps1` on Windows, `make -C validator validate` on Linux.
-- Number: the official sample 01.01a (UBL and CII) is ACCEPTABLE; my copy without the buyer
-  reference (BT-10) is rejected with exactly one error, BR-DE-15. 8 tests pass on main.
+  SHA-256. One command validates a file: `validator/validate.ps1` on Windows, `make validate` on Linux.
+  Later the same day: added the full official KoSIT XRechnung test suite (86 files, Apache-2.0,
+  checksummed), 18 deliberately broken invoices generated from a spec (`data/broken/cases.json`),
+  the first draft of the v0.1 API as example responses, and two more facts from the BMF letter of
+  15 Oct 2026 (Rn. 8–9, 22–23).
+- Number: all 86 official samples are ACCEPTABLE, all 18 broken files are rejected with exactly the
+  expected rules. 27 tests pass on main (2 skipped on Windows because `make` is missing).
+- Surprise: 4 official samples are ACCEPTABLE although their reports contain error-level rules
+  ("Fehler derzeit toleriert"). "The report has errors" is not the same as "KoSIT rejects it".
 - Screenshot: TODO
 - Open question: KoSIT rejects a file without BT-10, but the BMF letter of 15 Oct 2025 (Rn. 35a)
   says that exact error does not matter for VAT. How do I show "technically invalid, but not

@@ -26,3 +26,8 @@ Fixed by: `chmod -R a+rX` in the fetch stage, because `ADD` from a URL writes fi
 Error: `java.lang.UnsatisfiedLinkError: /tmp/jansi-2.4.3-...-libjansi.so: failed to map segment from shared object`
 Tried: mounting /tmp as noexec for safety; the `jansi.mode` and passthrough flags did not help.
 Fixed by: a separate 4 MB exec tmpfs at /jansi with `-Djansi.tmpdir=/jansi`, so /tmp stays noexec.
+
+## 2026-11-27 — A non-invoice and a broken file were not "rejected" in the same way
+Error: for a truncated file the only message is `generic-error ... SXXP0003 ... XML document structures must start and end within the same entity.`, and the CLI counts it as a processing error; a well-formed non-invoice XML is rejected with `noScenarioMatched` and zero messages.
+Tried: expecting every rejected file to come with at least one rule id.
+Fixed by: pinning both cases as test files; the validation service must handle "rejected with no rule" as "not an e-invoice we can read".
