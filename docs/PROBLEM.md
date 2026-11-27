@@ -36,6 +36,8 @@ in plain German and English.
 | L-15 | Invoices must be kept for **eight years**. For an e-invoice, at least the structured part must be kept unaltered in its original form. | [BMF FAQ, Q13](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) (§ 14b Abs. 1 UStG); BMF letter 15 Oct 2025 (amended UStAE text on retention) |
 | L-16 | The official XRechnung standard is maintained by KoSIT, which also publishes the open-source validator and test suite. XRechnung 3.0 is in force since 1 Feb 2024 and stays in force until at least 31 Jul 2027; the current bundle is 3.0.2. XRechnung 4.0 (based on EN 16931-1:2026) is expected in spring 2027. | [xeinkauf.de — Versionen und Bundles](https://xeinkauf.de/xrechnung/versionen-und-bundles/); [BMF FAQ, Q16](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) |
 | L-17 | The BMF FAQ itself says it is guidance without legal or binding effect; the detailed administrative view is in the BMF letters of 15 Oct 2024, 15 Oct 2025 and 15 Oct 2026. | [BMF FAQ, intro](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) |
+| L-18 | There are two views of a business-rule error. **Technical view:** breaking any business rule of the EN 16931 core data model, even for a detail that is not a mandatory VAT detail, means the file does not conform to EN 16931 and is technically no e-invoice. **VAT view:** this technical view does not decide VAT questions such as input VAT deduction. A file with a business-rule error but no format error is in principle still an e-invoice under § 14 UStG. The business-rule error only becomes a content error if it concerns a mandatory VAT detail; for the invoice to be proper, the mandatory details of §§ 14, 14a UStG must be complete and correct. | BMF letter 15 Oct 2026, Rn. 22–23 (refers to Rn. 6a, 6b and 35a of the letter of 15 Oct 2025) |
+| L-19 | The mandatory VAT details come from §§ 14, 14a UStG and apply to e-invoices too. KoSIT and FeRD publish a mapping table ("Zuordnungstabelle") as an aid that shows which mandatory VAT detail belongs in which EN 16931-1 business term (BT) or business group (BG). The tax administration recommends basing e-invoices on the current version of that table. | BMF letter 15 Oct 2026, Rn. 8–9; table at [xeinkauf.de — Pflichtangaben nach UStG](https://xeinkauf.de/aktuelles/xrechnung/pflichtangaben-nach-ustg-en16931) and ferd-net.de/faqs/pflichtangaben-in-e-rechnungen |
 
 ### Official documents
 
@@ -49,10 +51,13 @@ in plain German and English.
 - **BMF letter 15 Oct 2025**, GZ III C 2 - S 7287-a/00019/007/243, DOK COO.7005.100.4.13163130,
   BStBl I S. 1806 —
   [PDF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-10-15-einfuehrung-obligatorische-e-rechnung.pdf?__blob=publicationFile)
-- **BMF letter 15 Oct 2026** (supplements the two above; partial payments in final invoices until
-  30 Jun 2030, public fee notices) —
+- **BMF letter 15 Oct 2026**, GZ III C 5 - S 7287-a/00019/021/017, DOK COO.7005.100.3.15923106
+  (supplements the two above) —
   [PDF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2026-10-15-obligatorische-elektronische-rechnung.pdf?__blob=publicationFile).
-  None of its points change what NoCap v0.1 does; listed for completeness.
+  Two parts matter for NoCap: Rn. 22–23 on what a business-rule error means for VAT (L-18) and
+  Rn. 8–9 on the official mapping table from mandatory VAT details to BT fields (L-19). It also
+  covers partial payments in final invoices until 30 Jun 2030 and public fee notices, which do
+  not change v0.1.
 - **EN 16931** — Commission Implementing Decision (EU) 2017/1870 —
   <https://eur-lex.europa.eu/eli/dec_impl/2017/1870>
 - **KoSIT / XRechnung** — <https://xeinkauf.de/xrechnung/>; validator
@@ -69,13 +74,16 @@ These are product decisions that follow from the facts above, not legal claims.
    reads invoice data from the PDF picture.
 3. **Flag MINIMUM and BASIC-WL (L-09).** These ZUGFeRD files contain XML but are not valid
    e-invoices. NoCap says so explicitly instead of only showing rule errors.
-4. **Separate three kinds of result (L-12, L-13).**
+4. **Separate three kinds of result (L-12, L-13, L-18).** KoSIT's "reject" is the technical
+   view; it does not by itself say whether the file is an e-invoice for VAT purposes (L-18).
    - *Format error* (schema/syntax): "This is not an e-invoice in the legal sense."
    - *Business-rule error on VAT-relevant content*: "The invoice is missing something the law
      requires."
    - *Other business-rule error* (e.g. missing BT-10): "Technically invalid, but this point is not
-     relevant for VAT." Mapping rule ids to these groups needs care and a source per rule;
-     until a rule is mapped, NoCap shows it as an unclassified error and does not guess.
+     relevant for VAT." Mapping rule ids to these groups needs care and a source per rule. The
+     source is the KoSIT/FeRD mapping table (L-19): a rule is VAT-relevant only if it checks a
+     BT/BG that the table assigns to a mandatory VAT detail. Until a rule is mapped, NoCap shows
+     it as an unclassified error and does not guess.
 5. **Never claim more than the validator can know (L-14).** A green result means "passes the
    official format and business rules", never "this invoice is correct" or "you can deduct the
    VAT". Hence the line on every page: *Checks against official rules. Not tax advice.*
@@ -90,6 +98,6 @@ These are product decisions that follow from the facts above, not legal claims.
 ## Open questions (TODO)
 
 - TODO: which BR-/BR-DE- rules map to the mandatory VAT details of §§ 14 Abs. 4, 14a UStG
-  (needed for point 4). Source: BMF letter 15 Oct 2026 refers to a "Zuordnungstabelle" of
-  Pflichtangaben to BT fields; to be read and cited before Phase 2.
+  (needed for point 4). The source is now known (L-19); the table itself still has to be read,
+  its version recorded, and each rule → BT → mandatory detail link cited before Phase 2.
 - TODO: who the users are and what actually confuses them — see docs/USER_RESEARCH.md (Sreya).
