@@ -1,0 +1,47 @@
+# Broken test invoices
+
+Each file here is an official KoSIT sample with one deliberate mistake (or, for
+`not-an-invoice.xml`, a small synthetic file). They test that NoCap reports the right rule
+for the right mistake. No real invoices, no personal data: the sources are the placeholder
+invoices in `data/samples/xrechnung` (see `data/samples/SOURCES.md`, Apache-2.0).
+
+`cases.json` is the single source of truth: source sample, the exact text edit, why, and what
+the pinned KoSIT validator says about the result. Do not edit the `.xml` files by hand:
+
+    python data/broken/generate.py          # rebuild the files from cases.json
+    python data/broken/generate.py --check  # fail if a file differs from cases.json
+
+`tests/test_broken.py` checks both: the files are up to date, and KoSIT rejects every file with
+exactly the listed error-level rules (warnings and information messages are not pinned).
+
+| File | Mistake | KoSIT errors |
+|---|---|---|
+| `ubl-no-buyer-reference` | Buyer reference (BT-10, Leitweg-ID) removed | BR-DE-15 |
+| `ubl-no-invoice-number` | Invoice number (BT-1) removed | cvc-complex-type.2.4.a (schema) |
+| `ubl-german-date-format` | Issue date written as 04.04.2016 | cvc-datatype-valid.1.2.1, cvc-complex-type.2.2 (schema) |
+| `ubl-unknown-invoice-type` | Invoice type code 999 | BR-CL-01 (plus warning BR-DE-17) |
+| `ubl-unknown-currency` | Currency EURO instead of EUR | BR-CL-04, BR-CO-15 |
+| `ubl-no-seller-city` | Seller city (BT-37) removed | BR-DE-3 |
+| `ubl-no-seller-email` | Seller contact e-mail (BT-43) removed | BR-DE-7 |
+| `ubl-no-seller-vat-id` | Seller VAT identifier (BT-31) removed | BR-S-02, BR-DE-16 |
+| `ubl-no-payment-instructions` | Payment instructions (BG-16) removed | BR-DE-1 |
+| `ubl-line-total-mismatch` | One line amount changed, lines no longer add up | BR-CO-10 |
+| `ubl-wrong-vat-amount` | VAT breakdown amount 22.05 instead of 22.04 | BR-CO-14 |
+| `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
+| `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
+| `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
+| `cii-unknown-currency` | Currency EURO instead of EUR | BR-CL-04, BR-CO-15, PEPPOL-EN16931-R054 |
+| `cii-no-seller-vat-id` | Seller VAT identifier (BT-31) removed | BR-S-02, BR-DE-16 |
+| `cii-grand-total-mismatch` | Total with VAT 336.99 instead of 336.90 | BR-CO-15, BR-CO-16 |
+| `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
+
+## What these files taught us
+
+- **One mistake can break several rules.** A wrong currency code also breaks BR-CO-15,
+  because KoSIT only adds up VAT amounts in the invoice currency. Explanations must not
+  treat every rule as a separate mistake.
+- **"Rejected" can come with no rule at all.** For `not-an-invoice` KoSIT finds no matching
+  scenario and rejects with zero messages. For `ubl-truncated` the only message is
+  `generic-error`. Both are "this is not an e-invoice we can read", not a business-rule error.
+- **Schema errors have no BR id.** They carry Xerces codes (`cvc-…`) and a line number, so the
+  validation service must handle findings without a business rule.
