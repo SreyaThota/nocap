@@ -50,8 +50,7 @@ def derive_invalid_reason(findings: list[dict], scenario: str | None) -> str:
         return "format_error"
     if scenario is None:
         return "unknown_document_type"
-    for category, reason in (("vat_relevant", "vat_relevant_rule_error"),
-                             ("unclassified", "unclassified_rule_error")):
+    for category, reason in (("vat_relevant", "vat_relevant_rule_error"), ("unclassified", "unclassified_rule_error")):
         if category in categories:
             return reason
     return "other_rule_error_only"
@@ -74,8 +73,9 @@ class ResultExamplesTest(unittest.TestCase):
                 v = r["validation"]
                 self.assertIn(v["assessment"], {"accept", "reject"})
                 self.assertEqual(v["outcome"], derive_outcome(v["assessment"], r["findings"], r["hints"]))
-                expected_reason = (derive_invalid_reason(r["findings"], v["scenario"])
-                                   if v["outcome"] == "invalid" else None)
+                expected_reason = (
+                    derive_invalid_reason(r["findings"], v["scenario"]) if v["outcome"] == "invalid" else None
+                )
                 self.assertEqual(v["invalid_reason"], expected_reason)
                 counts = {s: sum(f["severity"] == s for f in r["findings"]) for s in SEVERITIES}
                 self.assertEqual(v["counts"], counts)
@@ -132,8 +132,9 @@ class ResultExamplesTest(unittest.TestCase):
     def test_examples_cover_every_outcome_and_reason(self) -> None:
         results = [load(n)["validation"] for n in names("result-")]
         self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid"})
-        self.assertTrue({"format_error", "other_rule_error_only", "unknown_document_type"}
-                        <= {v["invalid_reason"] for v in results})
+        self.assertTrue(
+            {"format_error", "other_rule_error_only", "unknown_document_type"} <= {v["invalid_reason"] for v in results}
+        )
 
     def test_unknown_document_type_has_no_scenario_and_no_findings(self) -> None:
         for name in names("result-"):

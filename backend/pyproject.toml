@@ -1,0 +1,46 @@
+# NoCap backend. Versions here are lower bounds; the exact versions (with SHA-256 hashes) live in
+# requirements.lock (runtime) and requirements-dev.lock (runtime + dev tools), which CI installs
+# with `pip install --require-hashes`. Regenerate both with `make lock` (see the root Makefile).
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nocap"
+version = "0.1.0"
+description = "Checks received e-invoices (XRechnung, ZUGFeRD) against the official KoSIT validator."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.10,<3",   # internal invoice model; FastAPI uses it too (Phase 4)
+    "defusedxml>=0.7",     # parse uploaded XML without DTD/entity tricks (uploads are untrusted)
+    "pypdf>=5",            # pull the embedded XML out of a ZUGFeRD PDF; never read the picture
+]
+
+[project.optional-dependencies]
+dev = [
+    "PyYAML>=6",           # read contracts/openapi.yaml in tests
+    "jsonschema>=4.23",    # check contracts/examples/*.json against the OpenAPI 3.1 schemas
+    "ruff>=0.8",           # lint + format check
+    "mypy>=1.13",          # type check backend/
+]
+
+[tool.setuptools.packages.find]
+include = ["nocap*"]
+
+[tool.ruff]
+# Settings apply to the whole repo (ruff is run from the root with --config backend/pyproject.toml).
+line-length = 120
+target-version = "py312"
+extend-exclude = ["frontend", "data/samples"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify: catches real mistakes, little noise.
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nocap"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["nocap"]

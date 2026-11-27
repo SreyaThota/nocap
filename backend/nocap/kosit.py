@@ -29,8 +29,11 @@ Category = Literal["format", "vat_relevant", "other_business_rule", "unclassifie
 Assessment = Literal["accept", "reject"]
 Outcome = Literal["valid", "valid_with_notes", "invalid"]
 InvalidReason = Literal[
-    "format_error", "vat_relevant_rule_error", "other_rule_error_only",
-    "unclassified_rule_error", "unknown_document_type",
+    "format_error",
+    "vat_relevant_rule_error",
+    "other_rule_error_only",
+    "unclassified_rule_error",
+    "unknown_document_type",
 ]
 
 _BUSINESS_TERM = re.compile(r"\b(B[TG]-\d+)\b")
@@ -99,10 +102,10 @@ class KositReport:
         # ZUGFeRD profile outside XRechnung). Not called a format error: that would be a legal claim.
         if self.scenario is None:
             return "unknown_document_type"
-        for category, reason in (("vat_relevant", "vat_relevant_rule_error"),
-                                 ("unclassified", "unclassified_rule_error")):
-            if category in categories:
-                return reason
+        if "vat_relevant" in categories:
+            return "vat_relevant_rule_error"
+        if "unclassified" in categories:
+            return "unclassified_rule_error"
         return "other_rule_error_only"
 
 
@@ -119,8 +122,10 @@ def _step(step_id: str) -> Step:
 def _severity(level: str | None) -> Severity:
     if level in ("error", "fatal"):
         return "error"
-    if level in ("warning", "information"):
-        return level
+    if level == "warning":
+        return "warning"
+    if level == "information":
+        return "information"
     raise KositError(f"unknown KoSIT message level {level!r}")
 
 
@@ -165,19 +170,21 @@ def parse_report(data: bytes) -> KositReport:
             text = (message.text or "").strip()
             category, source = _category(step, severity)
             line = message.get("lineNumber")
-            findings.append(Finding(
-                id=f"f{len(findings) + 1}",
-                step=step,
-                rule_id=message.get("code") or "",
-                severity=severity,
-                # KoSIT accepted the file although this error is there ("Fehler derzeit toleriert").
-                tolerated=severity == "error" and assessment == "accept",
-                category=category,
-                category_source=source,
-                business_terms=_business_terms(text),
-                location=Location(xpath=message.get("xpathLocation"), line=int(line) if line else None),
-                kosit_message=text,
-            ))
+            findings.append(
+                Finding(
+                    id=f"f{len(findings) + 1}",
+                    step=step,
+                    rule_id=message.get("code") or "",
+                    severity=severity,
+                    # KoSIT accepted the file although this error is there ("Fehler derzeit toleriert").
+                    tolerated=severity == "error" and assessment == "accept",
+                    category=category,
+                    category_source=source,
+                    business_terms=_business_terms(text),
+                    location=Location(xpath=message.get("xpathLocation"), line=int(line) if line else None),
+                    kosit_message=text,
+                )
+            )
 
     return KositReport(
         engine=root.findtext("rep:engine/rep:name", namespaces=NS) or "",
@@ -218,11 +225,29 @@ def run_kosit(path: Path, *, image: str = IMAGE, timeout: float = 180) -> KositR
         out_dir.chmod(0o777)
         try:
             proc = subprocess.run(
-                ["docker", "run", "--rm", "--network", "none", "--read-only",
-                 "--tmpfs", "/tmp", "--tmpfs", "/jansi:exec,size=4m",
-                 "-v", f"{in_dir}:/in:ro", "-v", f"{out_dir}:/out",
-                 image, "/in/invoice.xml"],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                [
+                    "docker",
+                    "run",
+                    "--rm",
+                    "--network",
+                    "none",
+                    "--read-only",
+                    "--tmpfs",
+                    "/tmp",
+                    "--tmpfs",
+                    "/jansi:exec,size=4m",
+                    "-v",
+                    f"{in_dir}:/in:ro",
+                    "-v",
+                    f"{out_dir}:/out",
+                    image,
+                    "/in/invoice.xml",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
             )
         except subprocess.TimeoutExpired as exc:
             raise KositError(f"validator timed out after {timeout:.0f} s") from exc

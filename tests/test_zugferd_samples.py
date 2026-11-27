@@ -12,8 +12,8 @@ Reading the embedded XML properly is P1-01's job. The PDF check here only scans 
 compressed streams for the profile URN, which is enough to prove what each sample is.
 """
 
+import contextlib
 import importlib.util
-import json
 import os
 import re
 import tempfile
@@ -53,10 +53,8 @@ def profile_urns_in_pdf(pdf: Path) -> set[str]:
     for match in re.finditer(rb"stream\r?\n", data):
         start = match.end()
         chunk = data[start : data.find(b"endstream", start)]
-        try:
+        with contextlib.suppress(zlib.error):  # not compressed: look at the raw bytes
             chunk = zlib.decompressobj().decompress(chunk)
-        except zlib.error:
-            pass
         if b"CrossIndustryInvoice" in chunk:
             found |= {u.decode() for u in URN_PATTERN.findall(chunk)} & set(PROFILE_URNS.values())
     return found
@@ -114,9 +112,11 @@ class FetchSafetyTest(unittest.TestCase):
             archive = Path(tmp) / "evil.zip"
             with zipfile.ZipFile(archive, "w") as z:
                 z.writestr("../escaped.txt", "x")
-            with mock.patch.object(fetch, "FILES", Path(tmp) / "files"):
-                with self.assertRaisesRegex(RuntimeError, "outside target"):
-                    fetch.extract({"id": "t", "dest": "set", "sha256": "0" * 64}, archive)
+            with (
+                mock.patch.object(fetch, "FILES", Path(tmp) / "files"),
+                self.assertRaisesRegex(RuntimeError, "outside target"),
+            ):
+                fetch.extract({"id": "t", "dest": "set", "sha256": "0" * 64}, archive)
             self.assertFalse((Path(tmp) / "files" / "escaped.txt").exists())
             self.assertFalse((Path(tmp) / "escaped.txt").exists())
 

@@ -6,8 +6,18 @@
 #
 # make samples   downloads the pinned ZUGFeRD samples (not committed; see data/samples/SOURCES.md).
 #                Windows without make: python data\samples\zugferd\fetch.py
+#
+# make venv      .venv with exactly the locked packages (hash-checked) from backend/requirements-dev.lock
+# make lint      ruff check + ruff format --check (from .venv)
+# make types     mypy --strict on backend/ (from .venv)
+# make lock      regenerate both lock files after editing backend/pyproject.toml. Runs pip-compile
+#                inside the pinned Python 3.12 image, so the pins match CI, not the laptop's Python.
 
-.PHONY: validate validator-image samples
+PYTHON_IMAGE := python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+PIP_TOOLS    := pip-tools==7.7.0
+COMPILE      := pip-compile -q --strip-extras --generate-hashes --allow-unsafe
+
+.PHONY: validate validator-image samples venv lint types lock
 
 validate:
 	@test -n "$(FILE)" || (echo "usage: make validate FILE=path/to/invoice.xml" && exit 2)
@@ -18,3 +28,20 @@ validator-image:
 
 samples:
 	python3 data/samples/zugferd/fetch.py
+
+venv:
+	python3 -m venv .venv
+	.venv/bin/pip install -q --require-hashes --no-deps -r backend/requirements-dev.lock
+
+lint:
+	.venv/bin/ruff check --config backend/pyproject.toml .
+	.venv/bin/ruff format --config backend/pyproject.toml --check .
+
+types:
+	cd backend && ../.venv/bin/mypy
+
+lock:
+	docker run --rm -v "$(CURDIR)/backend":/src -w /src $(PYTHON_IMAGE) sh -c '\
+		pip install -q --root-user-action=ignore "$(PIP_TOOLS)" && \
+		$(COMPILE) -o requirements.lock pyproject.toml && \
+		$(COMPILE) --extra dev -o requirements-dev.lock pyproject.toml'

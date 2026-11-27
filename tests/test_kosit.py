@@ -59,16 +59,17 @@ class ParseReportTest(unittest.TestCase):
     def test_cii_findings_keep_every_kosit_message(self) -> None:
         r = report("cii-no-seller-vat-id")
         self.assertEqual(r.scenario, "EN16931 XRechnung (CII)")
-        self.assertEqual([f.rule_id for f in r.findings if f.severity == "error"],
-                         ["BR-S-02", "BR-S-02", "BR-DE-16"])
+        self.assertEqual([f.rule_id for f in r.findings if f.severity == "error"], ["BR-S-02", "BR-S-02", "BR-DE-16"])
         self.assertEqual([f.id for f in r.findings], ["f1", "f2", "f3", "f4"])
 
     def test_schema_error_is_a_format_error_with_line_number(self) -> None:
         r = report("ubl-german-date-format")
         self.assertEqual(r.invalid_reason, "format_error")
         first = r.findings[0]
-        self.assertEqual((first.step, first.rule_id, first.category, first.category_source),
-                         ("schema", "cvc-datatype-valid.1.2.1", "format", "L-12"))
+        self.assertEqual(
+            (first.step, first.rule_id, first.category, first.category_source),
+            ("schema", "cvc-datatype-valid.1.2.1", "format", "L-12"),
+        )
         self.assertEqual((first.location.line, first.location.xpath), (8, None))
         self.assertIn("'04.04.2016' is not a valid value for 'date'", first.kosit_message)
 
@@ -87,13 +88,20 @@ class ParseReportTest(unittest.TestCase):
     def test_unknown_document_type_matches_its_contract_example(self) -> None:
         import json
 
-        example = json.loads((ROOT / "contracts" / "examples" / "result-unknown-document-type.json")
-                             .read_text(encoding="utf-8"))["validation"]
+        example = json.loads(
+            (ROOT / "contracts" / "examples" / "result-unknown-document-type.json").read_text(encoding="utf-8")
+        )["validation"]
         r = report("not-an-invoice")
         self.assertEqual(
-            {"engine": r.engine, "configuration": r.configuration, "scenario": r.scenario,
-             "assessment": r.assessment, "outcome": r.outcome, "invalid_reason": r.invalid_reason,
-             "counts": r.counts},
+            {
+                "engine": r.engine,
+                "configuration": r.configuration,
+                "scenario": r.scenario,
+                "assessment": r.assessment,
+                "outcome": r.outcome,
+                "invalid_reason": r.invalid_reason,
+                "counts": r.counts,
+            },
             example,
         )
 
@@ -120,8 +128,12 @@ class ParseReportTest(unittest.TestCase):
 class RunKositTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        subprocess.run(["docker", "build", "-q", "-t", IMAGE, str(ROOT / "validator")], check=True,
-                       capture_output=True, timeout=600)
+        subprocess.run(
+            ["docker", "build", "-q", "-t", IMAGE, str(ROOT / "validator")],
+            check=True,
+            capture_output=True,
+            timeout=600,
+        )
 
     def test_end_to_end_reject_keeps_original_reports(self) -> None:
         run = run_kosit(ROOT / "validator" / "fixtures" / "broken-no-buyer-reference_ubl.xml")
