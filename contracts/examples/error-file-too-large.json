@@ -1,0 +1,8 @@
+{
+  "type": "https://nocap.example/problems/file-too-large",
+  "title": "File too large",
+  "status": 413,
+  "detail": "The file is 14.2 MB. The limit is 10 MB.",
+  "code": "file_too_large",
+  "limit_bytes": 10485760
+}

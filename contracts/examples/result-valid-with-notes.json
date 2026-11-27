@@ -1,0 +1,120 @@
+{
+  "id": "a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40",
+  "status": "done",
+  "created_at": "2026-11-27T17:20:41Z",
+  "completed_at": "2026-11-27T17:20:46Z",
+  "delete_after": "2026-11-28T17:20:41Z",
+  "file": {
+    "name": "05.01a-INVOICE_ubl.xml",
+    "size_bytes": 7849,
+    "sha256": "bd61ec6dcb33b29b7a3a450106bf399bd41bd211aebcd96637458d59acc59127",
+    "media_type": "application/xml"
+  },
+  "format": {
+    "syntax": "ubl",
+    "container": "xml",
+    "specification": "XRechnung 3.0 Extension",
+    "profile": null,
+    "customization_id": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"
+  },
+  "invoice": {
+    "number": "123456XX",
+    "issue_date": "2016-04-04",
+    "due_date": null,
+    "currency": "EUR",
+    "seller_name": "[Seller name]",
+    "buyer_name": "[Buyer name]",
+    "buyer_reference": "04011000-12345-34",
+    "total_net": "314.86",
+    "total_vat": "22.04",
+    "total_gross": "336.90",
+    "amount_due": "366.86",
+    "line_count": 2
+  },
+  "validation": {
+    "engine": "KoSIT Validator 1.6.3",
+    "configuration": "XRechnung 3.0.2 (validator-configuration-xrechnung 2026-08-31)",
+    "scenario": "EN16931 XRechnung Extension (UBL Invoice)",
+    "assessment": "accept",
+    "outcome": "valid_with_notes",
+    "invalid_reason": null,
+    "counts": {
+      "error": 1,
+      "warning": 1,
+      "information": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "f1",
+      "step": "business_rules",
+      "rule_id": "BR-CO-16",
+      "severity": "error",
+      "tolerated": true,
+      "category": "unclassified",
+      "category_source": null,
+      "business_terms": [
+        "BT-115",
+        "BT-112",
+        "BT-113",
+        "BT-114"
+      ],
+      "location": {
+        "xpath": "/Q{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice[1]/Q{urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2}LegalMonetaryTotal[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-CO-16]-Amount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114).",
+      "explanation": {
+        "status": "unavailable",
+        "who_should_fix_it": null,
+        "de": null,
+        "en": null
+      }
+    },
+    {
+      "id": "f2",
+      "step": "business_rules",
+      "rule_id": "UBL-CR-470",
+      "severity": "warning",
+      "tolerated": false,
+      "category": null,
+      "category_source": null,
+      "business_terms": [],
+      "location": {
+        "xpath": "/Q{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice[1]",
+        "line": null
+      },
+      "kosit_message": "[UBL-CR-470]-A UBL invoice should not include the PrepaidPayment",
+      "explanation": null
+    },
+    {
+      "id": "f3",
+      "step": "business_rules",
+      "rule_id": "BR-DE-TMP-32",
+      "severity": "information",
+      "tolerated": false,
+      "category": null,
+      "category_source": null,
+      "business_terms": [
+        "BT-72",
+        "BG-14",
+        "BG-26"
+      ],
+      "location": {
+        "xpath": "/Q{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 \"Actual delivery date\", BG-14 \"Invoicing period\" oder in jeder Rechnungsposition BG-26 \"Invoice line period\" enthalten.",
+      "explanation": null
+    }
+  ],
+  "hints": [],
+  "links": {
+    "self": "/v1/checks/a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40",
+    "result": "/v1/checks/a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40/result",
+    "report_xml": "/v1/checks/a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40/report?format=xml",
+    "report_html": "/v1/checks/a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40/report?format=html",
+    "export_csv": "/v1/checks/a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40/export?format=csv",
+    "export_pdf": "/v1/checks/a1d94e7b-2c3f-4f5a-8b6e-0c7d1e2f3a40/export?format=pdf"
+  }
+}

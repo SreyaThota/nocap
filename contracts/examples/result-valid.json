@@ -1,0 +1,78 @@
+{
+  "id": "3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10",
+  "status": "done",
+  "created_at": "2026-11-27T17:12:03Z",
+  "completed_at": "2026-11-27T17:12:07Z",
+  "delete_after": "2026-11-28T17:12:03Z",
+  "file": {
+    "name": "01.01a-INVOICE_ubl.xml",
+    "size_bytes": 6887,
+    "sha256": "0efafa05c74d06ff25bbc2b70bcb2e9f14b97d22a4b33c5e92838bf2cc8986cb",
+    "media_type": "application/xml"
+  },
+  "format": {
+    "syntax": "ubl",
+    "container": "xml",
+    "specification": "XRechnung 3.0",
+    "profile": null,
+    "customization_id": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+  },
+  "invoice": {
+    "number": "123456XX",
+    "issue_date": "2016-04-04",
+    "due_date": null,
+    "currency": "EUR",
+    "seller_name": "[Seller name]",
+    "buyer_name": "[Buyer name]",
+    "buyer_reference": "04011000-12345-03",
+    "total_net": "314.86",
+    "total_vat": "22.04",
+    "total_gross": "336.90",
+    "amount_due": "336.90",
+    "line_count": 2
+  },
+  "validation": {
+    "engine": "KoSIT Validator 1.6.3",
+    "configuration": "XRechnung 3.0.2 (validator-configuration-xrechnung 2026-08-31)",
+    "scenario": "EN16931 XRechnung (UBL Invoice)",
+    "assessment": "accept",
+    "outcome": "valid",
+    "invalid_reason": null,
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "information": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "f1",
+      "step": "business_rules",
+      "rule_id": "BR-DE-TMP-32",
+      "severity": "information",
+      "tolerated": false,
+      "category": null,
+      "category_source": null,
+      "business_terms": [
+        "BT-72",
+        "BG-14",
+        "BG-26"
+      ],
+      "location": {
+        "xpath": "/Q{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 \"Actual delivery date\", BG-14 \"Invoicing period\" oder in jeder Rechnungsposition BG-26 \"Invoice line period\" enthalten.",
+      "explanation": null
+    }
+  ],
+  "hints": [],
+  "links": {
+    "self": "/v1/checks/3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10",
+    "result": "/v1/checks/3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10/result",
+    "report_xml": "/v1/checks/3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10/report?format=xml",
+    "report_html": "/v1/checks/3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10/report?format=html",
+    "export_csv": "/v1/checks/3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10/export?format=csv",
+    "export_pdf": "/v1/checks/3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a9c10/export?format=pdf"
+  }
+}

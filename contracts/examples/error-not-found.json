@@ -1,0 +1,7 @@
+{
+  "type": "https://nocap.example/problems/not-found",
+  "title": "Check not found",
+  "status": 404,
+  "detail": "This check does not exist or was deleted.",
+  "code": "not_found"
+}

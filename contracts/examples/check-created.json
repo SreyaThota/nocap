@@ -1,0 +1,29 @@
+{
+  "id": "7b2e9d4c-1a3f-4e8b-9c5d-6f0a2b1c3d50",
+  "status": "queued",
+  "steps": [
+    {
+      "key": "read",
+      "state": "pending"
+    },
+    {
+      "key": "validate",
+      "state": "pending"
+    },
+    {
+      "key": "explain",
+      "state": "pending"
+    }
+  ],
+  "created_at": "2026-11-27T17:31:15Z",
+  "updated_at": "2026-11-27T17:31:15Z",
+  "file": {
+    "name": "Rechnung_Nov.xml",
+    "size_bytes": 6867
+  },
+  "error": null,
+  "links": {
+    "self": "/v1/checks/7b2e9d4c-1a3f-4e8b-9c5d-6f0a2b1c3d50",
+    "result": null
+  }
+}

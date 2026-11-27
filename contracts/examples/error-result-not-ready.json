@@ -1,0 +1,7 @@
+{
+  "type": "https://nocap.example/problems/result-not-ready",
+  "title": "Result not ready",
+  "status": 409,
+  "detail": "The check is still running. Fetch the result when status is done.",
+  "code": "result_not_ready"
+}

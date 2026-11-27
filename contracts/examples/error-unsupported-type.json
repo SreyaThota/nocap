@@ -1,0 +1,7 @@
+{
+  "type": "https://nocap.example/problems/unsupported-type",
+  "title": "Unsupported file type",
+  "status": 415,
+  "detail": "Upload an XRechnung (.xml) or a ZUGFeRD/Factur-X invoice (.pdf).",
+  "code": "unsupported_type"
+}
