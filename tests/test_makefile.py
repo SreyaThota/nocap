@@ -17,8 +17,9 @@ FIXTURE = "validator/fixtures/01.01a-INVOICE_ubl.xml"
 
 
 def make(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["make", "--no-print-directory", *args], cwd=ROOT,
-                          capture_output=True, text=True, timeout=300)
+    return subprocess.run(
+        ["make", "--no-print-directory", *args], cwd=ROOT, capture_output=True, text=True, timeout=300
+    )
 
 
 def docker_available() -> bool:

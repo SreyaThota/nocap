@@ -1,4 +1,5 @@
-# Runs the whole test suite against the real KoSIT validator on every push and pull request.
+# Runs lint, type checks and the whole test suite against the real KoSIT validator on every push
+# and pull request. Python packages come only from backend/requirements-dev.lock, with hashes.
 # ubuntu-24.04 already has Docker, GNU make and Python 3.12, so no setup action is needed.
 # Third-party actions are pinned by commit SHA (a tag can be moved, a commit cannot).
 name: ci
@@ -16,6 +17,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install locked dev tools
+        run: make venv
+      - name: ruff check
+        run: .venv/bin/ruff check --config backend/pyproject.toml --output-format github .
+      - name: ruff format --check
+        run: .venv/bin/ruff format --config backend/pyproject.toml --check .
+
+  types:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install locked dev tools
+        run: make venv
+      - name: mypy (strict, backend/)
+        working-directory: backend
+        run: ../.venv/bin/mypy
+
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -39,6 +63,9 @@ jobs:
       - name: Fetch ZUGFeRD samples
         run: python3 data/samples/zugferd/fetch.py
 
+      - name: Install locked dependencies
+        run: make venv
+
       - name: Build KoSIT validator image
         run: make validator-image
 
@@ -46,4 +73,4 @@ jobs:
       - name: Tests
         env:
           NOCAP_REQUIRE_SAMPLES: "1"
-        run: python3 tests/ci.py
+        run: .venv/bin/python tests/ci.py

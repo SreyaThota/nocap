@@ -7,7 +7,6 @@
 """
 
 import importlib.util
-import json
 import shutil
 import subprocess
 import tempfile
@@ -57,8 +56,11 @@ class BrokenFilesTest(unittest.TestCase):
         self.assertEqual(on_disk, sorted(case["id"] for case in CASES))
 
     def test_edit_that_matches_twice_is_refused(self) -> None:
-        case = {"id": "ambiguous", "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
-                "edits": [{"find": "<cbc:ID>VAT</cbc:ID>", "replace": ""}]}
+        case = {
+            "id": "ambiguous",
+            "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+            "edits": [{"find": "<cbc:ID>VAT</cbc:ID>", "replace": ""}],
+        }
         with self.assertRaises(ValueError):
             generate.build(case)
 
@@ -67,8 +69,9 @@ class BrokenFilesTest(unittest.TestCase):
 class BrokenValidationTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        subprocess.run(["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True,
-                       capture_output=True, timeout=600)
+        subprocess.run(
+            ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
+        )
         cls._tmp = tempfile.TemporaryDirectory()
         out = Path(cls._tmp.name)
         # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by
@@ -77,12 +80,28 @@ class BrokenValidationTest(unittest.TestCase):
         # One container run for all files; exit code is non-zero by design (all are rejected).
         subprocess.run(
             [
-                "docker", "run", "--rm", "--network", "none", "--read-only",
-                "--tmpfs", "/tmp", "--tmpfs", "/jansi:exec,size=4m",
-                "-v", f"{BROKEN}:/in:ro", "-v", f"{out}:/out",
-                IMAGE, *(f"/in/{case['id']}.xml" for case in CASES),
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--read-only",
+                "--tmpfs",
+                "/tmp",
+                "--tmpfs",
+                "/jansi:exec,size=4m",
+                "-v",
+                f"{BROKEN}:/in:ro",
+                "-v",
+                f"{out}:/out",
+                IMAGE,
+                *(f"/in/{case['id']}.xml" for case in CASES),
             ],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=600,
         )
         cls.reports = {}
         for case in CASES:
@@ -103,12 +122,9 @@ class BrokenValidationTest(unittest.TestCase):
                 report = self.reports[case["id"]]
                 expected = case["expected"]
                 self.assertIsNotNone(report.find("rep:assessment/rep:reject", NS))
-                self.assertEqual(report.find("rep:scenarioMatched", NS) is not None,
-                                 expected["scenario_matched"])
+                self.assertEqual(report.find("rep:scenarioMatched", NS) is not None, expected["scenario_matched"])
                 errors = {
-                    m.get("code")
-                    for m in report.iterfind(".//rep:message", NS)
-                    if m.get("level") in ("error", "fatal")
+                    m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")
                 }
                 self.assertEqual(sorted(errors), expected["errors"])
 

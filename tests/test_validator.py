@@ -27,12 +27,28 @@ def docker_available() -> bool:
 def validate(fixture: str, out_dir: Path) -> tuple[int, ET.Element]:
     proc = subprocess.run(
         [
-            "docker", "run", "--rm", "--network", "none", "--read-only",
-            "--tmpfs", "/tmp", "--tmpfs", "/jansi:exec,size=4m",
-            "-v", f"{FIXTURES}:/in:ro", "-v", f"{out_dir}:/out",
-            IMAGE, f"/in/{fixture}",
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            "--read-only",
+            "--tmpfs",
+            "/tmp",
+            "--tmpfs",
+            "/jansi:exec,size=4m",
+            "-v",
+            f"{FIXTURES}:/in:ro",
+            "-v",
+            f"{out_dir}:/out",
+            IMAGE,
+            f"/in/{fixture}",
         ],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=180,
     )
     report = out_dir / fixture.replace(".xml", "-report.xml")
     assert report.exists(), f"no report written. stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
@@ -40,19 +56,16 @@ def validate(fixture: str, out_dir: Path) -> tuple[int, ET.Element]:
 
 
 def error_codes(report: ET.Element) -> set[str]:
-    return {
-        m.get("code")
-        for m in report.iterfind(".//rep:message", NS)
-        if m.get("level") in ("error", "fatal")
-    }
+    return {m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")}
 
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class KositValidatorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        subprocess.run(["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True,
-                       capture_output=True, timeout=600)
+        subprocess.run(
+            ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
+        )
         cls._tmp = tempfile.TemporaryDirectory()
         cls.out = Path(cls._tmp.name)
         # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by

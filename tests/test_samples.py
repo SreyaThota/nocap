@@ -63,8 +63,9 @@ class SampleIntegrityTest(unittest.TestCase):
 class SampleValidationTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        subprocess.run(["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True,
-                       capture_output=True, timeout=600)
+        subprocess.run(
+            ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
+        )
         cls._tmp = tempfile.TemporaryDirectory()
         out = Path(cls._tmp.name)
         # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by
@@ -73,12 +74,28 @@ class SampleValidationTest(unittest.TestCase):
         # One container run for all files: JVM and config start-up dominate the cost per run.
         proc = subprocess.run(
             [
-                "docker", "run", "--rm", "--network", "none", "--read-only",
-                "--tmpfs", "/tmp", "--tmpfs", "/jansi:exec,size=4m",
-                "-v", f"{SAMPLES}:/in:ro", "-v", f"{out}:/out",
-                IMAGE, *(f"/in/{name}" for name in sample_files()),
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--read-only",
+                "--tmpfs",
+                "/tmp",
+                "--tmpfs",
+                "/jansi:exec,size=4m",
+                "-v",
+                f"{SAMPLES}:/in:ro",
+                "-v",
+                f"{out}:/out",
+                IMAGE,
+                *(f"/in/{name}" for name in sample_files()),
             ],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=600,
         )
         cls.exit_code = proc.returncode
         cls.reports = {}
@@ -100,9 +117,7 @@ class SampleValidationTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertIsNotNone(report.find("rep:assessment/rep:accept", NS))
                 errors = {
-                    m.get("code")
-                    for m in report.iterfind(".//rep:message", NS)
-                    if m.get("level") in ("error", "fatal")
+                    m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")
                 }
                 self.assertEqual(errors, TOLERATED_ERRORS.get(name, set()))
 
