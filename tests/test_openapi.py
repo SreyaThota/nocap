@@ -1,0 +1,236 @@
+"""Checks contracts/openapi.yaml against contracts/examples/*.json, the mocks the frontend builds on.
+
+Every response in openapi.yaml links its examples with `externalValue`. This test validates each
+linked file against the schema of the response that links it, and fails if an example is linked
+nowhere or a link points at a missing file. The schemas forbid unknown fields, so a field the
+backend adds without a contract change (or the frontend expects without one) shows up here.
+
+OpenAPI 3.1 schemas are JSON Schema 2020-12, so plain `jsonschema` validates them. Needs PyYAML and
+jsonschema from backend/requirements-dev.lock; skips without them (tests/ci.py turns a skip into a
+failure in CI).
+"""
+
+import json
+import unittest
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+try:
+    import yaml
+    from jsonschema import Draft202012Validator
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
+except ImportError as exc:  # pragma: no cover - only without the dev lock
+    raise unittest.SkipTest(f"needs the dev dependencies (make venv): {exc}") from exc
+
+CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
+SPEC_FILE = CONTRACTS / "openapi.yaml"
+EXAMPLES = CONTRACTS / "examples"
+SPEC_URI = "urn:nocap:openapi"
+
+# Proposal 1 (accepted 2026-11-27 20:42): exactly these operations, nothing more.
+OPERATIONS = {
+    ("post", "/v1/checks"),
+    ("get", "/v1/checks"),
+    ("get", "/v1/checks/{check_id}"),
+    ("delete", "/v1/checks/{check_id}"),
+    ("get", "/v1/checks/{check_id}/result"),
+    ("get", "/v1/checks/{check_id}/report"),
+    ("get", "/v1/checks/{check_id}/export"),
+}
+HTTP_METHODS = {"get", "put", "post", "delete", "patch", "head", "options", "trace"}
+
+
+def load_spec() -> dict[str, Any]:
+    spec = yaml.safe_load(SPEC_FILE.read_text(encoding="utf-8"))
+    assert isinstance(spec, dict)
+    return spec
+
+
+def pointer(*parts: str) -> str:
+    return "/" + "/".join(p.replace("~", "~0").replace("/", "~1") for p in parts)
+
+
+def resolve(spec: dict[str, Any], ref: str) -> Any:
+    node: Any = spec
+    for part in ref.removeprefix("#/").split("/"):
+        node = node[part.replace("~1", "/").replace("~0", "~")]
+    return node
+
+
+def validator_for(spec: dict[str, Any], schema_pointer: str) -> Draft202012Validator:
+    registry: Registry[Any] = Registry().with_resource(
+        SPEC_URI, Resource.from_contents(spec, default_specification=DRAFT202012)
+    )
+    return Draft202012Validator(
+        {"$ref": f"{SPEC_URI}#{schema_pointer}"},
+        registry=registry,
+        format_checker=Draft202012Validator.FORMAT_CHECKER,
+    )
+
+
+def linked_examples(spec: dict[str, Any]) -> Iterator[tuple[str, str, str]]:
+    """Yields (where, schema pointer, example file name) for every externalValue in a response."""
+    for path, item in spec["paths"].items():
+        for method, op in item.items():
+            if method not in HTTP_METHODS:
+                continue
+            for status, response in op["responses"].items():
+                base = ("paths", path, method, "responses", status)
+                if "$ref" in response:
+                    base = tuple(response["$ref"].removeprefix("#/").split("/"))
+                    response = resolve(spec, response["$ref"])
+                for media, content in response.get("content", {}).items():
+                    for example in content.get("examples", {}).values():
+                        if "externalValue" in example:
+                            yield (
+                                f"{method.upper()} {path} {status} {media}",
+                                pointer(*base, "content", media, "schema"),
+                                example["externalValue"].removeprefix("examples/"),
+                            )
+
+
+def all_refs(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "$ref" and isinstance(value, str):
+                yield value
+            else:
+                yield from all_refs(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from all_refs(value)
+
+
+def load_example(name: str) -> Any:
+    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+
+
+class OpenApiDocumentTest(unittest.TestCase):
+    spec: dict[str, Any]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.spec = load_spec()
+
+    def test_version_and_operations(self) -> None:
+        self.assertEqual(self.spec["openapi"], "3.1.0")
+        self.assertEqual(self.spec["info"]["version"], "0.1.0")
+        operations = {
+            (method, path) for path, item in self.spec["paths"].items() for method in item if method in HTTP_METHODS
+        }
+        self.assertEqual(operations, OPERATIONS)
+
+    def test_operation_ids_are_unique(self) -> None:
+        ids = [op["operationId"] for item in self.spec["paths"].values() for m, op in item.items() if m in HTTP_METHODS]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_every_ref_resolves(self) -> None:
+        for ref in all_refs(self.spec):
+            with self.subTest(ref):
+                self.assertTrue(ref.startswith("#/"), "only local refs")
+                resolve(self.spec, ref)
+
+    def test_component_schemas_are_valid_json_schema(self) -> None:
+        for name, schema in self.spec["components"]["schemas"].items():
+            with self.subTest(name):
+                Draft202012Validator.check_schema(schema)
+
+    def test_every_json_response_has_an_example(self) -> None:
+        linked = {where.rsplit(" ", 1)[0] for where, _, _ in linked_examples(self.spec)}
+        for path, item in self.spec["paths"].items():
+            for method, op in item.items():
+                if method not in HTTP_METHODS:
+                    continue
+                for status, response in op["responses"].items():
+                    if "$ref" in response:
+                        response = resolve(self.spec, response["$ref"])
+                    for media in response.get("content", {}):
+                        if media.endswith("json"):
+                            with self.subTest(f"{method} {path} {status}"):
+                                self.assertIn(f"{method.upper()} {path} {status}", linked)
+
+
+class ExamplesMatchSchemaTest(unittest.TestCase):
+    spec: dict[str, Any]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.spec = load_spec()
+
+    def test_every_linked_example_validates(self) -> None:
+        for where, schema_pointer, name in linked_examples(self.spec):
+            with self.subTest(f"{name} as {where}"):
+                self.assertTrue((EXAMPLES / name).is_file(), f"missing file {name}")
+                errors = [
+                    f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}"
+                    for e in validator_for(self.spec, schema_pointer).iter_errors(load_example(name))
+                ]
+                self.assertEqual(errors, [])
+
+    def test_every_example_file_is_linked(self) -> None:
+        linked = {name for _, _, name in linked_examples(self.spec)}
+        on_disk = {p.name for p in EXAMPLES.glob("*.json")}
+        self.assertEqual(on_disk - linked, set(), "example files no response links to")
+
+
+class SchemaIsStrictTest(unittest.TestCase):
+    """The schemas must reject what the contract forbids, not only accept the examples."""
+
+    spec: dict[str, Any]
+    result: Draft202012Validator
+    status: Draft202012Validator
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.spec = load_spec()
+        cls.result = validator_for(cls.spec, "/components/schemas/CheckResult")
+        cls.status = validator_for(cls.spec, "/components/schemas/CheckStatus")
+
+    def assert_rejected(self, validator: Draft202012Validator, document: Any) -> None:
+        self.assertFalse(validator.is_valid(document))
+
+    def test_rejects_an_invented_field(self) -> None:
+        r = load_example("result-invalid.json")
+        r["findings"][0]["confidence"] = 0.9
+        self.assert_rejected(self.result, r)
+        r = load_example("result-valid.json")
+        r["validation"]["ai_verdict"] = "valid"
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_an_outcome_that_contradicts_kosit(self) -> None:
+        r = load_example("result-invalid.json")
+        r["validation"]["outcome"] = "valid_with_notes"  # KoSIT said reject
+        r["validation"]["invalid_reason"] = None
+        self.assert_rejected(self.result, r)
+        r = load_example("result-valid.json")
+        r["validation"]["invalid_reason"] = "format_error"  # a reason on a green result
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_money_as_a_number(self) -> None:
+        r = load_example("result-valid.json")
+        r["invoice"]["total_gross"] = 336.9
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_a_half_written_explanation(self) -> None:
+        r = load_example("result-invalid.json")
+        r["findings"][0]["explanation"]["en"] = None  # ready but no English text
+        self.assert_rejected(self.result, r)
+        r = load_example("result-invalid-format.json")
+        r["findings"][0]["explanation"]["who_should_fix_it"] = "sender"  # pending must be empty
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_hints_until_their_shape_is_agreed(self) -> None:
+        r = load_example("result-valid.json")
+        r["hints"] = [{"message": "Totals look odd"}]
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_steps_out_of_order(self) -> None:
+        s = load_example("check-status-validating.json")
+        s["steps"] = list(reversed(s["steps"]))
+        self.assert_rejected(self.status, s)
+
+
+if __name__ == "__main__":
+    unittest.main()
