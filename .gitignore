@@ -1,11 +1,5 @@
-# --- Private team + agent files: never on GitHub ---
+# --- Private local files: never on GitHub ---
 .team/
-CLAUDE.md
-AGENTS.md
-GEMINI.md
-.claude/
-.gemini/
-.cursor/
 
 # --- Secrets and private data ---
 .env
