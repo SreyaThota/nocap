@@ -1,0 +1,8 @@
+{
+  "type": "https://nocap.example/problems/rate-limited",
+  "title": "Too many requests",
+  "status": 429,
+  "detail": "Too many uploads. Try again in 60 seconds.",
+  "code": "rate_limited",
+  "retry_after_seconds": 60
+}

@@ -1,0 +1,156 @@
+"""Checks contracts/examples/*.json, the mocks the frontend builds on.
+
+The examples are the contract until openapi.yaml has the endpoints, so they must be internally
+consistent. Most importantly, the colour (outcome) is derived from KoSIT's assessment and never
+decided separately: these rules are written down here once and the backend must follow them.
+"""
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "contracts" / "examples"
+
+CHECK_STATUSES = {"queued", "reading", "validating", "explaining", "done", "failed"}
+STEP_KEYS = ["read", "validate", "explain"]
+STEP_STATES = {"pending", "active", "done", "skipped", "failed"}
+SEVERITIES = {"error", "warning", "information"}
+CATEGORIES = {"format", "vat_relevant", "other_business_rule", "unclassified"}
+EXPLANATION_STATUSES = {"pending", "ready", "unavailable"}
+WHO = {"sender", "recipient", "both"}
+DECIMAL = re.compile(r"^-?\d+\.\d{2}$")
+
+
+def load(name: str) -> dict:
+    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+
+
+def names(prefix: str) -> list[str]:
+    return sorted(p.name for p in EXAMPLES.glob(f"{prefix}*.json"))
+
+
+def derive_outcome(assessment: str, findings: list[dict], hints: list[dict]) -> str:
+    """Red only if KoSIT rejects. Yellow if KoSIT accepts but something is worth a look."""
+    if assessment == "reject":
+        return "invalid"
+    if hints or any(f["severity"] in ("error", "warning") for f in findings):
+        return "valid_with_notes"
+    return "valid"
+
+
+def derive_invalid_reason(findings: list[dict]) -> str:
+    """Worst category wins; an unmapped rule is never silently treated as harmless."""
+    categories = {f["category"] for f in findings if f["severity"] == "error" and not f["tolerated"]}
+    for category, reason in (("format", "format_error"), ("vat_relevant", "vat_relevant_rule_error"),
+                             ("unclassified", "unclassified_rule_error")):
+        if category in categories:
+            return reason
+    return "other_rule_error_only"
+
+
+class ExampleFilesTest(unittest.TestCase):
+    def test_every_example_is_valid_json(self) -> None:
+        files = names("")
+        self.assertGreater(len(files), 0)
+        for name in files:
+            with self.subTest(name):
+                load(name)
+
+
+class ResultExamplesTest(unittest.TestCase):
+    def test_outcome_and_reason_follow_from_kosit(self) -> None:
+        for name in names("result-"):
+            with self.subTest(name):
+                r = load(name)
+                v = r["validation"]
+                self.assertIn(v["assessment"], {"accept", "reject"})
+                self.assertEqual(v["outcome"], derive_outcome(v["assessment"], r["findings"], r["hints"]))
+                expected_reason = derive_invalid_reason(r["findings"]) if v["outcome"] == "invalid" else None
+                self.assertEqual(v["invalid_reason"], expected_reason)
+                counts = {s: sum(f["severity"] == s for f in r["findings"]) for s in SEVERITIES}
+                self.assertEqual(v["counts"], counts)
+                self.assertTrue(v["engine"].startswith("KoSIT Validator"))
+
+    def test_findings_are_well_formed(self) -> None:
+        for name in names("result-"):
+            r = load(name)
+            accepted = r["validation"]["assessment"] == "accept"
+            for f in r["findings"]:
+                with self.subTest(f"{name} {f['id']}"):
+                    self.assertIn(f["severity"], SEVERITIES)
+                    self.assertIn(f["step"], {"schema", "business_rules"})
+                    self.assertEqual(f["tolerated"], f["severity"] == "error" and accepted)
+                    if f["severity"] == "error":
+                        self.assertIn(f["category"], CATEGORIES)
+                        self.assertEqual(f["category"] == "format", f["step"] == "schema")
+                    else:
+                        self.assertIsNone(f["category"])
+                    # A category other than "unclassified" needs a sourced fact from docs/PROBLEM.md.
+                    if f["category"] in {"format", "vat_relevant", "other_business_rule"}:
+                        self.assertRegex(f["category_source"] or "", r"^L-\d{2}$")
+                    else:
+                        self.assertIsNone(f["category_source"])
+                    self.assertTrue(f["location"]["xpath"] or f["location"]["line"])
+                    self.assertTrue(f["kosit_message"])
+                    self.assert_explanation(f)
+
+    def assert_explanation(self, f: dict) -> None:
+        e = f["explanation"]
+        if f["severity"] != "error":
+            self.assertIsNone(e)
+            return
+        self.assertIn(e["status"], EXPLANATION_STATUSES)
+        if e["status"] == "ready":
+            self.assertIn(e["who_should_fix_it"], WHO)
+            for lang in ("de", "en"):
+                self.assertEqual(set(e[lang]), {"what_is_wrong", "why_it_matters", "what_to_do"})
+                self.assertTrue(all(e[lang].values()))
+        else:
+            self.assertEqual((e["who_should_fix_it"], e["de"], e["en"]), (None, None, None))
+
+    def test_money_is_a_decimal_string(self) -> None:
+        for name in names("result-"):
+            invoice = load(name)["invoice"]
+            if invoice is None:
+                continue
+            for key in ("total_net", "total_vat", "total_gross", "amount_due"):
+                with self.subTest(f"{name} {key}"):
+                    self.assertRegex(invoice[key], DECIMAL)
+
+    def test_examples_cover_every_outcome_and_reason(self) -> None:
+        results = [load(n)["validation"] for n in names("result-")]
+        self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid"})
+        self.assertTrue({"format_error", "other_rule_error_only"} <= {v["invalid_reason"] for v in results})
+
+
+class StatusExamplesTest(unittest.TestCase):
+    def test_status_shape(self) -> None:
+        for name in names("check-"):
+            with self.subTest(name):
+                s = load(name)
+                self.assertIn(s["status"], CHECK_STATUSES)
+                self.assertEqual([step["key"] for step in s["steps"]], STEP_KEYS)
+                self.assertTrue(all(step["state"] in STEP_STATES for step in s["steps"]))
+                self.assertEqual(s["links"]["result"] is not None, s["status"] == "done")
+                self.assertEqual(s["error"] is not None, s["status"] == "failed")
+
+    def test_history_items_point_to_checks(self) -> None:
+        listing = load("checks-list.json")
+        for item in listing["items"]:
+            self.assertEqual(item["links"]["self"], f"/v1/checks/{item['id']}")
+            self.assertIn(item["outcome"], {"valid", "valid_with_notes", "invalid", None})
+
+
+class ProblemExamplesTest(unittest.TestCase):
+    def test_errors_are_rfc9457_problems(self) -> None:
+        for name in names("error-"):
+            with self.subTest(name):
+                p = load(name)
+                self.assertTrue({"type", "title", "status", "detail", "code"} <= set(p))
+                self.assertGreaterEqual(p["status"], 400)
+                self.assertEqual(p["code"], name.removeprefix("error-").removesuffix(".json").replace("-", "_"))
+
+
+if __name__ == "__main__":
+    unittest.main()
