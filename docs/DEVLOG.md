@@ -21,8 +21,13 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   checksummed), 18 deliberately broken invoices generated from a spec (`data/broken/cases.json`),
   the first draft of the v0.1 API as example responses, and two more facts from the BMF letter of
   15 Oct 2026 (Rn. 8–9, 22–23).
+  In the evening: a script that downloads 57 ZUGFeRD sample PDFs pinned by SHA-256 (53 from FeRD's
+  2.5.2 package, plus 2 MINIMUM and 2 BASIC-WL from a public corpus, because FeRD's package has
+  none of those two profiles), and the first CI pipeline on GitHub Actions, which runs every test
+  against the real validator container and fails if any test is skipped.
 - Number: all 86 official samples are ACCEPTABLE, all 18 broken files are rejected with exactly the
-  expected rules. 27 tests pass on main (2 skipped on Windows because `make` is missing).
+  expected rules, and every ZUGFeRD PDF embeds the profile its folder promises. 35 tests pass on
+  main (2 skipped on Windows because `make` is missing; CI runs them). First green CI run: 52.5 s.
 - Surprise: 4 official samples are ACCEPTABLE although their reports contain error-level rules
   ("Fehler derzeit toleriert"). "The report has errors" is not the same as "KoSIT rejects it".
 - Screenshot: TODO
