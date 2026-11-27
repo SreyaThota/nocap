@@ -1,6 +1,7 @@
 # Sample sources
 
-Official test files only. No real invoices, no personal data.
+Official test files, plus four ZUGFeRD 2.1 sample PDFs from a public corpus where no official
+file exists (see `zugferd/`). No real invoices, no personal data.
 
 ## `xrechnung/`: KoSIT XRechnung test suite
 
@@ -45,6 +46,40 @@ validation service must read KoSIT's assessment (`rep:accept` / `rep:reject`), n
 
 Warnings and information messages also appear (BR-DE-TMP-32 on 36 files, CII-SR-475/476,
 UBL-CR-470, UBL-CR-646); none affect acceptance.
+
+## `zugferd/`: ZUGFeRD / Factur-X samples (downloaded, not committed)
+
+These files are **not in the repo**. FeRD publishes its samples without a licence or terms of
+use, so this public repo must not redistribute them. `zugferd/manifest.json` pins every file
+by URL + SHA-256, and `zugferd/fetch.py` (standard library only) downloads them into
+`zugferd/files/`, which is git-ignored:
+
+    python data/samples/zugferd/fetch.py          # or: make samples
+    python data/samples/zugferd/fetch.py --check  # offline: are all files there and unchanged?
+
+A download whose checksum differs is rejected and never lands in `files/`.
+
+| Source | What | Pinned by | Licence |
+|---|---|---|---|
+| FeRD (Forum elektronische Rechnung Deutschland, at AWV e.V.), release `Beispiele_Bereitstellung_ZF_2_5_2_22_09_2026` on https://awv-git.de/outreach/examples | ZUGFeRD 2.5.2 sample package, 22 Sep 2026: 53 invoices as PDF + the same XML next to each (BASIC 3, EN 16931 25, EXTENDED 25), FeRD's own validation reports, `Liste_der_Beispielrechnungen.md` | Release asset zip, SHA-256 `2471cb1177f371cf54d0479f12c1d6df4afcee58f5a52eaa1d52e5eea04689f4` (5,865,776 bytes) | None stated (zip, GitLab project and ferd-net.de say nothing) |
+| https://github.com/ZUGFeRD/corpus, commit `02d4b5684738cb2d9faac2cec6599dc0e86c16d5`, folder `ZUGFeRDv2/correct/symtrax/Beispiele/` | 2 MINIMUM + 2 BASIC-WL PDFs (ZUGFeRD 2.1): `zugferd_2p1_MINIMUM_Rechnung`, `_MINIMUM_Buchungshilfe`, `_BASIC-WL_Einfach`, `_BASIC-WL_Buchungshilfe` | Raw URL at that commit + SHA-256 per file (in the manifest) | Repo: Apache-2.0. The files themselves carry no licence of their own |
+
+Why the corpus: the FeRD 2.5.2 package has **no MINIMUM and no BASIC-WL samples**, and NoCap
+must recognise exactly those two profiles to say "not a valid e-invoice" (PROBLEM.md). From the
+corpus only these four files are taken: they sit under `correct/` (the corpus README: files
+readers "should understand"), their names match the sample names of FeRD's ZUGFeRD 2.1 package,
+and their content is placeholder data ("Lieferant GmbH", "Kunden AG Mitte"). Nothing the
+corpus describes as real invoices is used.
+
+### Expected content (checked by `tests/test_zugferd_samples.py`)
+
+Every PDF embeds a CII invoice whose `GuidelineSpecifiedDocumentContextParameter` ID matches
+its folder: `urn:factur-x.eu:1p0:minimum` (MINIMUM), `urn:factur-x.eu:1p0:basicwl` (BASIC-WL),
+`urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` (BASIC),
+`urn:cen.eu:en16931:2017` (EN 16931),
+`urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended` (EXTENDED).
+For the FeRD package, the XML next to each PDF declares the same ID. The download-dependent
+tests skip if the files are missing; with `NOCAP_REQUIRE_SAMPLES=1` (CI) they fail instead.
 
 ## Updating
 
