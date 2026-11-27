@@ -1,0 +1,327 @@
+{
+  "cases": [
+    {
+      "id": "ubl-no-buyer-reference",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Buyer reference (BT-10, Leitweg-ID) removed",
+      "edits": [
+        {
+          "find": "\n    <cbc:BuyerReference>04011000-12345-03</cbc:BuyerReference>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-15"
+        ]
+      }
+    },
+    {
+      "id": "ubl-no-invoice-number",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Invoice number (BT-1) removed; UBL's schema requires the element",
+      "edits": [
+        {
+          "find": "\n    <cbc:ID>123456XX</cbc:ID>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "cvc-complex-type.2.4.a"
+        ]
+      }
+    },
+    {
+      "id": "ubl-german-date-format",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Issue date (BT-2) written the German way, 04.04.2016, instead of 2016-04-04",
+      "edits": [
+        {
+          "find": "<cbc:IssueDate>2016-04-04</cbc:IssueDate>",
+          "replace": "<cbc:IssueDate>04.04.2016</cbc:IssueDate>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "cvc-complex-type.2.2",
+          "cvc-datatype-valid.1.2.1"
+        ]
+      }
+    },
+    {
+      "id": "ubl-unknown-invoice-type",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Invoice type code (BT-3) 999 is not in the code list (380 = commercial invoice)",
+      "edits": [
+        {
+          "find": "<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>",
+          "replace": "<cbc:InvoiceTypeCode>999</cbc:InvoiceTypeCode>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CL-01"
+        ]
+      }
+    },
+    {
+      "id": "ubl-unknown-currency",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Invoice currency (BT-5) EURO instead of the ISO 4217 code EUR",
+      "edits": [
+        {
+          "find": "<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>",
+          "replace": "<cbc:DocumentCurrencyCode>EURO</cbc:DocumentCurrencyCode>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CL-04",
+          "BR-CO-15"
+        ]
+      }
+    },
+    {
+      "id": "ubl-no-seller-city",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Seller city (BT-37) removed",
+      "edits": [
+        {
+          "find": "\n                <cbc:CityName>[Seller city]</cbc:CityName>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-3"
+        ]
+      }
+    },
+    {
+      "id": "ubl-no-seller-email",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Seller contact e-mail (BT-43) removed",
+      "edits": [
+        {
+          "find": "\n                <cbc:ElectronicMail>seller@email.de</cbc:ElectronicMail>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-7"
+        ]
+      }
+    },
+    {
+      "id": "ubl-no-seller-vat-id",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Seller VAT identifier (BT-31) removed while the invoice charges standard-rated VAT",
+      "edits": [
+        {
+          "find": "\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>DE 123456789</cbc:CompanyID>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:PartyTaxScheme>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-16",
+          "BR-S-02"
+        ]
+      }
+    },
+    {
+      "id": "ubl-no-payment-instructions",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Payment instructions (BG-16: payment means code + IBAN) removed",
+      "edits": [
+        {
+          "find": "\n    <cac:PaymentMeans>\n        <cbc:PaymentMeansCode>58</cbc:PaymentMeansCode>\n        <cac:PayeeFinancialAccount>\n            <!-- dies ist eine nicht existerende aber valide IBAN als test dummy -->\n            <cbc:ID>DE79000000001234567890</cbc:ID>\n        </cac:PayeeFinancialAccount>\n    </cac:PaymentMeans>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-1"
+        ]
+      }
+    },
+    {
+      "id": "ubl-line-total-mismatch",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Second line's net amount (BT-131) changed from 26.07 to 26.08, so the lines no longer add up to the totals",
+      "edits": [
+        {
+          "find": "<cbc:LineExtensionAmount currencyID=\"EUR\">26.07</cbc:LineExtensionAmount>",
+          "replace": "<cbc:LineExtensionAmount currencyID=\"EUR\">26.08</cbc:LineExtensionAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CO-10"
+        ]
+      }
+    },
+    {
+      "id": "ubl-wrong-vat-amount",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "VAT amount in the VAT breakdown (BT-117) is 22.05 instead of 7 % of 314.86 = 22.04",
+      "edits": [
+        {
+          "find": "\n            <cbc:TaxAmount currencyID=\"EUR\">22.04</cbc:TaxAmount>",
+          "replace": "\n            <cbc:TaxAmount currencyID=\"EUR\">22.05</cbc:TaxAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CO-14"
+        ]
+      }
+    },
+    {
+      "id": "ubl-truncated",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Closing root tag missing (file cut off), so the XML is not well-formed",
+      "edits": [
+        {
+          "find": "</ubl:Invoice>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": false,
+        "errors": [
+          "generic-error"
+        ]
+      }
+    },
+    {
+      "id": "cii-no-buyer-reference",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Buyer reference (BT-10, Leitweg-ID) removed",
+      "edits": [
+        {
+          "find": "\n            <ram:BuyerReference>04011000-12345-03</ram:BuyerReference>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-15"
+        ]
+      }
+    },
+    {
+      "id": "cii-iso-date-format",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Issue date (BT-2) written as 2016-04-04, but format 102 means YYYYMMDD",
+      "edits": [
+        {
+          "find": "<udt:DateTimeString format=\"102\">20160404</udt:DateTimeString>",
+          "replace": "<udt:DateTimeString format=\"102\">2016-04-04</udt:DateTimeString>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "CII-DT-097"
+        ]
+      }
+    },
+    {
+      "id": "cii-unknown-currency",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Invoice currency (BT-5) EURO instead of the ISO 4217 code EUR",
+      "edits": [
+        {
+          "find": "<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>",
+          "replace": "<ram:InvoiceCurrencyCode>EURO</ram:InvoiceCurrencyCode>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CL-04",
+          "BR-CO-15",
+          "PEPPOL-EN16931-R054"
+        ]
+      }
+    },
+    {
+      "id": "cii-no-seller-vat-id",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Seller VAT identifier (BT-31) removed while the invoice charges standard-rated VAT",
+      "edits": [
+        {
+          "find": "\n                <ram:SpecifiedTaxRegistration>\n                    <ram:ID schemeID=\"VA\">DE 123456789</ram:ID>\n                </ram:SpecifiedTaxRegistration>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-16",
+          "BR-S-02"
+        ]
+      }
+    },
+    {
+      "id": "cii-grand-total-mismatch",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Invoice total with VAT (BT-112) is 336.99 instead of 314.86 + 22.04 = 336.90",
+      "edits": [
+        {
+          "find": "<ram:GrandTotalAmount>336.9</ram:GrandTotalAmount>",
+          "replace": "<ram:GrandTotalAmount>336.99</ram:GrandTotalAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CO-15",
+          "BR-CO-16"
+        ]
+      }
+    },
+    {
+      "id": "not-an-invoice",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<note>\n  <to>Buchhaltung</to>\n  <body>Synthetic file: well-formed XML that is not an invoice in any syntax.</body>\n</note>\n",
+      "why": "Well-formed XML, but neither UBL nor CII; no validation scenario matches",
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": false,
+        "errors": []
+      }
+    }
+  ]
+}
