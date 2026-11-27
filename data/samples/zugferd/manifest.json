@@ -1,0 +1,61 @@
+{
+  "comment": "Pinned ZUGFeRD / Factur-X samples. Nothing here is committed to the repo: fetch.py downloads each entry, checks its SHA-256 and puts it under data/samples/zugferd/files/ (git-ignored). See data/samples/SOURCES.md.",
+  "sources": [
+    {
+      "id": "ferd-2.5.2",
+      "kind": "zip",
+      "publisher": "FeRD (Forum elektronische Rechnung Deutschland, at AWV e.V.)",
+      "release": "Beispiele_Bereitstellung_ZF_2_5_2_22_09_2026 (ZUGFeRD 2.5.2, 22 Sep 2026)",
+      "page": "https://awv-git.de/outreach/examples/-/releases/Beispiele_Bereitstellung_ZF_2_5_2_22_09_2026",
+      "url": "https://awv-git.de/api/v4/projects/16/packages/generic/beispiele/Beispiele_Bereitstellung_ZF_2_5_2_22_09_2026/beispiele-Beispiele_Bereitstellung_ZF_2_5_2_22_09_2026.zip",
+      "sha256": "2471cb1177f371cf54d0479f12c1d6df4afcee58f5a52eaa1d52e5eea04689f4",
+      "size": 5865776,
+      "dest": "ferd-2.5.2",
+      "profile_by_folder": {
+        "BASIC": "BASIC",
+        "EN_16931": "EN16931",
+        "EXTENDED": "EXTENDED"
+      }
+    },
+    {
+      "id": "corpus-minimum-rechnung",
+      "kind": "file",
+      "publisher": "ZUGFeRD/corpus (Mustang project), folder ZUGFeRDv2/correct/symtrax/Beispiele",
+      "url": "https://raw.githubusercontent.com/ZUGFeRD/corpus/02d4b5684738cb2d9faac2cec6599dc0e86c16d5/ZUGFeRDv2/correct/symtrax/Beispiele/MINIMUM/zugferd_2p1_MINIMUM_Rechnung.pdf",
+      "sha256": "38b95693497b73c33524fddaff2e389a36a7b742fe3867e661b939cbb1e75aed",
+      "size": 667173,
+      "dest": "corpus/MINIMUM/zugferd_2p1_MINIMUM_Rechnung.pdf",
+      "profile": "MINIMUM"
+    },
+    {
+      "id": "corpus-minimum-buchungshilfe",
+      "kind": "file",
+      "publisher": "ZUGFeRD/corpus (Mustang project), folder ZUGFeRDv2/correct/symtrax/Beispiele",
+      "url": "https://raw.githubusercontent.com/ZUGFeRD/corpus/02d4b5684738cb2d9faac2cec6599dc0e86c16d5/ZUGFeRDv2/correct/symtrax/Beispiele/MINIMUM/zugferd_2p1_MINIMUM_Buchungshilfe.pdf",
+      "sha256": "3392f47541fbf14de7712afde976e298dd369000accab56bdaf8e4db8ab04c35",
+      "size": 667131,
+      "dest": "corpus/MINIMUM/zugferd_2p1_MINIMUM_Buchungshilfe.pdf",
+      "profile": "MINIMUM"
+    },
+    {
+      "id": "corpus-basicwl-einfach",
+      "kind": "file",
+      "publisher": "ZUGFeRD/corpus (Mustang project), folder ZUGFeRDv2/correct/symtrax/Beispiele",
+      "url": "https://raw.githubusercontent.com/ZUGFeRD/corpus/02d4b5684738cb2d9faac2cec6599dc0e86c16d5/ZUGFeRDv2/correct/symtrax/Beispiele/BASIC%20WL/zugferd_2p1_BASIC-WL_Einfach.pdf",
+      "sha256": "562b9e042dec9e3174659524b076d08eaf8a93a1d7bcc0accb8cbce6d8b7b738",
+      "size": 670180,
+      "dest": "corpus/BASIC-WL/zugferd_2p1_BASIC-WL_Einfach.pdf",
+      "profile": "BASIC-WL"
+    },
+    {
+      "id": "corpus-basicwl-buchungshilfe",
+      "kind": "file",
+      "publisher": "ZUGFeRD/corpus (Mustang project), folder ZUGFeRDv2/correct/symtrax/Beispiele",
+      "url": "https://raw.githubusercontent.com/ZUGFeRD/corpus/02d4b5684738cb2d9faac2cec6599dc0e86c16d5/ZUGFeRDv2/correct/symtrax/Beispiele/BASIC%20WL/zugferd_2p1_BASIC-WL_Buchungshilfe.pdf",
+      "sha256": "9e7d5b54d4a8c0aca62af11eaeeac940dcf4b3832d4b6b507976c6be1f82cd15",
+      "size": 669629,
+      "dest": "corpus/BASIC-WL/zugferd_2p1_BASIC-WL_Buchungshilfe.pdf",
+      "profile": "BASIC-WL"
+    }
+  ]
+}
