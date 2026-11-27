@@ -209,6 +209,13 @@ def run_kosit(path: Path, *, image: str = IMAGE, timeout: float = 180) -> KositR
         in_dir.mkdir()
         out_dir.mkdir()
         shutil.copyfile(path, in_dir / "invoice.xml")
+        # The container runs as its own non-root user (uid 10001), not as us. On Linux it can only
+        # use the mounts if they are open to "other". That is safe because `tmp` itself stays 0700:
+        # other users on the host can't reach anything inside it, only the container (which gets
+        # in/ and out/ mounted directly) can. Docker Desktop on Windows ignores these bits.
+        in_dir.chmod(0o755)
+        (in_dir / "invoice.xml").chmod(0o644)
+        out_dir.chmod(0o777)
         try:
             proc = subprocess.run(
                 ["docker", "run", "--rm", "--network", "none", "--read-only",
