@@ -55,6 +55,9 @@ class KositValidatorTest(unittest.TestCase):
                        capture_output=True, timeout=600)
         cls._tmp = tempfile.TemporaryDirectory()
         cls.out = Path(cls._tmp.name)
+        # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by
+        # us, so on Linux KoSIT could not write its report (Docker Desktop ignores this, CI does not).
+        cls.out.chmod(0o777)
 
     @classmethod
     def tearDownClass(cls) -> None:
