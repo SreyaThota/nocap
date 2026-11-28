@@ -1,0 +1,3 @@
+# Fixtures must stay byte-identical: the contract examples record their size and SHA-256,
+# and entity-01.01a_ubl.xml keeps the CRLF line ends of the official sample it was made from.
+* -text
