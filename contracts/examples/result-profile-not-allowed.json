@@ -1,0 +1,44 @@
+{
+  "id": "a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82",
+  "status": "done",
+  "created_at": "2026-11-27T17:52:21Z",
+  "completed_at": "2026-11-27T17:52:22Z",
+  "delete_after": "2026-11-28T17:52:21Z",
+  "file": {
+    "name": "zugferd_2p1_MINIMUM_Rechnung.pdf",
+    "size_bytes": 667173,
+    "sha256": "38b95693497b73c33524fddaff2e389a36a7b742fe3867e661b939cbb1e75aed",
+    "media_type": "application/pdf"
+  },
+  "format": {
+    "syntax": "cii",
+    "container": "pdf",
+    "specification": null,
+    "profile": "MINIMUM",
+    "customization_id": "urn:factur-x.eu:1p0:minimum"
+  },
+  "invoice": null,
+  "validation": {
+    "engine": null,
+    "configuration": null,
+    "scenario": null,
+    "assessment": null,
+    "outcome": "invalid",
+    "invalid_reason": "profile_not_allowed",
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "information": 0
+    }
+  },
+  "findings": [],
+  "hints": [],
+  "links": {
+    "self": "/v1/checks/a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82",
+    "result": "/v1/checks/a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82/result",
+    "report_xml": null,
+    "report_html": null,
+    "export_csv": "/v1/checks/a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82/export?format=csv",
+    "export_pdf": "/v1/checks/a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82/export?format=pdf"
+  }
+}

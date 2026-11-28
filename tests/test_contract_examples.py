@@ -20,6 +20,8 @@ CATEGORIES = {"format", "vat_relevant", "other_business_rule", "unclassified"}
 EXPLANATION_STATUSES = {"pending", "ready", "unavailable"}
 WHO = {"sender", "recipient", "both"}
 DECIMAL = re.compile(r"^-?\d+\.\d{2}$")
+# Proposal 3: decided before KoSIT runs, so KoSIT gave no verdict (assessment null).
+PRE_KOSIT_REASONS = {"no_embedded_xml", "profile_not_allowed", "unsafe_xml", "unreadable_pdf"}
 
 
 def load(name: str) -> dict:
@@ -71,7 +73,12 @@ class ResultExamplesTest(unittest.TestCase):
             with self.subTest(name):
                 r = load(name)
                 v = r["validation"]
+                if v["assessment"] is None:
+                    continue  # KoSIT was not asked: test_not_asked_means_nothing_from_kosit
                 self.assertIn(v["assessment"], {"accept", "reject"})
+                self.assertNotIn(v["invalid_reason"], PRE_KOSIT_REASONS)
+                self.assertIsNotNone(r["links"]["report_xml"])
+                self.assertIsNotNone(r["links"]["report_html"])
                 self.assertEqual(v["outcome"], derive_outcome(v["assessment"], r["findings"], r["hints"]))
                 expected_reason = (
                     derive_invalid_reason(r["findings"], v["scenario"]) if v["outcome"] == "invalid" else None
@@ -80,6 +87,21 @@ class ResultExamplesTest(unittest.TestCase):
                 counts = {s: sum(f["severity"] == s for f in r["findings"]) for s in SEVERITIES}
                 self.assertEqual(v["counts"], counts)
                 self.assertTrue(v["engine"].startswith("KoSIT Validator"))
+
+    def test_not_asked_means_nothing_from_kosit(self) -> None:
+        not_asked = [n for n in names("result-") if load(n)["validation"]["assessment"] is None]
+        self.assertEqual(len(not_asked), len(PRE_KOSIT_REASONS))
+        for name in not_asked:
+            with self.subTest(name):
+                r = load(name)
+                v = r["validation"]
+                self.assertIn(v["invalid_reason"], PRE_KOSIT_REASONS)
+                self.assertEqual(v["outcome"], "invalid")
+                self.assertEqual((v["engine"], v["configuration"], v["scenario"]), (None, None, None))
+                self.assertEqual(v["counts"], {"error": 0, "warning": 0, "information": 0})
+                self.assertEqual(r["findings"], [])
+                self.assertEqual((r["links"]["report_xml"], r["links"]["report_html"]), (None, None))
+                self.assertIsNone(r["invoice"])
 
     def test_findings_are_well_formed(self) -> None:
         for name in names("result-"):
@@ -132,9 +154,9 @@ class ResultExamplesTest(unittest.TestCase):
     def test_examples_cover_every_outcome_and_reason(self) -> None:
         results = [load(n)["validation"] for n in names("result-")]
         self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid"})
-        self.assertTrue(
-            {"format_error", "other_rule_error_only", "unknown_document_type"} <= {v["invalid_reason"] for v in results}
-        )
+        reasons = {v["invalid_reason"] for v in results}
+        self.assertLessEqual({"format_error", "other_rule_error_only", "unknown_document_type"}, reasons)
+        self.assertLessEqual(PRE_KOSIT_REASONS, reasons)
 
     def test_unknown_document_type_has_no_scenario_and_no_findings(self) -> None:
         for name in names("result-"):

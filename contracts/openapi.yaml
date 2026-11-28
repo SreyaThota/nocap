@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.0
+  version: 0.1.1
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -14,6 +14,9 @@ info:
 
     - `validation.assessment` is KoSIT's accept/reject, copied verbatim. It is the only source of truth.
     `validation.outcome` (the colour) is derived from it and never decided by NoCap or by an AI model.
+    `assessment` is null only when KoSIT was never asked (a PDF without invoice XML, a ZUGFeRD MINIMUM or
+    BASIC-WL file, XML refused for security, an unreadable PDF); `invalid_reason` then says which. NoCap
+    never invents a KoSIT verdict.
 
     - `findings` are KoSIT messages only. `hints` are NoCap's own sanity hints, kept separate so a hint
     can never look like an official rule.
@@ -167,6 +170,14 @@ paths:
                   externalValue: examples/result-invalid.json
                 invalid_format:
                   externalValue: examples/result-invalid-format.json
+                no_embedded_xml:
+                  externalValue: examples/result-no-embedded-xml.json
+                profile_not_allowed:
+                  externalValue: examples/result-profile-not-allowed.json
+                unsafe_xml:
+                  externalValue: examples/result-unsafe-xml.json
+                unreadable_pdf:
+                  externalValue: examples/result-unreadable-pdf.json
                 unknown_document_type:
                   externalValue: examples/result-unknown-document-type.json
         "404":
@@ -567,13 +578,44 @@ components:
             result:
               $ref: "#/components/schemas/CheckLink"
             report_xml:
-              $ref: "#/components/schemas/CheckLink"
+              description: KoSIT's original report. Null when KoSIT was not asked (no report exists).
+              oneOf:
+                - $ref: "#/components/schemas/CheckLink"
+                - type: "null"
             report_html:
-              $ref: "#/components/schemas/CheckLink"
+              description: KoSIT's original report. Null when KoSIT was not asked (no report exists).
+              oneOf:
+                - $ref: "#/components/schemas/CheckLink"
+                - type: "null"
             export_csv:
               $ref: "#/components/schemas/CheckLink"
             export_pdf:
               $ref: "#/components/schemas/CheckLink"
+      if:
+        properties:
+          validation:
+            properties:
+              assessment:
+                type: "null"
+      then:
+        description: KoSIT was not asked, so there are no KoSIT messages and no KoSIT report.
+        properties:
+          findings:
+            maxItems: 0
+          links:
+            properties:
+              report_xml:
+                type: "null"
+              report_html:
+                type: "null"
+      else:
+        properties:
+          links:
+            properties:
+              report_xml:
+                type: string
+              report_html:
+                type: string
 
     Format:
       type: object
@@ -592,7 +634,10 @@ components:
           examples: ["XRechnung 3.0"]
         profile:
           type: [string, "null"]
-          description: ZUGFeRD/Factur-X profile for PDFs; null for plain XML.
+          enum: [MINIMUM, BASIC-WL, BASIC, EN16931, EXTENDED, null]
+          description: >
+            ZUGFeRD/Factur-X profile named by the embedded XML's BT-24; null for plain XML or a BT-24 NoCap
+            does not know (that file still goes to KoSIT). MINIMUM and BASIC-WL are not e-invoices.
         customization_id:
           type: [string, "null"]
           description: BT-24 exactly as in the file.
@@ -659,17 +704,21 @@ components:
       required: [engine, configuration, scenario, assessment, outcome, invalid_reason, counts]
       properties:
         engine:
-          type: string
+          type: [string, "null"]
           pattern: "^KoSIT Validator "
+          description: Null when KoSIT was not asked.
         configuration:
-          type: string
+          type: [string, "null"]
+          description: Null when KoSIT was not asked.
         scenario:
           type: [string, "null"]
           description: KoSIT scenario name. Null when no XRechnung scenario matched the file.
         assessment:
-          type: string
-          enum: [accept, reject]
-          description: KoSIT's verdict, copied verbatim. The only source of truth.
+          type: [string, "null"]
+          enum: [accept, reject, null]
+          description: >
+            KoSIT's verdict, copied verbatim. The only source of truth. Null when KoSIT was not asked; then
+            invalid_reason says why (never an invented verdict).
         outcome:
           $ref: "#/components/schemas/Outcome"
         invalid_reason:
@@ -677,7 +726,11 @@ components:
             Set only when outcome is invalid; the worst reason wins: format_error (not well-formed or schema
             error), unknown_document_type (well-formed XML without a matching XRechnung scenario; a format
             error wins over it), vat_relevant_rule_error, unclassified_rule_error (a rule without a sourced
-            mapping yet), other_rule_error_only.
+            mapping yet), other_rule_error_only. Decided before KoSIT, with assessment null:
+            no_embedded_xml (a readable PDF without invoice XML; NoCap never reads the picture),
+            profile_not_allowed (ZUGFeRD MINIMUM or BASIC-WL), unsafe_xml (XML with a DTD or entities, refused
+            because uploads are untrusted; the file was not checked), unreadable_pdf (starts like a PDF but
+            cannot be read; the file was not checked).
           type: [string, "null"]
           enum:
             - format_error
@@ -685,6 +738,10 @@ components:
             - vat_relevant_rule_error
             - unclassified_rule_error
             - other_rule_error_only
+            - no_embedded_xml
+            - profile_not_allowed
+            - unsafe_xml
+            - unreadable_pdf
             - null
         counts:
           type: object
@@ -700,22 +757,60 @@ components:
             information:
               type: integer
               minimum: 0
-      if:
-        properties:
-          outcome:
-            const: invalid
-      then:
-        properties:
-          assessment:
-            const: reject
-          invalid_reason:
-            type: string
-      else:
-        properties:
-          assessment:
-            const: accept
-          invalid_reason:
-            type: "null"
+      allOf:
+        - description: The colour follows KoSIT's verdict, never the other way round.
+          if:
+            properties:
+              outcome:
+                const: invalid
+          then:
+            properties:
+              assessment:
+                enum: [reject, null]
+              invalid_reason:
+                type: string
+          else:
+            properties:
+              assessment:
+                const: accept
+              invalid_reason:
+                type: "null"
+        - description: >
+            assessment null means KoSIT was not asked (contract Proposal 3). Only then is the reason one of
+            the four decided before KoSIT, and nothing KoSIT would have filled is filled.
+          if:
+            properties:
+              assessment:
+                type: "null"
+          then:
+            properties:
+              engine:
+                type: "null"
+              configuration:
+                type: "null"
+              scenario:
+                type: "null"
+              outcome:
+                const: invalid
+              invalid_reason:
+                enum: [no_embedded_xml, profile_not_allowed, unsafe_xml, unreadable_pdf]
+              counts:
+                properties:
+                  error:
+                    const: 0
+                  warning:
+                    const: 0
+                  information:
+                    const: 0
+          else:
+            properties:
+              engine:
+                type: string
+              configuration:
+                type: string
+              invalid_reason:
+                not:
+                  enum: [no_embedded_xml, profile_not_allowed, unsafe_xml, unreadable_pdf]
 
     Finding:
       type: object
