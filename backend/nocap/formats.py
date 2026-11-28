@@ -31,10 +31,9 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import Literal
 
-# defusedxml ships no type information; the approved dependency list has no stubs package for it.
-from defusedxml import DefusedXmlException  # type: ignore[import-untyped]
-from defusedxml.ElementTree import fromstring  # type: ignore[import-untyped]
 from pypdf import PdfReader
+
+from nocap import safexml
 
 Container = Literal["xml", "pdf"]
 Syntax = Literal["ubl", "cii"]
@@ -136,11 +135,10 @@ def _detect_pdf(data: bytes) -> Detected:
 
 def _inspect_xml(data: bytes) -> _XmlInfo:
     try:
-        # forbid_dtd: an invoice never needs a DTD, and refusing it closes the door before entities.
-        root = fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
-    except DefusedXmlException:
+        root = safexml.parse(data)
+    except safexml.DefusedXmlException:
         return _XmlInfo(None, None, "unsafe_xml")
-    except ET.ParseError:
+    except safexml.ParseError:
         return _XmlInfo(None, None, "not_well_formed")
 
     if root.tag in UBL_ROOTS:

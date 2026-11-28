@@ -44,3 +44,5 @@ known-first-party = ["nocap"]
 python_version = "3.12"
 strict = true
 files = ["nocap"]
+# Ships with pydantic (no extra package): teaches mypy that Field(None, ...) is a default.
+plugins = ["pydantic.mypy"]
