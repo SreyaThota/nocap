@@ -16,6 +16,7 @@ from decimal import Decimal
 # accept those), no thousands separator, no decimal comma.
 _DECIMAL = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)")
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")  # xs:date without time zone (UBL)
+_CII_DATE = re.compile(r"\d{8}")  # udt:DateTimeString format 102 (CII)
 _BOOLEAN = {"true": True, "1": True, "false": False, "0": False}  # xs:boolean
 
 
@@ -45,6 +46,17 @@ class Fields:
 
     def iso_date(self, element: ET.Element | None, bt: str) -> date | None:
         return self._date(text(element), bt)
+
+    def cii_date(self, element: ET.Element | None, bt: str) -> date | None:
+        """udt:DateTimeString. EN 16931 allows only format 102 (YYYYMMDD); anything else is unreadable."""
+        value = text(element)
+        if value is None:
+            return None
+        assert element is not None  # text() returned a value
+        if element.get("format") != "102" or not _CII_DATE.fullmatch(value):
+            self._unreadable.append(bt)
+            return None
+        return self._date(f"{value[:4]}-{value[4:6]}-{value[6:]}", bt)
 
     def boolean(self, element: ET.Element | None, bt: str) -> bool | None:
         value = text(element)
