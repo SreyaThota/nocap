@@ -88,3 +88,26 @@ could pin different versions than CI needs, so `make lock` runs pip-compile insi
 python:3.12-slim image. `pyproject.toml` says what the backend needs (lower bounds), the lock says
 exactly what runs (versions plus SHA-256 hashes).
 
+## 2026-11-28 — "VAT-relevant" only when the official table says so
+The BMF letter of 15 Oct 2025 says only errors on mandatory VAT details make an invoice
+non-compliant. To sort validator errors, I use the KoSIT/FeRD table of mandatory details
+(Stand 25 Jul 2025, recorded with its SHA-256) and the rule texts read from the pinned validator.
+A rule is "VAT-relevant" only if its failure necessarily breaks an unconditional mandatory detail
+from that table. German CIUS rules (BR-DE-*) whose fields are not in the table stay
+"unclassified", because the BMF letter of 15 Oct 2026 speaks of core-model rules only. The
+currency code (BR-CL-04) also stays "unclassified": every amount on the invoice is stated in it, so
+"not in the table" does not clearly mean "harmless". When in doubt: unclassified, never harmless.
+Revisit when: the validator configuration changes (a test fails then) or the table gets a new version.
+
+## 2026-11-28 — An unreadable value is recorded, never guessed
+The parsers are lenient: a missing field is empty, and a field that is there but unreadable (a
+German date "04.04.2016", an amount "336,90") is empty too, but its business term goes into an
+`unreadable` list. Money is Decimal, never float. Validity stays the validator's job; the parsed
+model only feeds the summary, the export and later hints, and it must never invent a value.
+
+## 2026-11-28 — A PDF may unpack to at most 10 MB
+A ZUGFeRD PDF is compressed, so a small upload can unpack to something huge. NoCap lists the
+attachments by name, unpacks only the invoice XML, and stops at 10 MB per stream, the same as the
+upload limit. Past that the result is "could not check this file". There is no in-process time
+limit yet: Python can't safely stop a running thread, so that belongs to the job runner later.
+

@@ -41,3 +41,26 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Open question: KoSIT rejects a file without BT-10, but the BMF letter of 15 Oct 2025 (Rn. 35a)
   says that exact error does not matter for VAT. How do I show "technically invalid, but not
   relevant for VAT" without the result card sounding like tax advice?
+
+## 2026-11-28
+- Changed: the core engine is complete. One internal invoice model (Pydantic, every field labelled
+  with its EN 16931 business term) and two parsers into it, UBL and CII; the CII parser also reads
+  the XML inside ZUGFeRD PDFs. The element paths come from the pinned KoSIT schematron, not from
+  memory: the obvious path for the total VAT amount (BT-110) is wrong when an invoice also states
+  VAT in a second currency. Files that never reach the validator (a PDF with no invoice inside,
+  ZUGFeRD MINIMUM/BASIC-WL, unsafe XML, an unreadable PDF) now get their own honest result in the
+  API contract. Late in the day: validator errors are sorted into "VAT-relevant", "other" or
+  "unclassified" using the official KoSIT/FeRD table of mandatory VAT details, and a PDF upload
+  can no longer unpack to more than 10 MB.
+- Number: all 45 official UBL and 41 CII samples and all 57 ZUGFeRD XMLs parse, and the EN 16931
+  sum rules hold on the parsed values. Of the 18 broken files, 8 now come out VAT-relevant, 2 other,
+  5 unclassified and 3 format/unknown (before, every rule error was unclassified). A 61 KB PDF that
+  used to unpack to 60 MB is now refused, peak memory 132 MB → 20 MB. CI on main: 145 tests,
+  0 skipped. Phase 1 ("every official file parses, every broken file fails with the right rule id,
+  CI green") is done.
+- Surprise: a deliberately wrong parser ("take the first VAT total") still passed every test,
+  because in the official sample both totals happen to be equal. A new test moves the foreign-
+  currency total first.
+- Screenshot: TODO
+- Open question: the next phase explains each error with the Claude API. How much of the invoice,
+  if anything, should leave the EU for that?

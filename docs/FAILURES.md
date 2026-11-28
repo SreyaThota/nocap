@@ -47,3 +47,24 @@ Error: `yaml.scanner.ScannerError: mapping values are not allowed here … line 
 Tried: reading the file as YAML the way any tool would, in the first test run.
 Fixed by: quoting the description that contained "KoSIT step: xml = …". The test that loads the spec and checks every example against it caught it before anything was built on it.
 
+## 2026-11-28 — A new test never ran, and the suite was green
+Error: none. The test was appended after `if __name__ == "__main__":` in the test file, so it sat
+inside that block and the test runner never collected it.
+Tried: nothing; the full suite passed and said nothing.
+Fixed by: moving it into the test class (the file now reports 8 tests, not 7). Found by reading the
+diff, not by a tool.
+
+## 2026-11-28 — Git changed a test file's bytes, and its checksum no longer matched
+Error: git warned "CRLF will be replaced by LF" on a fixture; the committed file had a different
+SHA-256 than the example response that was generated from it, so CI would have failed.
+Tried: the same rule that already protects data/ was missing in the new fixtures folder.
+Fixed by: a `.gitattributes` with `* -text` in tests/fixtures/pre-kosit, so git stores the bytes as they are.
+
+## 2026-11-28 — My laptop's library was older than the lock file
+Error: `test_cii` could not even import: `Configuration().with_overwrites(...)` does not exist in
+pypdf 6.19, which is installed globally on my laptop; the lock pins 7.2.0.
+Tried: running the tests with the global Python, as before.
+Fixed by: running the checks in the pinned Python 3.12 image (and a throwaway environment with the
+pinned pypdf). CI always installs from the lock, so it was never affected. The global install is
+the weak spot, not the code.
+
