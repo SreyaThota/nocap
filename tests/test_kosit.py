@@ -46,15 +46,21 @@ class ParseReportTest(unittest.TestCase):
         # Message text is KoSIT's, only outer whitespace trimmed.
         self.assertTrue(info.kosit_message.startswith("[BR-DE-TMP-32] Eine Rechnung sollte"))
 
-    def test_missing_buyer_reference_is_rejected_with_br_de_15_unclassified(self) -> None:
+    def test_missing_buyer_reference_is_rejected_with_br_de_15_not_vat_relevant(self) -> None:
         r = report("ubl-no-buyer-reference")
         self.assertEqual((r.assessment, r.outcome), ("reject", "invalid"))
         errors = [f for f in r.findings if f.severity == "error"]
         self.assertEqual([f.rule_id for f in errors], ["BR-DE-15"])
         self.assertEqual(errors[0].business_terms, ["BT-10"])
-        # No sourced mapping rule → VAT relevance yet, so it must not be called harmless.
-        self.assertEqual((errors[0].category, errors[0].category_source), ("unclassified", None))
-        self.assertEqual(r.invalid_reason, "unclassified_rule_error")
+        # The BMF's own example of a business-rule error that does not matter for VAT (L-13).
+        self.assertEqual((errors[0].category, errors[0].category_source), ("other_business_rule", "L-13"))
+        self.assertEqual(r.invalid_reason, "other_rule_error_only")
+
+    def test_missing_seller_vat_id_is_vat_relevant(self) -> None:
+        r = report("cii-no-seller-vat-id")
+        errors = [(f.rule_id, f.category, f.category_source) for f in r.findings if f.severity == "error"]
+        self.assertEqual(errors, [("BR-S-02", "vat_relevant", "L-19")] * 2 + [("BR-DE-16", "vat_relevant", "L-19")])
+        self.assertEqual(r.invalid_reason, "vat_relevant_rule_error")
 
     def test_cii_findings_keep_every_kosit_message(self) -> None:
         r = report("cii-no-seller-vat-id")

@@ -3,7 +3,9 @@
 1. Up to date (stdlib only): every file is exactly what generate.py builds from the official
    samples, and every file has a case.
 2. Ground truth (needs Docker): the pinned KoSIT validator rejects every file with exactly the
-   expected error-level rules. Warnings and information messages are not pinned.
+   expected error-level rules. Warnings and information messages are not pinned. Each file also
+   gets the result type tests/test_rule_map.py expects for it (format / VAT-relevant / other /
+   unclassified).
 """
 
 import importlib.util
@@ -104,10 +106,12 @@ class BrokenValidationTest(unittest.TestCase):
             timeout=600,
         )
         cls.reports = {}
+        cls.raw = {}
         for case in CASES:
             report = out / f"{case['id']}-report.xml"
             if report.exists():
-                cls.reports[case["id"]] = ET.parse(report).getroot()
+                cls.raw[case["id"]] = report.read_bytes()
+                cls.reports[case["id"]] = ET.fromstring(cls.raw[case["id"]])
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -127,6 +131,24 @@ class BrokenValidationTest(unittest.TestCase):
                     m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")
                 }
                 self.assertEqual(sorted(errors), expected["errors"])
+
+    def test_every_file_gets_the_expected_result_type(self) -> None:
+        # Imported here so part 1 of this file stays stdlib only.
+        import sys
+
+        sys.path.insert(0, str(ROOT / "backend"))
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_rule_map import EXPECTED_REASON, RULES
+
+        from nocap.kosit import parse_report
+
+        for case in CASES:
+            with self.subTest(case["id"]):
+                r = parse_report(self.raw[case["id"]])
+                self.assertEqual(r.invalid_reason, EXPECTED_REASON[case["id"]])
+                for f in r.findings:
+                    if f.rule_id in RULES:
+                        self.assertLessEqual(set(f.business_terms), set(RULES[f.rule_id]["rule_terms"]), f.rule_id)
 
 
 if __name__ == "__main__":

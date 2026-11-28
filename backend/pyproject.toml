@@ -27,6 +27,9 @@ dev = [
 [tool.setuptools.packages.find]
 include = ["nocap*"]
 
+[tool.setuptools.package-data]
+nocap = ["rule_map.json"]   # rule id → VAT relevance, read by nocap/kosit.py
+
 [tool.ruff]
 # Settings apply to the whole repo (ruff is run from the root with --config backend/pyproject.toml).
 line-length = 120

@@ -98,6 +98,7 @@ These are product decisions that follow from the facts above, not legal claims.
 ## Open questions (TODO)
 
 - TODO: which BR-/BR-DE- rules map to the mandatory VAT details of §§ 14 Abs. 4, 14a UStG
-  (needed for point 4). The source is now known (L-19); the table itself still has to be read,
-  its version recorded, and each rule → BT → mandatory detail link cited before Phase 2.
+  (needed for point 4). Started: the table (L-19, Stand 25 Jul 2025, EN 16931-1:2019) is read
+  and recorded in backend/nocap/rule_map.json with a cited row per rule, for the 14 business
+  rules our broken test files trigger. Every other rule is still shown as unclassified.
 - TODO: who the users are and what actually confuses them — see docs/USER_RESEARCH.md (Sreya).
