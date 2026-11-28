@@ -1,0 +1,202 @@
+{
+  "about": "Which KoSIT rule failures concern a mandatory VAT detail (docs/PROBLEM.md point 4). Read by nocap/kosit.py; the method and every check on this file are in tests/test_rule_map.py. A rule that is not listed here is 'unclassified'. When in doubt: 'unclassified'.",
+  "table": {
+    "title": "Empfehlungen zu Pflichtangaben in einer E-Rechnung, Teil I: Pflichtangaben gemäß Umsatzsteuergesetz",
+    "publisher": "KoSIT / FeRD",
+    "stand": "2025-07-25",
+    "url": "https://xeinkauf.de/app/uploads/2025/07/Empfehlungen_Pflichtangaben_E-Rechnung_gem_UStG_20250725.pdf",
+    "sha256": "51e71c78b4b03148923fffa0b7054d558e938376d0fd69f7c33f2ef49a1a9abc",
+    "standard": "EN 16931-1:2019",
+    "problem_md": "L-19"
+  },
+  "validator": {
+    "image": "nocap-validator:1.6.3-xr3.0.2-2026-08-31",
+    "configuration_zip_sha256": "2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8",
+    "note": "The rule texts below were read from this configuration. A new configuration (e.g. XRechnung 4.0 on EN 16931-1:2026, PROBLEM.md L-16) means re-reading every entry."
+  },
+  "rows": {
+    "nr1-seller-address": {
+      "ref": "§ 14 Abs. 4 Nr. 1 UStG",
+      "detail": "vollständige Anschrift des leistenden Unternehmers",
+      "page": 2,
+      "terms": ["BG-5", "BT-35", "BT-36", "BT-162", "BT-37", "BT-38", "BT-39", "BT-40"],
+      "cardinality": "1",
+      "conditional": false
+    },
+    "nr2-seller-tax-number": {
+      "ref": "§ 14 Abs. 4 Nr. 2 UStG",
+      "detail": "Steuernummer oder Umsatzsteuer-Identifikationsnummer des leistenden Unternehmers",
+      "page": 2,
+      "terms": ["BT-31", "BT-32"],
+      "cardinality": "0..1",
+      "conditional": false,
+      "note": "Always required; the table says BT-31 'oder' BT-32, hence 0..1 for each of the two."
+    },
+    "nr7-entgelt": {
+      "ref": "§ 14 Abs. 4 Nr. 7 UStG",
+      "detail": "nach Steuersätzen und Steuerbefreiungen aufgeschlüsseltes Entgelt",
+      "page": 5,
+      "terms": ["BT-131", "BT-136", "BT-141", "BT-146", "BT-92", "BT-99", "BT-106", "BT-109", "BT-112", "BT-107", "BT-116"],
+      "cardinality": "1 bzw. 0..1",
+      "conditional": false
+    },
+    "nr8-steuerbetrag": {
+      "ref": "§ 14 Abs. 4 Nr. 8 UStG",
+      "detail": "auf das Entgelt entfallender Steuerbetrag",
+      "page": 7,
+      "terms": ["BG-23", "BT-110"],
+      "cardinality": "1",
+      "conditional": false
+    },
+    "nr10-gutschrift": {
+      "ref": "§ 14 Abs. 4 Nr. 10 UStG",
+      "detail": "Angabe 'Gutschrift' (only when the recipient issues the invoice)",
+      "page": 7,
+      "terms": ["BT-3", "BG-1"],
+      "cardinality": "1 bzw. 0..1",
+      "conditional": true
+    },
+    "abs5-endrechnung": {
+      "ref": "§ 14 Abs. 5 S. 2 UStG",
+      "detail": "Endrechnung: abgesetzte Teilentgelte (only for a final invoice after advance payments)",
+      "page": 7,
+      "terms": ["BG-1", "BG-24", "BT-113", "BT-115"],
+      "cardinality": "",
+      "conditional": true
+    },
+    "abs5-type-code": {
+      "ref": "§ 14 Abs. 5 S. 2 UStG i.V.m. A 14.8 Abs. 7 UStAE",
+      "detail": "Anzahlungs- und Teilrechnungen: codes 386 / 326 (only for those invoices)",
+      "page": 8,
+      "terms": ["BT-3"],
+      "cardinality": "",
+      "conditional": true
+    },
+    "22c-nr3-tax-representative-vat-id": {
+      "ref": "§ 22c Nr. 3 UStG",
+      "detail": "USt-IdNr. des Fiskalvertreters (only with a fiscal representative)",
+      "page": 10,
+      "terms": ["BG-11", "BT-63"],
+      "cardinality": "0..1",
+      "conditional": true
+    }
+  },
+  "groups": {
+    "about": "Business terms that a rule names but the table lists only through their group (EN 16931-1:2019 semantic model).",
+    "BT-117": "BG-23"
+  },
+  "rules": {
+    "BR-CO-10": {
+      "layer": "en16931",
+      "rule_terms": ["BT-106", "BT-131"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-106": "nr7-entgelt", "BT-131": "nr7-entgelt"},
+      "reason": "Line net amounts and their sum disagree, so the Entgelt the invoice states is inconsistent."
+    },
+    "BR-CO-14": {
+      "layer": "en16931",
+      "rule_terms": ["BT-110", "BT-117"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-110": "nr8-steuerbetrag", "BT-117": "nr8-steuerbetrag"},
+      "reason": "The total VAT amount and the VAT breakdown disagree, so the Steuerbetrag is inconsistent."
+    },
+    "BR-CO-15": {
+      "layer": "en16931",
+      "rule_terms": ["BT-112", "BT-109", "BT-110"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-112": "nr7-entgelt", "BT-109": "nr7-entgelt", "BT-110": "nr8-steuerbetrag"},
+      "reason": "Net total + VAT total does not give the gross total, all three are mandatory VAT details. Also fires when the VAT total is not stated in the invoice currency (data/broken/*-unknown-currency)."
+    },
+    "BR-S-02": {
+      "layer": "en16931",
+      "rule_terms": ["BG-25", "BT-151", "BT-31", "BT-32", "BT-63"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-31": "nr2-seller-tax-number", "BT-32": "nr2-seller-tax-number"},
+      "reason": "The rule only fails when BT-31, BT-32 and BT-63 are all missing, so neither Steuernummer nor USt-IdNr. is there. BG-25 / BT-151 are the rule's condition (standard rated), not what is missing."
+    },
+    "BR-DE-16": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-31", "BT-32", "BG-11"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-31": "nr2-seller-tax-number", "BT-32": "nr2-seller-tax-number"},
+      "reason": "XRechnung rule, but its business terms are in the table: it only fails when BT-31, BT-32 and BG-11 are all missing, so neither Steuernummer nor USt-IdNr. is there."
+    },
+    "BR-DE-3": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-37"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-37": "nr1-seller-address"},
+      "reason": "XRechnung rule, but BT-37 (seller city) is part of the seller's full address the table requires."
+    },
+    "BR-DE-15": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-10"],
+      "category": "other_business_rule",
+      "category_source": "L-13",
+      "affects": {},
+      "reason": "The BMF letter of 15 Oct 2025 names a missing BT-10 Buyer reference as its example of a business-rule error that does not matter for VAT."
+    },
+    "BR-CO-16": {
+      "layer": "en16931",
+      "rule_terms": ["BT-115", "BT-112", "BT-113", "BT-114"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Mixed: BT-112 is a mandatory detail (Nr. 7), BT-113 and BT-115 appear only on the conditional Endrechnung row, BT-114 is not in the table. A failure need not touch a mandatory detail."
+    },
+    "BR-CL-01": {
+      "layer": "en16931",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks BT-3 (invoice type code), which the table lists only on conditional rows (Gutschrift, Anzahlungs-/Teilrechnung)."
+    },
+    "BR-CL-04": {
+      "layer": "en16931",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks BT-5 (invoice currency code). BT-5 is not in the table, but every amount on rows Nr. 7 and Nr. 8 is stated in it, so 'absent from the table' does not clearly mean 'not VAT-relevant'. In doubt."
+    },
+    "BR-DE-1": {
+      "layer": "xrechnung",
+      "rule_terms": ["BG-16"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "XRechnung rule on BG-16 payment instructions, which is not in the table. BMF 2026 Rn. 23 (L-18) speaks of EN 16931 core rules only, so we do not call it 'other' without a source."
+    },
+    "BR-DE-7": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-43"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "XRechnung rule on BT-43 seller contact e-mail, which is not in the table. BMF 2026 Rn. 23 (L-18) speaks of EN 16931 core rules only, so we do not call it 'other' without a source."
+    },
+    "PEPPOL-EN16931-R054": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-6"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Rule shipped in the XRechnung schematron about the number of VAT totals when a VAT accounting currency (BT-6) is given. BT-6 is not in the table and this is not an EN 16931 core rule."
+    },
+    "CII-DT-097": {
+      "layer": "en16931_syntax",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "CII syntax rule (date format 102 = YYYYMMDD) tied to no single business term."
+    }
+  }
+}

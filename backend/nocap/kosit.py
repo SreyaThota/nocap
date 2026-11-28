@@ -7,6 +7,7 @@ written down in contracts (tests/test_contract_examples.py on be/P0-10).
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -41,6 +42,28 @@ _BUSINESS_TERM = re.compile(r"\b(B[TG]-\d+)\b")
 
 class KositError(Exception):
     """The validator could not run or produced no usable report. Never means "invalid"."""
+
+
+_RULE_CATEGORIES: tuple[Category, ...] = ("vat_relevant", "other_business_rule", "unclassified")
+
+
+def _load_rule_map() -> dict[str, tuple[Category, str | None]]:
+    """Rule id → (category, PROBLEM.md fact id), from the KoSIT/FeRD mapping table (L-19).
+
+    The method and every check on the data are in tests/test_rule_map.py. A rule that is not
+    listed stays "unclassified": NoCap never guesses that an error is harmless.
+    """
+    rules = json.loads(Path(__file__).with_name("rule_map.json").read_text(encoding="utf-8"))["rules"]
+    mapping: dict[str, tuple[Category, str | None]] = {}
+    for rule_id, entry in rules.items():
+        category = next((c for c in _RULE_CATEGORIES if c == entry["category"]), None)
+        if category is None:
+            raise KositError(f"rule_map.json: unknown category {entry['category']!r} for {rule_id}")
+        mapping[rule_id] = (category, entry["category_source"])
+    return mapping
+
+
+_RULE_MAP = _load_rule_map()
 
 
 @dataclass(frozen=True)
@@ -129,13 +152,12 @@ def _severity(level: str | None) -> Severity:
     raise KositError(f"unknown KoSIT message level {level!r}")
 
 
-def _category(step: Step, severity: Severity) -> tuple[Category | None, str | None]:
+def _category(step: Step, severity: Severity, rule_id: str) -> tuple[Category | None, str | None]:
     if severity != "error":
         return None, None
     if step in ("xml", "schema"):
         return "format", FORMAT_ERROR_SOURCE
-    # No sourced mapping from rule id to VAT relevance yet (PROBLEM.md L-19, Zuordnungstabelle).
-    return "unclassified", None
+    return _RULE_MAP.get(rule_id, ("unclassified", None))
 
 
 def _business_terms(message: str) -> list[str]:
@@ -168,13 +190,14 @@ def parse_report(data: bytes) -> KositReport:
         for message in step_result.iterfind("rep:message", NS):
             severity = _severity(message.get("level"))
             text = (message.text or "").strip()
-            category, source = _category(step, severity)
+            rule_id = message.get("code") or ""
+            category, source = _category(step, severity, rule_id)
             line = message.get("lineNumber")
             findings.append(
                 Finding(
                     id=f"f{len(findings) + 1}",
                     step=step,
-                    rule_id=message.get("code") or "",
+                    rule_id=rule_id,
                     severity=severity,
                     # KoSIT accepted the file although this error is there ("Fehler derzeit toleriert").
                     tolerated=severity == "error" and assessment == "accept",
