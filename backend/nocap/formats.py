@@ -22,6 +22,10 @@ and, when something stops us before KoSIT, a `problem`:
 
 `profile_allowed` is False for MINIMUM and BASIC-WL: they do not carry the data a valid e-invoice
 needs (docs/PROBLEM.md, valid formats).
+
+`pre_kosit_reason` (contract Proposal 3) says why KoSIT is not asked at all. It becomes the result's
+`validation.invalid_reason`, with `assessment` null: KoSIT gave no verdict, so none is invented.
+not_well_formed is not such a reason: that file still goes to KoSIT.
 """
 
 from __future__ import annotations
@@ -40,6 +44,7 @@ Container = Literal["xml", "pdf"]
 Syntax = Literal["ubl", "cii"]
 Profile = Literal["MINIMUM", "BASIC-WL", "BASIC", "EN16931", "EXTENDED"]
 Problem = Literal["not_well_formed", "unsafe_xml", "unreadable_pdf", "no_embedded_xml"]
+PreKositReason = Literal["no_embedded_xml", "profile_not_allowed", "unsafe_xml", "unreadable_pdf"]
 
 UBL_ROOTS = {
     "{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice",
@@ -84,6 +89,15 @@ class Detected:
     @property
     def profile_allowed(self) -> bool:
         return self.profile not in NOT_ALLOWED
+
+    @property
+    def pre_kosit_reason(self) -> PreKositReason | None:
+        """Why this file is not sent to KoSIT, or None when `xml` goes to KoSIT."""
+        if self.problem == "unsafe_xml" or self.problem == "unreadable_pdf" or self.problem == "no_embedded_xml":
+            return self.problem
+        if not self.profile_allowed:
+            return "profile_not_allowed"
+        return None
 
 
 @dataclass(frozen=True)

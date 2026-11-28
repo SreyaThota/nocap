@@ -116,7 +116,7 @@ class OpenApiDocumentTest(unittest.TestCase):
 
     def test_version_and_operations(self) -> None:
         self.assertEqual(self.spec["openapi"], "3.1.0")
-        self.assertEqual(self.spec["info"]["version"], "0.1.0")
+        self.assertEqual(self.spec["info"]["version"], "0.1.1")
         operations = {
             (method, path) for path, item in self.spec["paths"].items() for method in item if method in HTTP_METHODS
         }
@@ -206,6 +206,48 @@ class SchemaIsStrictTest(unittest.TestCase):
         self.assert_rejected(self.result, r)
         r = load_example("result-valid.json")
         r["validation"]["invalid_reason"] = "format_error"  # a reason on a green result
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_a_kosit_reason_without_a_kosit_verdict(self) -> None:
+        r = load_example("result-unknown-document-type.json")
+        r["validation"]["assessment"] = None  # KoSIT's reason, but "KoSIT not asked"
+        self.assert_rejected(self.result, r)
+        r = load_example("result-invalid.json")
+        r["validation"]["assessment"] = "accept"  # accepted but red
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_a_pre_kosit_reason_with_a_kosit_verdict(self) -> None:
+        r = load_example("result-unknown-document-type.json")
+        r["validation"]["invalid_reason"] = "no_embedded_xml"  # KoSIT rejected, but "never asked"
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_kosit_data_when_kosit_was_not_asked(self) -> None:
+        source = load_example("result-unknown-document-type.json")
+        for change in ("engine", "scenario", "counts", "finding", "report", "green"):
+            with self.subTest(change):
+                r = load_example("result-no-embedded-xml.json")
+                if change == "engine":
+                    r["validation"]["engine"] = source["validation"]["engine"]
+                elif change == "scenario":
+                    r["validation"]["scenario"] = "EN16931 XRechnung (UBL Invoice)"
+                elif change == "counts":
+                    r["validation"]["counts"]["error"] = 1
+                elif change == "finding":
+                    r["findings"] = load_example("result-invalid.json")["findings"]
+                elif change == "report":
+                    r["links"]["report_xml"] = r["links"]["self"] + "/report?format=xml"
+                else:
+                    r["validation"]["outcome"], r["validation"]["invalid_reason"] = "valid", None
+                self.assert_rejected(self.result, r)
+
+    def test_rejects_a_missing_report_link_when_kosit_ran(self) -> None:
+        r = load_example("result-invalid.json")
+        r["links"]["report_html"] = None
+        self.assert_rejected(self.result, r)
+
+    def test_rejects_an_unknown_profile(self) -> None:
+        r = load_example("result-profile-not-allowed.json")
+        r["format"]["profile"] = "XRECHNUNG"  # unknown BT-24 gives null, never a guessed name
         self.assert_rejected(self.result, r)
 
     def test_rejects_money_as_a_number(self) -> None:
