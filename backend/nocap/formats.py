@@ -16,7 +16,8 @@ and, when something stops us before KoSIT, a `problem`:
   itself (step xml), so the user sees the official message.
 - unsafe_xml: the XML declares entities or external references. Uploads are untrusted, so we refuse
   it instead of passing it on (entity-expansion and external-entity tricks).
-- unreadable_pdf: starts like a PDF but pypdf cannot read it.
+- unreadable_pdf: starts like a PDF but pypdf cannot read it, or reading it would go past our limits
+  (see MAX_EMBEDDED_XML). Either way we could not check the file.
 - no_embedded_xml: a readable PDF with no invoice XML inside, i.e. an ordinary PDF invoice or not an
   invoice at all. Under SHARED_RULES we never read invoice data from the PDF picture.
 
@@ -35,7 +36,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import Literal
 
-from pypdf import PdfReader
+from pypdf import Configuration, PdfReader, apply_configuration
 
 from nocap import safexml
 
@@ -73,6 +74,19 @@ NOT_ALLOWED: frozenset[Profile] = frozenset({"MINIMUM", "BASIC-WL"})
 EMBEDDED_NAMES = ("factur-x.xml", "zugferd-invoice.xml", "xrechnung.xml")
 # The PDF header may come after a little junk; readers look in the first 1024 bytes.
 PDF_MAGIC_WINDOW = 1024
+# A 10 MB upload can hide a stream that inflates to gigabytes (a "zip bomb"). The invoice XML we pass
+# on may be no bigger than an XML upload may be (the API's 10 MB limit), so pypdf stops decompressing
+# any single stream there. pypdf's own defaults are 75 MB per stream, 250 MB for all attachments.
+MAX_EMBEDDED_XML = 10 * 1024 * 1024
+_PDF_LIMITS = Configuration().with_overwrites(
+    zlib_maximum_output_length=MAX_EMBEDDED_XML,
+    lzw_maximum_output_length=MAX_EMBEDDED_XML,
+    run_length_maximum_output_length=MAX_EMBEDDED_XML,
+    brotli_maximum_output_length=MAX_EMBEDDED_XML,
+    jbig2_maximum_output_length=MAX_EMBEDDED_XML,
+    array_based_stream_maximum_output_length=MAX_EMBEDDED_XML,
+    embedded_files_maximum_output_length=MAX_EMBEDDED_XML,
+)
 
 
 @dataclass(frozen=True)
@@ -121,18 +135,13 @@ def detect(data: bytes) -> Detected:
 
 def _detect_pdf(data: bytes) -> Detected:
     try:
-        attachments = PdfReader(io.BytesIO(data)).attachments
-        embedded = {name.lower(): (name, contents) for name, contents in attachments.items()}
+        with apply_configuration(_PDF_LIMITS):
+            found = _embedded_invoice(PdfReader(io.BytesIO(data)))
     except Exception:  # noqa: BLE001 - pypdf raises many exception types on broken or hostile input
         return Detected(container="pdf", problem="unreadable_pdf")
-
-    for wanted in EMBEDDED_NAMES:
-        if wanted in embedded and embedded[wanted][1]:
-            name, contents = embedded[wanted]
-            xml = contents[0]
-            break
-    else:
+    if found is None:
         return Detected(container="pdf", problem="no_embedded_xml")
+    name, xml = found
 
     info = _inspect_xml(xml)
     profile = _profile(info.customization_id) if info.syntax == "cii" else None
@@ -145,6 +154,18 @@ def _detect_pdf(data: bytes) -> Detected:
         profile=profile,
         problem=info.problem,
     )
+
+
+def _embedded_invoice(reader: PdfReader) -> tuple[str, bytes] | None:
+    """The invoice XML attachment, by name preference. Only that one file is ever decompressed:
+    a PDF may carry any number of other attachments, and we never need their content."""
+    by_name = {f.name.lower(): f for f in reader.attachment_list}
+    for wanted in EMBEDDED_NAMES:
+        if wanted in by_name:
+            content = by_name[wanted].content
+            if content:
+                return by_name[wanted].name, content
+    return None
 
 
 def _inspect_xml(data: bytes) -> _XmlInfo:

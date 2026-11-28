@@ -8,7 +8,8 @@
   embedded XML byte for byte (FeRD ships the same XML next to the PDF) and the profile its folder
   promises; MINIMUM and BASIC-WL are flagged; FeRD's own validation-report PDFs and attachment PDFs
   carry no invoice XML. Skipped without the download unless NOCAP_REQUIRE_SAMPLES=1 (CI).
-- Hostile input: entity expansion, external entities, a DTD, broken PDFs.
+- Hostile input: entity expansion, external entities, a DTD, broken PDFs, and PDFs whose attachments
+  inflate far beyond the 10 MB upload limit (compression bombs, decoy attachments).
 
 Needs pypdf + defusedxml from backend/requirements-dev.lock; skips without them (tests/ci.py turns a
 skip into a failure in CI).
@@ -18,7 +19,9 @@ import importlib.util
 import io
 import os
 import sys
+import tracemalloc
 import unittest
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,8 +29,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 try:
     from pypdf import PdfWriter
+    from pypdf.generic import NameObject
 
-    from nocap.formats import Detected, detect
+    from nocap.formats import MAX_EMBEDDED_XML, Detected, detect
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
@@ -175,6 +179,78 @@ class SyntheticPdfTest(unittest.TestCase):
     def test_pdf_header_after_junk_is_still_a_pdf(self) -> None:
         d = detect(b"junk\n" + pdf_with({"factur-x.xml": MINIMAL_CII}))
         self.assertEqual(d.container, "pdf")
+
+
+MB = 1024 * 1024
+UPLOAD_LIMIT = 10 * MB  # contracts/openapi.yaml, POST /v1/checks
+
+
+def deflated(size: int, fill: bytes = b" ", prefix: bytes = b"<a>", suffix: bytes = b"</a>") -> bytes:
+    """zlib data that inflates to exactly `size` bytes, built in chunks so the test never holds it."""
+    z = zlib.compressobj(9)
+    parts = [z.compress(prefix)]
+    left = size - len(prefix) - len(suffix)
+    chunk = fill * MB
+    while left > 0:
+        parts.append(z.compress(chunk[: min(left, MB)]))
+        left -= MB
+    parts.append(z.compress(suffix) + z.flush())
+    return b"".join(parts)
+
+
+def pdf_with_deflated(attachments: dict[str, bytes]) -> bytes:
+    """Like pdf_with, but each attachment is already FlateDecode data (pypdf's writer stores them raw)."""
+    writer = PdfWriter()
+    writer.add_blank_page(width=595, height=842)
+    for name, data in attachments.items():
+        stream = writer.add_attachment(name, b"x")._embedded_file  # no public setter for encoded data
+        stream._data = data
+        stream[NameObject("/Filter")] = NameObject("/FlateDecode")
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def detect_with_peak(data: bytes) -> tuple[Detected, float]:
+    """detect() and the peak Python memory it allocated, in MB."""
+    tracemalloc.start()
+    try:
+        d = detect(data)
+        return d, tracemalloc.get_traced_memory()[1] / MB
+    finally:
+        tracemalloc.stop()
+
+
+class HostilePdfTest(unittest.TestCase):
+    """A small upload must not make the worker inflate gigabytes, or pass a huge "XML" on to KoSIT.
+
+    Every PDF here is far below the 10 MB upload limit; the attachments inside inflate to much more.
+    Measured on the pinned pypdf before this guard existed (P1-23): the 60 MB bomb went on to KoSIT
+    as XML (peak 132 MB), and three 70 MB decoys next to a real invoice cost a 282 MB peak.
+    """
+
+    def test_compression_bomb_as_invoice_xml_is_refused(self) -> None:
+        data = pdf_with_deflated({"factur-x.xml": deflated(60 * MB)})
+        self.assertLess(len(data), UPLOAD_LIMIT // 100)
+        d, peak = detect_with_peak(data)
+        self.assertEqual((d.container, d.problem, d.xml), ("pdf", "unreadable_pdf", None))
+        self.assertLess(peak, 3 * MAX_EMBEDDED_XML / MB)
+
+    def test_decoy_attachments_are_never_inflated(self) -> None:
+        decoys = {f"anhang-{i}.bin": deflated(70 * MB, fill=b"0", prefix=b"", suffix=b"") for i in range(3)}
+        data = pdf_with_deflated({**decoys, "factur-x.xml": zlib.compress(MINIMAL_CII)})
+        self.assertLess(len(data), UPLOAD_LIMIT // 10)
+        d, peak = detect_with_peak(data)
+        self.assertEqual((d.syntax, d.profile, d.problem, d.xml), ("cii", "MINIMUM", None, MINIMAL_CII))
+        self.assertLess(peak, 5)
+
+    def test_embedded_xml_up_to_the_upload_limit_is_passed_on(self) -> None:
+        # The limit is the same one an XML upload has: KoSIT never gets more than 10 MB either way.
+        self.assertEqual(MAX_EMBEDDED_XML, UPLOAD_LIMIT)
+        at_limit = detect(pdf_with_deflated({"factur-x.xml": deflated(MAX_EMBEDDED_XML)}))
+        self.assertEqual((at_limit.problem, len(at_limit.xml or b"")), (None, MAX_EMBEDDED_XML))
+        over = detect(pdf_with_deflated({"factur-x.xml": deflated(MAX_EMBEDDED_XML + 1)}))
+        self.assertEqual((over.problem, over.xml), ("unreadable_pdf", None))
 
 
 class HostileXmlTest(unittest.TestCase):
