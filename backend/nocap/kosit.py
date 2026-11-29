@@ -105,7 +105,7 @@ class KositReport:
     def outcome(self) -> Outcome:
         """Red only if KoSIT rejects. Yellow if KoSIT accepts with any error or warning.
 
-        Sanity hints (P1-05) can also turn a result yellow; that happens where hints are joined in.
+        This is the whole colour: NoCap's sanity hints never change it (contract Proposal 4 b).
         """
         if self.assessment == "reject":
             return "invalid"
