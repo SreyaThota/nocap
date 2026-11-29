@@ -28,7 +28,10 @@ dev = [
 include = ["nocap*"]
 
 [tool.setuptools.package-data]
-nocap = ["rule_map.json"]   # rule id → VAT relevance, read by nocap/kosit.py
+nocap = [
+    "rule_map.json",    # rule id → VAT relevance, read by nocap/kosit.py
+    "rule_texts.json",  # rule id → official rule text, read by nocap/grounding.py
+]
 
 [tool.ruff]
 # Settings apply to the whole repo (ruff is run from the root with --config backend/pyproject.toml).
