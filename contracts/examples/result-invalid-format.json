@@ -5,9 +5,9 @@
   "completed_at": "2026-11-27T17:40:05Z",
   "delete_after": "2026-11-28T17:40:02Z",
   "file": {
-    "name": "rechnung-dezember.xml",
-    "size_bytes": 6740,
-    "sha256": "1d8d9c0a77a5b39a9b79cd1d21976e90938cf752fe59a5fc752194440858fecc",
+    "name": "ubl-german-date-format.xml",
+    "size_bytes": 6887,
+    "sha256": "d20aa4784ecfd6433f15190a5a813fa503036a3f30442b13f6688b1ebb9cd72e",
     "media_type": "application/xml"
   },
   "format": {
@@ -17,7 +17,20 @@
     "profile": null,
     "customization_id": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
   },
-  "invoice": null,
+  "invoice": {
+    "number": "123456XX",
+    "issue_date": null,
+    "due_date": null,
+    "currency": "EUR",
+    "seller_name": "[Seller name]",
+    "buyer_name": "[Buyer name]",
+    "buyer_reference": "04011000-12345-03",
+    "total_net": "314.86",
+    "total_vat": "22.04",
+    "total_gross": "336.90",
+    "amount_due": "336.90",
+    "line_count": 2
+  },
   "validation": {
     "engine": "KoSIT Validator 1.6.3",
     "configuration": "XRechnung 3.0.2 (validator-configuration-xrechnung 2026-08-31)",
@@ -26,7 +39,7 @@
     "outcome": "invalid",
     "invalid_reason": "format_error",
     "counts": {
-      "error": 1,
+      "error": 2,
       "warning": 0,
       "information": 0
     }
@@ -35,7 +48,7 @@
     {
       "id": "f1",
       "step": "schema",
-      "rule_id": "cvc-complex-type.2.4.a",
+      "rule_id": "cvc-datatype-valid.1.2.1",
       "severity": "error",
       "tolerated": false,
       "category": "format",
@@ -45,9 +58,30 @@
         "xpath": null,
         "line": 8
       },
-      "kosit_message": "Invalid content was found starting with element '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":IssueDat}'. One of '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":CopyIndicator, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":UUID, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":IssueDate}' is expected.",
+      "kosit_message": "'04.04.2016' is not a valid value for 'date'.",
       "explanation": {
-        "status": "pending",
+        "status": "unavailable",
+        "who_should_fix_it": null,
+        "de": null,
+        "en": null
+      }
+    },
+    {
+      "id": "f2",
+      "step": "schema",
+      "rule_id": "cvc-complex-type.2.2",
+      "severity": "error",
+      "tolerated": false,
+      "category": "format",
+      "category_source": "L-12",
+      "business_terms": [],
+      "location": {
+        "xpath": null,
+        "line": 8
+      },
+      "kosit_message": "Element 'cbc:IssueDate' must have no element [children], and the value must be valid.",
+      "explanation": {
+        "status": "unavailable",
         "who_should_fix_it": null,
         "de": null,
         "en": null

@@ -18,8 +18,8 @@
   "created_at": "2026-11-27T17:31:15Z",
   "updated_at": "2026-11-27T17:31:16Z",
   "file": {
-    "name": "Rechnung_Nov.xml",
-    "size_bytes": 6867
+    "name": "ubl-no-buyer-reference.xml",
+    "size_bytes": 6823
   },
   "error": null,
   "links": {

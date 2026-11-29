@@ -5,9 +5,9 @@
   "completed_at": "2026-11-27T17:31:24Z",
   "delete_after": "2026-11-28T17:31:15Z",
   "file": {
-    "name": "Rechnung_Nov.xml",
-    "size_bytes": 6867,
-    "sha256": "47064e540e9cc8bb84a3bc6ec5dc7e6a073494ea561540a7f33d517fdd2e1554",
+    "name": "ubl-no-buyer-reference.xml",
+    "size_bytes": 6823,
+    "sha256": "ce1fe520683038d4a4917fb2ebe2c1a4eb0203e7f1049cc1d844f410cb51fb9c",
     "media_type": "application/xml"
   },
   "format": {

@@ -1,0 +1,29 @@
+{
+  "id": "a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82",
+  "status": "done",
+  "steps": [
+    {
+      "key": "read",
+      "state": "done"
+    },
+    {
+      "key": "validate",
+      "state": "skipped"
+    },
+    {
+      "key": "explain",
+      "state": "skipped"
+    }
+  ],
+  "created_at": "2026-11-27T17:52:21Z",
+  "updated_at": "2026-11-27T17:52:22Z",
+  "file": {
+    "name": "zugferd_2p1_MINIMUM_Rechnung.pdf",
+    "size_bytes": 667173
+  },
+  "error": null,
+  "links": {
+    "self": "/v1/checks/a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82",
+    "result": "/v1/checks/a3b4c5d6-e7f8-4091-8b2c-3d4e5f6a7b82/result"
+  }
+}
