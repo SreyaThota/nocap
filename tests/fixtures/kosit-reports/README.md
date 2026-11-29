@@ -7,6 +7,7 @@ offline against KoSIT's actual output, not a hand-written imitation.
 | Report | Input file | Why it is here |
 |---|---|---|
 | 01.01a-INVOICE_ubl-report.xml | Official KoSIT sample `data/samples/xrechnung/standard/01.01a-INVOICE_ubl.xml`, recorded 2026-11-29 | accept with one information only (contract example result-valid.json) |
+| 01.07a-INVOICE_ubl-report.xml | Official KoSIT sample `data/samples/xrechnung/standard/01.07a-INVOICE_ubl.xml`, recorded 2026-11-29 | accept with no findings, but payment was due 2016-08-14 (contract example result-valid-with-hints.json: green with a hint) |
 | 05.01a-INVOICE_ubl-report.xml | Official KoSIT sample `data/samples/xrechnung/extension/05.01a-INVOICE_ubl.xml` (branch be/P0-06) | accept with a tolerated error, a warning and an information |
 | ubl-no-buyer-reference-report.xml | `data/broken/ubl-no-buyer-reference.xml` (be/P0-08, synthetic) | reject, business rule BR-DE-15 |
 | cii-no-seller-vat-id-report.xml | `data/broken/cii-no-seller-vat-id.xml` (be/P0-08, synthetic) | reject, CII, repeated rule id |
