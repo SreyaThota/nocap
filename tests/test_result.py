@@ -6,6 +6,8 @@
 2. Files decided before KoSIT never reach the validator.
 3. Explanations: only errors get one; a failing explainer gives `unavailable`, not a failed check;
    a ready explanation is shown as is; and no explanation changes the verdict.
+3b. Sanity hints: built on the day of the check, never change the colour, never for a file that
+   KoSIT was not asked about.
 4. With Docker: every broken file through the real validator gives a valid CheckResult, and one
    official invoice runs end to end through the real validator (no stand-in).
 """
@@ -14,7 +16,7 @@ import json
 import os
 import sys
 import unittest
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,17 +25,20 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from test_broken import broken_reports, docker_available  # noqa: E402
-from test_example_sources import REPORTS  # noqa: E402
+from test_example_sources import REPORTS, checked_on  # noqa: E402
 from test_example_sources import SOURCES as KOSIT_SOURCES  # noqa: E402
 from test_openapi import EXAMPLES, load_spec, validator_for  # noqa: E402
 from test_pre_kosit import SOURCES as PRE_KOSIT_SOURCES  # noqa: E402
 
 from nocap.explanation import Explanation, ExplanationText  # noqa: E402
+from nocap.hints import PreviousCheck  # noqa: E402
 from nocap.kosit import Finding, KositRun, parse_report  # noqa: E402
 from nocap.result import ApiOff, Checked, check_file, result_document  # noqa: E402
+from nocap.ubl import parse_ubl  # noqa: E402
 
 UNAVAILABLE = Explanation.unavailable().model_dump(mode="json")
 BROKEN = ROOT / "data" / "broken"
+DAY = date(2026, 11, 29)
 
 
 def load(name: str) -> dict[str, Any]:
@@ -95,7 +100,8 @@ class ExamplesTest(unittest.TestCase):
         for name, (path, report_name) in KOSIT_SOURCES.items():
             with self.subTest(name):
                 example = load(name)
-                checked = check_file(path.name, path.read_bytes(), validate=recorded(report_name))
+                day = checked_on(example["created_at"])
+                checked = check_file(path.name, path.read_bytes(), checked_on=day, validate=recorded(report_name))
                 document = document_like(example, checked)
                 self.schema.validate(document)
                 self.assertEqual(document, api_off(example))
@@ -108,7 +114,7 @@ class ExamplesTest(unittest.TestCase):
                 continue
             with self.subTest(name):
                 example = load(name)
-                checked = check_file(path.name, path.read_bytes(), validate=never_called)
+                checked = check_file(path.name, path.read_bytes(), checked_on=DAY, validate=never_called)
                 document = document_like(example, checked)
                 self.schema.validate(document)
                 self.assertEqual(document, example)
@@ -124,7 +130,9 @@ class ExplanationsTest(unittest.TestCase):
     PATH, REPORT = KOSIT_SOURCES["result-invalid-vat-relevant.json"]
 
     def checked(self, explainer: Any) -> Checked:
-        return check_file(self.PATH.name, self.PATH.read_bytes(), validate=recorded(self.REPORT), explainer=explainer)
+        return check_file(
+            self.PATH.name, self.PATH.read_bytes(), checked_on=DAY, validate=recorded(self.REPORT), explainer=explainer
+        )
 
     def check(self, explainer: Any) -> dict[str, Any]:
         return self.checked(explainer).body
@@ -174,6 +182,49 @@ class TimestampTest(unittest.TestCase):
             )
 
 
+class HintsTest(unittest.TestCase):
+    PATH, REPORT = KOSIT_SOURCES["result-valid-with-hints.json"]
+
+    def check(self, day: date, previous: list[PreviousCheck] | None = None) -> dict[str, Any]:
+        data = self.PATH.read_bytes()
+        return check_file(
+            self.PATH.name, data, checked_on=day, previous=previous or [], validate=recorded(self.REPORT)
+        ).body
+
+    def test_the_day_of_the_check_decides_and_the_colour_stays(self) -> None:
+        # 01.07a: due 2016-08-14, KoSIT accepts with no findings.
+        on_time = self.check(date(2016, 8, 14))
+        late = self.check(date(2016, 8, 15))
+        self.assertEqual(on_time["hints"], [])
+        self.assertEqual([h["code"] for h in late["hints"]], ["payment_overdue"])
+        self.assertEqual(on_time["validation"], late["validation"])
+        self.assertEqual(late["validation"]["outcome"], "valid")
+
+    def test_history_is_passed_through(self) -> None:
+        invoice = parse_ubl(self.PATH.read_bytes())
+        body = self.check(date(2016, 8, 1), previous=[PreviousCheck("earlier-check", invoice)])
+        self.assertEqual(
+            body["hints"],
+            [
+                {
+                    "code": "possible_duplicate",
+                    "business_terms": ["BT-1", "BG-4"],
+                    "values": {"number": "R1234567", "previous_check_id": "earlier-check"},
+                }
+            ],
+        )
+
+    def test_no_hints_without_a_kosit_check(self) -> None:
+        # The MINIMUM PDF has a readable invoice, but it is not an e-invoice: no hints for it.
+        name = "result-profile-not-allowed.json"
+        path = PRE_KOSIT_SOURCES[name]
+        if not present(path, self):
+            self.skipTest("ZUGFeRD samples not downloaded (python data/samples/zugferd/fetch.py)")
+        body = check_file(path.name, path.read_bytes(), checked_on=date(2099, 1, 1), validate=never_called).body
+        self.assertIsNotNone(body["invoice"])
+        self.assertEqual(body["hints"], [])
+
+
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class RealValidatorTest(unittest.TestCase):
     ID = "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93"
@@ -189,7 +240,11 @@ class RealValidatorTest(unittest.TestCase):
                 path = BROKEN / f"{case_id}.xml"
                 validate = lambda xml, raw=raw: KositRun(parse_report(raw), raw, b"")  # noqa: E731
                 document = result_document(
-                    self.ID, self.NOW, self.NOW, self.NOW, check_file(path.name, path.read_bytes(), validate=validate)
+                    self.ID,
+                    self.NOW,
+                    self.NOW,
+                    self.NOW,
+                    check_file(path.name, path.read_bytes(), checked_on=DAY, validate=validate),
                 )
                 self.schema.validate(document)
                 self.assertEqual(document["validation"]["outcome"], "invalid")
@@ -198,8 +253,9 @@ class RealValidatorTest(unittest.TestCase):
 
     def test_end_to_end_with_the_real_validator(self) -> None:
         path, _ = KOSIT_SOURCES["result-valid.json"]
-        checked = check_file(path.name, path.read_bytes())  # default validate: Docker + pinned image
         example = load("result-valid.json")
+        day = checked_on(example["created_at"])
+        checked = check_file(path.name, path.read_bytes(), checked_on=day)  # default validate: Docker + pinned image
         self.assertEqual(document_like(example, checked), api_off(example))
         self.assertTrue(checked.kosit and checked.kosit.report_html)
 

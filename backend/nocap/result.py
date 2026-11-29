@@ -1,31 +1,38 @@
 """One uploaded file → the check result of the contract (contracts/openapi.yaml, schema CheckResult).
 
 The steps, in order: detect the format → ask KoSIT, unless the file was already decided before it
-(pre-KoSIT reasons, Proposal 3) → read the invoice summary from the XML → explain each error → JSON.
+(pre-KoSIT reasons, Proposal 3) → read the invoice summary from the XML → explain each error →
+sanity hints → JSON.
 
 KoSIT decides validity; this module only copies its verdict. Explanations come from an Explainer.
 With the API off (ApiOff, the default) every error's explanation is `unavailable` and the UI shows
 KoSIT's own message; everything else in the result is the same. An explainer that fails also gives
 `unavailable`: an explanation is help on top of the result, so it can never cost the user the result.
 
-Not here yet: storing the upload and report (Phase 4), sanity hints (`hints` stays [] until
-Proposal 4 is accepted), and the retention period behind `delete_after` (Sreya's decision).
+Sanity hints (nocap.hints, Proposal 4) sit next to the findings and never change the colour. They
+depend on the day of the check, so the caller passes that day; a file decided before KoSIT gets none
+(it is not an e-invoice or could not be checked, so its due date is not the point).
+
+Not here yet: storing the upload and report and the history behind `possible_duplicate` (Phase 4),
+and the retention period behind `delete_after` (Sreya's decision).
 """
 
 from __future__ import annotations
 
 import hashlib
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
 from nocap.cii import parse_cii
 from nocap.explanation import Explanation
 from nocap.formats import Detected, PreKositReason, detect
+from nocap.hints import PreviousCheck, sanity_hints
 from nocap.kosit import Finding, KositRun, run_kosit
+from nocap.model import Invoice
 from nocap.summary import invoice_summary, specification
 from nocap.ubl import parse_ubl
 
@@ -61,9 +68,18 @@ class Checked:
 
 
 def check_file(
-    name: str, data: bytes, *, validate: Validate = validate_with_kosit, explainer: Explainer | None = None
+    name: str,
+    data: bytes,
+    *,
+    checked_on: date,
+    previous: Iterable[PreviousCheck] = (),
+    validate: Validate = validate_with_kosit,
+    explainer: Explainer | None = None,
 ) -> Checked:
-    """Check one upload. Raises KositError if the validator itself fails (the check then failed)."""
+    """Check one upload. Raises KositError if the validator itself fails (the check then failed).
+
+    `checked_on` is the day of the check in Berlin; `previous` are the user's earlier checks.
+    """
     explainer = explainer or ApiOff()
     detected = detect(data)
     reason = detected.pre_kosit_reason
@@ -74,10 +90,12 @@ def check_file(
 
     run = validate(detected.xml)
     report = run.report
+    invoice = _parse(detected)
+    hints = sanity_hints(invoice, checked_on=checked_on, previous=previous) if invoice is not None else ()
     body = {
         "file": _file(name, data, detected),
         "format": _format(detected),
-        "invoice": _summary(detected),
+        "invoice": invoice_summary(invoice) if invoice is not None else None,
         "validation": {
             "engine": report.engine,
             "configuration": report.configuration,
@@ -88,7 +106,7 @@ def check_file(
             "counts": report.counts,
         },
         "findings": [{**asdict(f), "explanation": _explain(explainer, f)} for f in report.findings],
-        "hints": [],
+        "hints": [h.model_dump(mode="json") for h in hints],
     }
     return Checked(body=body, kosit=run)
 
@@ -168,11 +186,16 @@ def _format(detected: Detected) -> dict[str, Any]:
     }
 
 
-def _summary(detected: Detected) -> dict[str, str | int | None] | None:
+def _parse(detected: Detected) -> Invoice | None:
     if detected.xml is None or detected.syntax is None:
         return None
     parse = parse_ubl if detected.syntax == "ubl" else parse_cii
-    return invoice_summary(parse(detected.xml))
+    return parse(detected.xml)
+
+
+def _summary(detected: Detected) -> dict[str, str | int | None] | None:
+    invoice = _parse(detected)
+    return invoice_summary(invoice) if invoice is not None else None
 
 
 def _timestamp(moment: datetime) -> str:
