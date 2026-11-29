@@ -1,0 +1,181 @@
+"""One uploaded file → the check result of the contract (contracts/openapi.yaml, schema CheckResult).
+
+The steps, in order: detect the format → ask KoSIT, unless the file was already decided before it
+(pre-KoSIT reasons, Proposal 3) → read the invoice summary from the XML → explain each error → JSON.
+
+KoSIT decides validity; this module only copies its verdict. Explanations come from an Explainer.
+With the API off (ApiOff, the default) every error's explanation is `unavailable` and the UI shows
+KoSIT's own message; everything else in the result is the same. An explainer that fails also gives
+`unavailable`: an explanation is help on top of the result, so it can never cost the user the result.
+
+Not here yet: storing the upload and report (Phase 4), sanity hints (`hints` stays [] until
+Proposal 4 is accepted), and the retention period behind `delete_after` (Sreya's decision).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import tempfile
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+from nocap.cii import parse_cii
+from nocap.explanation import Explanation
+from nocap.formats import Detected, PreKositReason, detect
+from nocap.kosit import Finding, KositRun, run_kosit
+from nocap.summary import invoice_summary, specification
+from nocap.ubl import parse_ubl
+
+
+class Explainer(Protocol):
+    def explain(self, finding: Finding) -> Explanation: ...
+
+
+class ApiOff:
+    """No API key: nothing leaves NoCap, and every error is shown with KoSIT's own message."""
+
+    def explain(self, finding: Finding) -> Explanation:
+        return Explanation.unavailable()
+
+
+Validate = Callable[[bytes], KositRun]
+
+
+def validate_with_kosit(xml: bytes) -> KositRun:
+    """The real validator: the pinned KoSIT image in Docker (nocap.kosit.run_kosit)."""
+    with tempfile.TemporaryDirectory(prefix="nocap-upload-") as tmp:
+        path = Path(tmp, "invoice.xml")
+        path.write_bytes(xml)
+        return run_kosit(path)
+
+
+@dataclass(frozen=True)
+class Checked:
+    """Everything a check produced: the result body, and KoSIT's report files if it was asked."""
+
+    body: dict[str, Any]  # file, format, invoice, validation, findings, hints
+    kosit: KositRun | None
+
+
+def check_file(
+    name: str, data: bytes, *, validate: Validate = validate_with_kosit, explainer: Explainer | None = None
+) -> Checked:
+    """Check one upload. Raises KositError if the validator itself fails (the check then failed)."""
+    explainer = explainer or ApiOff()
+    detected = detect(data)
+    reason = detected.pre_kosit_reason
+    if reason is not None:
+        return Checked(body=_not_checked(name, data, detected, reason), kosit=None)
+    if detected.xml is None:  # only unsafe XML has none, and that never reaches this point
+        raise ValueError("no XML to validate")
+
+    run = validate(detected.xml)
+    report = run.report
+    body = {
+        "file": _file(name, data, detected),
+        "format": _format(detected),
+        "invoice": _summary(detected),
+        "validation": {
+            "engine": report.engine,
+            "configuration": report.configuration,
+            "scenario": report.scenario,
+            "assessment": report.assessment,
+            "outcome": report.outcome,
+            "invalid_reason": report.invalid_reason,
+            "counts": report.counts,
+        },
+        "findings": [{**asdict(f), "explanation": _explain(explainer, f)} for f in report.findings],
+        "hints": [],
+    }
+    return Checked(body=body, kosit=run)
+
+
+def result_document(
+    check_id: str, created_at: datetime, completed_at: datetime, delete_after: datetime, checked: Checked
+) -> dict[str, Any]:
+    """The full CheckResult as GET /v1/checks/{id}/result returns it."""
+    base = f"/v1/checks/{check_id}"
+    asked = checked.kosit is not None
+    return {
+        "id": check_id,
+        "status": "done",
+        "created_at": _timestamp(created_at),
+        "completed_at": _timestamp(completed_at),
+        "delete_after": _timestamp(delete_after),
+        **checked.body,
+        "links": {
+            "self": base,
+            "result": f"{base}/result",
+            "report_xml": f"{base}/report?format=xml" if asked else None,
+            "report_html": f"{base}/report?format=html" if asked else None,
+            "export_csv": f"{base}/export?format=csv",
+            "export_pdf": f"{base}/export?format=pdf",
+        },
+    }
+
+
+def _not_checked(name: str, data: bytes, detected: Detected, reason: PreKositReason) -> dict[str, Any]:
+    """A file decided before KoSIT: no verdict from KoSIT, so `assessment` is null, never "reject"."""
+    return {
+        "file": _file(name, data, detected),
+        "format": _format(detected),
+        # Lead 2026-11-29 00:55: a MINIMUM/BASIC-WL file has readable XML, and its summary tells the
+        # user which sender to ask for a real e-invoice. The other reasons have no XML to read.
+        "invoice": _summary(detected) if reason == "profile_not_allowed" else None,
+        "validation": {
+            "engine": None,
+            "configuration": None,
+            "scenario": None,
+            "assessment": None,
+            "outcome": "invalid",
+            "invalid_reason": reason,
+            "counts": {"error": 0, "warning": 0, "information": 0},
+        },
+        "findings": [],
+        "hints": [],
+    }
+
+
+def _explain(explainer: Explainer, finding: Finding) -> dict[str, Any] | None:
+    if finding.severity != "error":
+        return None  # the contract explains errors only
+    try:
+        explanation = explainer.explain(finding)
+    except Exception:  # noqa: BLE001 - whatever went wrong, the user still gets KoSIT's message
+        explanation = Explanation.unavailable()
+    return explanation.model_dump(mode="json")
+
+
+def _file(name: str, data: bytes, detected: Detected) -> dict[str, Any]:
+    return {
+        "name": name,
+        "size_bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "media_type": "application/pdf" if detected.container == "pdf" else "application/xml",
+    }
+
+
+def _format(detected: Detected) -> dict[str, Any]:
+    return {
+        "syntax": detected.syntax,
+        "container": detected.container,
+        "specification": specification(detected.customization_id),
+        "profile": detected.profile,
+        "customization_id": detected.customization_id,
+    }
+
+
+def _summary(detected: Detected) -> dict[str, str | int | None] | None:
+    if detected.xml is None or detected.syntax is None:
+        return None
+    parse = parse_ubl if detected.syntax == "ubl" else parse_cii
+    return invoice_summary(parse(detected.xml))
+
+
+def _timestamp(moment: datetime) -> str:
+    if moment.tzinfo is None:
+        raise ValueError("timestamps must carry a time zone")
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
