@@ -137,3 +137,24 @@ the validator checked. A test regenerates the file from the validator image and 
 differs, so the text can't drift from the rules. Schema errors have no rule text, so for those the
 validator's own message is all the model gets.
 Revisit when: the validator configuration is upgraded (the test forces it).
+
+## 2026-11-29 — The model gets the rule, not the invoice, and never words the legal part
+Chose: sending only the rule id, the official rule text, the field names and the category (plus the
+validator's message with every value masked when there is no rule text), and a fixed sentence per
+category for "why it matters", over sending the filled-in validator message and letting the model
+write freely
+Because: a business-rule message is the rule text with values from the invoice filled in, so the
+rule text explains the same thing without names or amounts leaving NoCap. And the legal meaning of
+an error is a claim I can only make with a source; the fixed sentences are the ones in my problem
+write-up, and a test checks they still match it.
+Revisit when: I decide whether invoice values may be sent at all; explanations may get more
+specific then.
+
+## 2026-11-29 — Which Claude model: measured, not assumed
+Chose: the model id as a setting, starting with the cheapest model, and picking the final one by
+running the same evaluation set on a cheap and a large model, over choosing the large model on an
+estimate
+Because: each rule is explained once and then cached, the text is short and grounded in a fixed
+rule text, and bad answers are rejected by checks in code. If the cheap model scores about the same,
+the larger one is cost without benefit. Both numbers go into the evaluation notes either way.
+Revisit when: the first real evaluation run exists.
