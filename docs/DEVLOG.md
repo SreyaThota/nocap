@@ -81,6 +81,16 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Surprise: one of my hand-written example responses had a single schema error; the real validator
   reports two for that file. And one official sample (01.05) has no VAT total at all, which the API
   contract couldn't express yet.
+- Later the same day: the first two pieces of the AI layer, still without a single API call. (1) The
+  shape of an explanation and a versioned prompt. The model gets the rule id, its official text,
+  the field names and the category, never the invoice; for schema errors, which have no rule text,
+  every value in the validator's message is masked first. The one sentence about legal meaning
+  ("The invoice is missing something the law requires.") is fixed per category and copied from my
+  problem write-up; the model may not word it. (2) A result builder that runs the whole check
+  (detect, validate, read the summary, explain) and still returns a complete result when the AI is
+  off or fails: the error then shows the validator's own message.
+- Number: across all 18 broken test files run through the real validator, 0 invoice values of four
+  characters or more end up in what would be sent to the model. 226 tests pass on main.
 - Screenshot: TODO
 - Open question: hints are observations, not verdicts. Can the result card show "payment is
   overdue" next to a green "valid" without confusing anyone?

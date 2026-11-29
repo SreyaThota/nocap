@@ -77,3 +77,12 @@ broken test files had been regenerated after the examples were written.
 Tried: nothing; the examples had been written by hand early on, before the parsers existed.
 Fixed by: building every example from a real file plus its recorded validator report, with a test
 that rebuilds each one and compares (and, with Docker, re-runs the validator on the file).
+
+
+## 2026-11-29 — The masking rule masked everything, including what was safe
+Error: the first version of the rule that decides which quoted parts of a validator message are safe
+to keep (element names like `cbc:IssueDate`, XML Schema types) kept nothing. The pattern required a
+`<` before every element name, so `'cbc:IssueDate'` didn't match and was masked like an invoice value.
+Tried: nothing; it showed up while testing the masking, before the change was finished.
+Fixed by: making the `<` optional. Masking stays the default: anything not clearly from the schema
+is replaced by "…".
