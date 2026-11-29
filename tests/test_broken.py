@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,15 +68,14 @@ class BrokenFilesTest(unittest.TestCase):
             generate.build(case)
 
 
-@unittest.skipUnless(docker_available(), "Docker is not available")
-class BrokenValidationTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        subprocess.run(
-            ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
-        )
-        cls._tmp = tempfile.TemporaryDirectory()
-        out = Path(cls._tmp.name)
+@cache
+def broken_reports() -> dict[str, bytes]:
+    """KoSIT's report for every broken file, by case id. One container run per test process."""
+    subprocess.run(
+        ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
         # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by
         # us, so on Linux KoSIT could not write its report (Docker Desktop ignores this, CI does not).
         out.chmod(0o777)
@@ -105,17 +105,19 @@ class BrokenValidationTest(unittest.TestCase):
             errors="replace",
             timeout=600,
         )
-        cls.reports = {}
-        cls.raw = {}
-        for case in CASES:
-            report = out / f"{case['id']}-report.xml"
-            if report.exists():
-                cls.raw[case["id"]] = report.read_bytes()
-                cls.reports[case["id"]] = ET.fromstring(cls.raw[case["id"]])
+        return {
+            case["id"]: (out / f"{case['id']}-report.xml").read_bytes()
+            for case in CASES
+            if (out / f"{case['id']}-report.xml").exists()
+        }
 
+
+@unittest.skipUnless(docker_available(), "Docker is not available")
+class BrokenValidationTest(unittest.TestCase):
     @classmethod
-    def tearDownClass(cls) -> None:
-        cls._tmp.cleanup()
+    def setUpClass(cls) -> None:
+        cls.raw = broken_reports()
+        cls.reports = {case_id: ET.fromstring(raw) for case_id, raw in cls.raw.items()}
 
     def test_every_file_has_a_report(self) -> None:
         self.assertEqual(sorted(self.reports), sorted(case["id"] for case in CASES))
