@@ -101,7 +101,11 @@ class ResultExamplesTest(unittest.TestCase):
                 self.assertEqual(v["counts"], {"error": 0, "warning": 0, "information": 0})
                 self.assertEqual(r["findings"], [])
                 self.assertEqual((r["links"]["report_xml"], r["links"]["report_html"]), (None, None))
-                self.assertIsNone(r["invoice"])
+                # Lead 2026-11-29: only a MINIMUM/BASIC-WL PDF has readable invoice XML to summarise.
+                if v["invalid_reason"] == "profile_not_allowed":
+                    self.assertIsNotNone(r["invoice"])
+                else:
+                    self.assertIsNone(r["invoice"])
 
     def test_findings_are_well_formed(self) -> None:
         for name in names("result-"):
@@ -155,7 +159,9 @@ class ResultExamplesTest(unittest.TestCase):
         results = [load(n)["validation"] for n in names("result-")]
         self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid"})
         reasons = {v["invalid_reason"] for v in results}
-        self.assertLessEqual({"format_error", "other_rule_error_only", "unknown_document_type"}, reasons)
+        self.assertLessEqual(
+            {"format_error", "vat_relevant_rule_error", "other_rule_error_only", "unknown_document_type"}, reasons
+        )
         self.assertLessEqual(PRE_KOSIT_REASONS, reasons)
 
     def test_unknown_document_type_has_no_scenario_and_no_findings(self) -> None:
@@ -182,6 +188,51 @@ class StatusExamplesTest(unittest.TestCase):
                 self.assertTrue(all(step["state"] in STEP_STATES for step in s["steps"]))
                 self.assertEqual(s["links"]["result"] is not None, s["status"] == "done")
                 self.assertEqual(s["error"] is not None, s["status"] == "failed")
+
+    def test_status_agrees_with_its_result(self) -> None:
+        # Same id = same check: the status the UI polls must tell the same story as the result.
+        results = {load(n)["id"]: load(n) for n in names("result-")}
+        done = [n for n in names("check-status-") if load(n)["status"] == "done"]
+        self.assertGreater(len(done), 0)
+        for name in done:
+            with self.subTest(name):
+                s = load(name)
+                r = results[s["id"]]
+                self.assertEqual(s["file"], {"name": r["file"]["name"], "size_bytes": r["file"]["size_bytes"]})
+                self.assertEqual((s["created_at"], s["updated_at"]), (r["created_at"], r["completed_at"]))
+                states = {step["key"]: step["state"] for step in s["steps"]}
+                kosit_asked = r["validation"]["assessment"] is not None
+                # Lead 2026-11-29: KoSIT not asked → validate skipped ("done" would claim the official check ran).
+                self.assertEqual(states["validate"], "done" if kosit_asked else "skipped")
+                has_errors = any(f["severity"] == "error" for f in r["findings"])
+                self.assertEqual(states["explain"], "done" if has_errors else "skipped")
+
+    def test_running_status_names_a_known_file(self) -> None:
+        results = {load(n)["id"]: load(n) for n in names("result-")}
+        for name in names("check-status-"):
+            s = load(name)
+            if s["status"] in ("done", "failed"):
+                continue
+            with self.subTest(name):
+                r = results[s["id"]]
+                self.assertEqual(s["file"], {"name": r["file"]["name"], "size_bytes": r["file"]["size_bytes"]})
+
+    def test_history_agrees_with_results(self) -> None:
+        results = {load(n)["id"]: load(n) for n in names("result-")}
+        items = load("checks-list.json")["items"]
+        self.assertEqual([i["created_at"] for i in items], sorted((i["created_at"] for i in items), reverse=True))
+        for item in items:
+            with self.subTest(item["file_name"]):
+                r = results[item["id"]]
+                self.assertEqual(
+                    (item["file_name"], item["created_at"], item["outcome"], item["error_count"]),
+                    (
+                        r["file"]["name"],
+                        r["created_at"],
+                        r["validation"]["outcome"],
+                        r["validation"]["counts"]["error"],
+                    ),
+                )
 
     def test_history_items_point_to_checks(self) -> None:
         listing = load("checks-list.json")

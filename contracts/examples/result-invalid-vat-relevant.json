@@ -1,0 +1,157 @@
+{
+  "id": "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93",
+  "status": "done",
+  "created_at": "2026-11-27T17:36:48Z",
+  "completed_at": "2026-11-27T17:36:55Z",
+  "delete_after": "2026-11-28T17:36:48Z",
+  "file": {
+    "name": "cii-no-seller-vat-id.xml",
+    "size_bytes": 9631,
+    "sha256": "f3eb094745fe024cc61d6941157a38f9cae9aef10a27ff0b8c78f30230476d94",
+    "media_type": "application/xml"
+  },
+  "format": {
+    "syntax": "cii",
+    "container": "xml",
+    "specification": "XRechnung 3.0",
+    "profile": null,
+    "customization_id": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+  },
+  "invoice": {
+    "number": "123456XX",
+    "issue_date": "2016-04-04",
+    "due_date": null,
+    "currency": "EUR",
+    "seller_name": "[Seller name]",
+    "buyer_name": "[Buyer name]",
+    "buyer_reference": "04011000-12345-03",
+    "total_net": "314.86",
+    "total_vat": "22.04",
+    "total_gross": "336.90",
+    "amount_due": "336.90",
+    "line_count": 2
+  },
+  "validation": {
+    "engine": "KoSIT Validator 1.6.3",
+    "configuration": "XRechnung 3.0.2 (validator-configuration-xrechnung 2026-08-31)",
+    "scenario": "EN16931 XRechnung (CII)",
+    "assessment": "reject",
+    "outcome": "invalid",
+    "invalid_reason": "vat_relevant_rule_error",
+    "counts": {
+      "error": 3,
+      "warning": 0,
+      "information": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "f1",
+      "step": "business_rules",
+      "rule_id": "BR-S-02",
+      "severity": "error",
+      "tolerated": false,
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "business_terms": [
+        "BG-25",
+        "BT-151",
+        "BT-31",
+        "BT-32",
+        "BT-63"
+      ],
+      "location": {
+        "xpath": "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}SupplyChainTradeTransaction[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}IncludedSupplyChainTradeLineItem[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}SpecifiedLineTradeSettlement[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}ApplicableTradeTax[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-S-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Standard rated\" shall contain the Seller VAT Identifier (BT-31), the Seller tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63).",
+      "explanation": {
+        "status": "unavailable",
+        "who_should_fix_it": null,
+        "de": null,
+        "en": null
+      }
+    },
+    {
+      "id": "f2",
+      "step": "business_rules",
+      "rule_id": "BR-S-02",
+      "severity": "error",
+      "tolerated": false,
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "business_terms": [
+        "BG-25",
+        "BT-151",
+        "BT-31",
+        "BT-32",
+        "BT-63"
+      ],
+      "location": {
+        "xpath": "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}SupplyChainTradeTransaction[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}IncludedSupplyChainTradeLineItem[2]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}SpecifiedLineTradeSettlement[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}ApplicableTradeTax[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-S-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Standard rated\" shall contain the Seller VAT Identifier (BT-31), the Seller tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63).",
+      "explanation": {
+        "status": "unavailable",
+        "who_should_fix_it": null,
+        "de": null,
+        "en": null
+      }
+    },
+    {
+      "id": "f3",
+      "step": "business_rules",
+      "rule_id": "BR-DE-16",
+      "severity": "error",
+      "tolerated": false,
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "business_terms": [
+        "BT-31",
+        "BT-32",
+        "BG-11"
+      ],
+      "location": {
+        "xpath": "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-DE-16] Wenn in einer Rechnung die Steuercodes S, Z, E, AE, K, G, L oder M verwendet werden, muss mindestens eines der Elemente \"Seller VAT identifier\" (BT-31), \"Seller tax registration identifier\" (BT-32)\n          oder \"SELLER TAX REPRESENTATIVE PARTY\" (BG-11) übermittelt werden.",
+      "explanation": {
+        "status": "unavailable",
+        "who_should_fix_it": null,
+        "de": null,
+        "en": null
+      }
+    },
+    {
+      "id": "f4",
+      "step": "business_rules",
+      "rule_id": "BR-DE-TMP-32",
+      "severity": "information",
+      "tolerated": false,
+      "category": null,
+      "category_source": null,
+      "business_terms": [
+        "BT-72",
+        "BG-14",
+        "BG-26"
+      ],
+      "location": {
+        "xpath": "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}SupplyChainTradeTransaction[1]",
+        "line": null
+      },
+      "kosit_message": "[BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 \"Actual delivery date\", BG-14 \"Invoicing period\" oder in jeder Rechnungsposition BG-26 \"Invoice line period\" enthalten.",
+      "explanation": null
+    }
+  ],
+  "hints": [],
+  "links": {
+    "self": "/v1/checks/d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93",
+    "result": "/v1/checks/d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93/result",
+    "report_xml": "/v1/checks/d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93/report?format=xml",
+    "report_html": "/v1/checks/d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93/report?format=html",
+    "export_csv": "/v1/checks/d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93/export?format=csv",
+    "export_pdf": "/v1/checks/d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93/export?format=pdf"
+  }
+}

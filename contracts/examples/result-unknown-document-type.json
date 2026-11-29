@@ -5,7 +5,7 @@
   "completed_at": "2026-11-27T17:44:12Z",
   "delete_after": "2026-11-28T17:44:10Z",
   "file": {
-    "name": "notiz.xml",
+    "name": "not-an-invoice.xml",
     "size_bytes": 162,
     "sha256": "b3268dad99f501f2fd1b3222ed6822a3c886b3a8b82eed9304790f4eb2cf0581",
     "media_type": "application/xml"

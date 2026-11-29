@@ -17,7 +17,20 @@
     "profile": "MINIMUM",
     "customization_id": "urn:factur-x.eu:1p0:minimum"
   },
-  "invoice": null,
+  "invoice": {
+    "number": "471102",
+    "issue_date": "2020-03-05",
+    "due_date": null,
+    "currency": "EUR",
+    "seller_name": "Lieferant GmbH",
+    "buyer_name": "Kunden AG Frankreich",
+    "buyer_reference": null,
+    "total_net": "198.00",
+    "total_vat": "37.62",
+    "total_gross": "235.62",
+    "amount_due": "235.62",
+    "line_count": 0
+  },
   "validation": {
     "engine": null,
     "configuration": null,

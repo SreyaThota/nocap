@@ -118,7 +118,8 @@ paths:
       summary: Progress of a check (drives the read / validate / explain animation)
       description: >
         Poll about once per second until `status` is `done` or `failed`. `explain` is `skipped` when
-        there is nothing to explain.
+        there is nothing to explain. When the file never reaches KoSIT (assessment null in the result),
+        `validate` and `explain` are both `skipped`: the official check did not run.
       responses:
         "200":
           description: Current status.
@@ -133,6 +134,8 @@ paths:
                   externalValue: examples/check-status-done.json
                 done_nothing_to_explain:
                   externalValue: examples/check-status-done-nothing-to-explain.json
+                done_not_checked:
+                  externalValue: examples/check-status-done-not-checked.json
                 failed:
                   externalValue: examples/check-status-failed.json
         "404":
@@ -168,6 +171,8 @@ paths:
                   externalValue: examples/result-valid-with-notes.json
                 invalid:
                   externalValue: examples/result-invalid.json
+                invalid_vat_relevant:
+                  externalValue: examples/result-invalid-vat-relevant.json
                 invalid_format:
                   externalValue: examples/result-invalid-format.json
                 no_embedded_xml:
