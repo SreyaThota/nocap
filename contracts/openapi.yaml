@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.1
+  version: 0.1.2
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -19,7 +19,10 @@ info:
     never invents a KoSIT verdict.
 
     - `findings` are KoSIT messages only. `hints` are NoCap's own sanity hints, kept separate so a hint
-    can never look like an official rule.
+    can never look like an official rule. Hints never change the colour.
+
+    - A money field in `invoice` is null when the file has no such amount or it is not exact to the cent;
+    NoCap never fills in or rounds an amount.
 
     - Errors are RFC 9457 problem details (`application/problem+json`) with a stable `code`.
 
@@ -169,6 +172,8 @@ paths:
                   externalValue: examples/result-valid.json
                 valid_with_notes:
                   externalValue: examples/result-valid-with-notes.json
+                valid_with_hints:
+                  externalValue: examples/result-valid-with-hints.json
                 invalid:
                   externalValue: examples/result-invalid.json
                 invalid_vat_relevant:
@@ -515,8 +520,9 @@ components:
       type: string
       enum: [valid, valid_with_notes, invalid]
       description: >
-        Derived from KoSIT, never decided: reject → invalid (red); accept with any error, warning or hint →
-        valid_with_notes (yellow); otherwise valid (green). Information messages stay green.
+        Derived from KoSIT, never decided: reject → invalid (red); accept with any error (tolerated) or
+        warning → valid_with_notes (yellow); otherwise valid (green). Information messages stay green.
+        NoCap's hints never change the colour: only KoSIT decides it.
 
     CheckResult:
       type: object
@@ -570,9 +576,10 @@ components:
         hints:
           type: array
           description: >
-            NoCap's own sanity hints, never official rules. Item fields are defined by contract proposal
-            together with the hint engine; until then this list is always empty.
-          maxItems: 0
+            NoCap's own sanity hints, never official rules and never part of the colour. Shown in their own
+            "Notes" section; the frontend words each code from its values.
+          items:
+            $ref: "#/components/schemas/Hint"
         links:
           type: object
           additionalProperties: false
@@ -688,20 +695,107 @@ components:
           type: [string, "null"]
           description: BT-10
         total_net:
-          $ref: "#/components/schemas/Money"
-          description: BT-109
+          description: BT-109. Null when the file has no such amount or it is not exact to the cent.
+          oneOf:
+            - $ref: "#/components/schemas/Money"
+            - type: "null"
         total_vat:
-          $ref: "#/components/schemas/Money"
-          description: BT-110
+          description: BT-110. Null when the file has no such amount or it is not exact to the cent.
+          oneOf:
+            - $ref: "#/components/schemas/Money"
+            - type: "null"
         total_gross:
-          $ref: "#/components/schemas/Money"
-          description: BT-112
+          description: BT-112. Null when the file has no such amount or it is not exact to the cent.
+          oneOf:
+            - $ref: "#/components/schemas/Money"
+            - type: "null"
         amount_due:
-          $ref: "#/components/schemas/Money"
-          description: BT-115
+          description: BT-115. Null when the file has no such amount or it is not exact to the cent.
+          oneOf:
+            - $ref: "#/components/schemas/Money"
+            - type: "null"
         line_count:
           type: integer
           minimum: 0
+
+    Hint:
+      type: object
+      description: >
+        A NoCap observation about the invoice's dates or the user's history that the official rules do not
+        check. Not a rule, not a verdict: no text from the backend, no rule id. The frontend writes one de/en
+        sentence per code from `values`. payment_overdue: due_date, checked_on, amount_due, currency (if
+        known). due_before_issue: due_date, issue_date. issue_date_in_future: issue_date, checked_on.
+        possible_duplicate: number, previous_check_id (needs the history, Phase 4). Dates are ISO dates,
+        amounts decimal strings; checked_on is the day of the check in Berlin.
+      additionalProperties: false
+      required: [code, business_terms, values]
+      properties:
+        code:
+          type: string
+          enum: [payment_overdue, due_before_issue, issue_date_in_future, possible_duplicate]
+        business_terms:
+          type: array
+          description: The business terms (BT/BG) the hint is about. Never a rule id.
+          minItems: 1
+          items:
+            type: string
+            pattern: "^B[TG]-[0-9]+$"
+        values:
+          type: object
+          description: Which keys each code has is fixed below (allOf); nothing else is sent.
+          additionalProperties:
+            type: string
+      allOf:
+        - if:
+            properties:
+              code:
+                const: payment_overdue
+          then:
+            properties:
+              values:
+                required: [due_date, checked_on, amount_due]
+                properties:
+                  due_date: {}
+                  checked_on: {}
+                  amount_due: {}
+                  currency: {}
+                additionalProperties: false
+        - if:
+            properties:
+              code:
+                const: due_before_issue
+          then:
+            properties:
+              values:
+                required: [due_date, issue_date]
+                properties:
+                  due_date: {}
+                  issue_date: {}
+                additionalProperties: false
+        - if:
+            properties:
+              code:
+                const: issue_date_in_future
+          then:
+            properties:
+              values:
+                required: [issue_date, checked_on]
+                properties:
+                  issue_date: {}
+                  checked_on: {}
+                additionalProperties: false
+        - if:
+            properties:
+              code:
+                const: possible_duplicate
+          then:
+            properties:
+              values:
+                required: [number, previous_check_id]
+                properties:
+                  number: {}
+                  previous_check_id: {}
+                additionalProperties: false
 
     Validation:
       type: object

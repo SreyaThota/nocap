@@ -120,7 +120,7 @@ class ParseReportTest(unittest.TestCase):
             r = parse_report(path.read_bytes())
             with self.subTest(path.name):
                 findings = [asdict(f) for f in r.findings]
-                self.assertEqual(r.outcome, derive_outcome(r.assessment, findings, hints=[]))
+                self.assertEqual(r.outcome, derive_outcome(r.assessment, findings))
                 expected = derive_invalid_reason(findings, r.scenario) if r.outcome == "invalid" else None
                 self.assertEqual(r.invalid_reason, expected)
 

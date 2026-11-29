@@ -116,7 +116,7 @@ class OpenApiDocumentTest(unittest.TestCase):
 
     def test_version_and_operations(self) -> None:
         self.assertEqual(self.spec["openapi"], "3.1.0")
-        self.assertEqual(self.spec["info"]["version"], "0.1.1")
+        self.assertEqual(self.spec["info"]["version"], "0.1.2")
         operations = {
             (method, path) for path, item in self.spec["paths"].items() for method in item if method in HTTP_METHODS
         }
@@ -254,6 +254,18 @@ class SchemaIsStrictTest(unittest.TestCase):
         r = load_example("result-valid.json")
         r["invoice"]["total_gross"] = 336.9
         self.assert_rejected(self.result, r)
+        r["invoice"]["total_gross"] = "336.9"  # always two places
+        self.assert_rejected(self.result, r)
+
+    def test_accepts_missing_money(self) -> None:
+        # Proposal 5: official sample 01.05 has no BT-110. Missing is null, still present (required).
+        r = load_example("result-valid.json")
+        for key in ("total_net", "total_vat", "total_gross", "amount_due"):
+            with self.subTest(key):
+                r["invoice"][key] = None
+                self.assertTrue(self.result.is_valid(r))
+        del r["invoice"]["total_vat"]
+        self.assert_rejected(self.result, r)
 
     def test_rejects_a_half_written_explanation(self) -> None:
         r = load_example("result-invalid.json")
@@ -263,10 +275,27 @@ class SchemaIsStrictTest(unittest.TestCase):
         r["findings"][0]["explanation"]["who_should_fix_it"] = "sender"  # pending must be empty
         self.assert_rejected(self.result, r)
 
-    def test_rejects_hints_until_their_shape_is_agreed(self) -> None:
-        r = load_example("result-valid.json")
-        r["hints"] = [{"message": "Totals look odd"}]
-        self.assert_rejected(self.result, r)
+    def test_rejects_hints_that_are_not_in_the_contract(self) -> None:
+        def with_hint(change: dict[str, Any]) -> Any:
+            r = load_example("result-valid-with-hints.json")
+            r["hints"][0].update(change)
+            return r
+
+        self.assertTrue(self.result.is_valid(with_hint({})))
+        values = load_example("result-valid-with-hints.json")["hints"][0]["values"]
+        rejected = {
+            "a sentence": {"message": "Payment is overdue"},
+            "an unknown code": {"code": "unusual_vat_rate"},
+            "a rule id": {"business_terms": ["BR-DE-15"]},
+            "no business term": {"business_terms": []},
+            "a number value": {"values": {**values, "amount_due": 45.22}},
+            "an invented value": {"values": {**values, "days_overdue": "4855"}},
+            "a missing value": {"values": {k: v for k, v in values.items() if k != "due_date"}},
+            "another code's values": {"code": "due_before_issue"},
+        }
+        for what, change in rejected.items():
+            with self.subTest(what):
+                self.assert_rejected(self.result, with_hint(change))
 
     def test_rejects_steps_out_of_order(self) -> None:
         s = load_example("check-status-validating.json")

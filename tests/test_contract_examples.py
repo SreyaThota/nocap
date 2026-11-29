@@ -22,6 +22,8 @@ WHO = {"sender", "recipient", "both"}
 DECIMAL = re.compile(r"^-?\d+\.\d{2}$")
 # Proposal 3: decided before KoSIT runs, so KoSIT gave no verdict (assessment null).
 PRE_KOSIT_REASONS = {"no_embedded_xml", "profile_not_allowed", "unsafe_xml", "unreadable_pdf"}
+HINT_CODES = {"payment_overdue", "due_before_issue", "issue_date_in_future", "possible_duplicate"}
+BUSINESS_TERM = re.compile(r"^B[TG]-\d+$")
 
 
 def load(name: str) -> dict:
@@ -32,11 +34,14 @@ def names(prefix: str) -> list[str]:
     return sorted(p.name for p in EXAMPLES.glob(f"{prefix}*.json"))
 
 
-def derive_outcome(assessment: str, findings: list[dict], hints: list[dict]) -> str:
-    """Red only if KoSIT rejects. Yellow if KoSIT accepts but something is worth a look."""
+def derive_outcome(assessment: str, findings: list[dict]) -> str:
+    """Red only if KoSIT rejects. Yellow if KoSIT accepts but reports an error or warning.
+
+    Proposal 4 (b): NoCap's hints are not an argument. Only KoSIT decides the colour.
+    """
     if assessment == "reject":
         return "invalid"
-    if hints or any(f["severity"] in ("error", "warning") for f in findings):
+    if any(f["severity"] in ("error", "warning") for f in findings):
         return "valid_with_notes"
     return "valid"
 
@@ -79,7 +84,7 @@ class ResultExamplesTest(unittest.TestCase):
                 self.assertNotIn(v["invalid_reason"], PRE_KOSIT_REASONS)
                 self.assertIsNotNone(r["links"]["report_xml"])
                 self.assertIsNotNone(r["links"]["report_html"])
-                self.assertEqual(v["outcome"], derive_outcome(v["assessment"], r["findings"], r["hints"]))
+                self.assertEqual(v["outcome"], derive_outcome(v["assessment"], r["findings"]))
                 expected_reason = (
                     derive_invalid_reason(r["findings"], v["scenario"]) if v["outcome"] == "invalid" else None
                 )
@@ -146,14 +151,32 @@ class ResultExamplesTest(unittest.TestCase):
         else:
             self.assertEqual((e["who_should_fix_it"], e["de"], e["en"]), (None, None, None))
 
-    def test_money_is_a_decimal_string(self) -> None:
+    def test_money_is_a_decimal_string_or_null(self) -> None:
+        # Proposal 5: null = not in the file (or not exact to the cent); never 0.00, never a number.
         for name in names("result-"):
             invoice = load(name)["invoice"]
             if invoice is None:
                 continue
             for key in ("total_net", "total_vat", "total_gross", "amount_due"):
                 with self.subTest(f"{name} {key}"):
-                    self.assertRegex(invoice[key], DECIMAL)
+                    if invoice[key] is not None:
+                        self.assertRegex(invoice[key], DECIMAL)
+
+    def test_hints_are_observations_not_rules(self) -> None:
+        for name in names("result-"):
+            for hint in load(name)["hints"]:
+                with self.subTest(f"{name} {hint['code']}"):
+                    self.assertEqual(set(hint), {"code", "business_terms", "values"})
+                    self.assertIn(hint["code"], HINT_CODES)
+                    self.assertTrue(all(BUSINESS_TERM.match(t) for t in hint["business_terms"]))
+                    self.assertTrue(all(isinstance(v, str) for v in hint["values"].values()))
+
+    def test_a_hint_does_not_change_the_colour(self) -> None:
+        # The example the UI builds the "Notes" section on is green although it has a hint.
+        r = load("result-valid-with-hints.json")
+        self.assertGreater(len(r["hints"]), 0)
+        self.assertEqual((r["validation"]["assessment"], r["validation"]["outcome"]), ("accept", "valid"))
+        self.assertEqual(derive_outcome("accept", []), "valid")
 
     def test_examples_cover_every_outcome_and_reason(self) -> None:
         results = [load(n)["validation"] for n in names("result-")]

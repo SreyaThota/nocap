@@ -3,8 +3,9 @@
 For every `result-*.json` with a KoSIT verdict, the example names its source file (name, size,
 SHA-256), and every block is what the backend really produces for it: `format` from detect(),
 `invoice` from the parser + summary, `validation` and `findings` from parse_report() on the recorded
-report in tests/fixtures/kosit-reports. With Docker, the recorded reports are checked against a fresh
-run of the pinned validator, so the frontend's mocks can't drift from what KoSIT says.
+report in tests/fixtures/kosit-reports, `hints` from sanity_hints() on the day of the check. With
+Docker, the recorded reports are checked against a fresh run of the pinned validator, so the
+frontend's mocks can't drift from what KoSIT says.
 
 Not checked here: ids, timestamps and links (made up, there is no API yet) and `explanation`, which
 the AI layer fills in Phase 2 (until then the examples show each state once, see the contract).
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import unittest
 from dataclasses import asdict
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +31,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 try:
     from nocap.cii import parse_cii
     from nocap.formats import Detected, detect
+    from nocap.hints import sanity_hints
     from nocap.kosit import parse_report, run_kosit
     from nocap.summary import invoice_summary, specification
     from nocap.ubl import parse_ubl
@@ -45,6 +48,7 @@ ZUGFERD = ROOT / "data" / "samples" / "zugferd" / "files"
 SOURCES = {
     "result-valid.json": (SAMPLES / "standard/01.01a-INVOICE_ubl.xml", "01.01a-INVOICE_ubl-report.xml"),
     "result-valid-with-notes.json": (SAMPLES / "extension/05.01a-INVOICE_ubl.xml", "05.01a-INVOICE_ubl-report.xml"),
+    "result-valid-with-hints.json": (SAMPLES / "standard/01.07a-INVOICE_ubl.xml", "01.07a-INVOICE_ubl-report.xml"),
     "result-invalid.json": (BROKEN / "ubl-no-buyer-reference.xml", "ubl-no-buyer-reference-report.xml"),
     "result-invalid-vat-relevant.json": (BROKEN / "cii-no-seller-vat-id.xml", "cii-no-seller-vat-id-report.xml"),
     "result-invalid-format.json": (BROKEN / "ubl-german-date-format.xml", "ubl-german-date-format-report.xml"),
@@ -63,6 +67,24 @@ def summary(d: Detected) -> dict | None:
     if d.xml is None or d.syntax is None:
         return None
     return invoice_summary((parse_ubl if d.syntax == "ubl" else parse_cii)(d.xml))
+
+
+def hints(d: Detected, created_at: str) -> list[dict]:
+    if d.xml is None or d.syntax is None:
+        return []
+    invoice = (parse_ubl if d.syntax == "ubl" else parse_cii)(d.xml)
+    return [h.model_dump(mode="json") for h in sanity_hints(invoice, checked_on=checked_on(created_at))]
+
+
+def checked_on(created_at: str) -> date:
+    """The Berlin date of the check. Example times are picked so it is also the UTC date.
+
+    Berlin is UTC+1 or UTC+2, so between 02:00Z and 21:59Z both calendars show the same day. That
+    keeps the test free of a time zone database (Windows Python has none without tzdata).
+    """
+    moment = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    assert 2 <= moment.hour <= 21, f"{created_at}: pick a time where the Berlin and UTC dates agree"
+    return moment.date()
 
 
 def file_block(path: Path, data: bytes, d: Detected) -> dict:
@@ -120,7 +142,7 @@ class KositExamplesTest(unittest.TestCase):
                 )
                 findings = [{k: v for k, v in f.items() if k != "explanation"} for f in r["findings"]]
                 self.assertEqual(findings, [asdict(f) for f in report.findings])
-                self.assertEqual(r["hints"], [])  # hints wait for Proposal 4
+                self.assertEqual(r["hints"], hints(d, r["created_at"]))
 
     def test_examples_cover_each_kosit_result_type(self) -> None:
         reasons = {load(n)["validation"]["invalid_reason"] for n in SOURCES}

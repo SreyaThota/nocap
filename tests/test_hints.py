@@ -24,14 +24,17 @@ import unittest
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import get_args
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 try:
+    from test_openapi import load_spec, validator_for
+
     from nocap.cii import parse_cii
     from nocap.formats import detect
-    from nocap.hints import Hint, PreviousCheck, sanity_hints
+    from nocap.hints import Hint, HintCode, PreviousCheck, sanity_hints
     from nocap.model import Invoice, Party, Totals
     from nocap.ubl import parse_ubl
 except ImportError as exc:  # pragma: no cover - only without the dev lock
@@ -242,6 +245,26 @@ class RealFilesTest(unittest.TestCase):
                 with self.subTest(name=name, hint=hint.code):
                     self.assertNotRegex(dumped, r"\b(BR|PEPPOL|CII|UBL)-[A-Z0-9-]+")
                     self.assertTrue(all(t.startswith(("BT-", "BG-")) for t in hint.business_terms))
+
+
+class ContractTest(unittest.TestCase):
+    """What the engine produces is exactly what openapi.yaml's Hint schema allows (Proposal 4)."""
+
+    def test_codes_match_the_contract(self) -> None:
+        enum = load_spec()["components"]["schemas"]["Hint"]["properties"]["code"]["enum"]
+        self.assertEqual(set(enum), set(get_args(HintCode)))
+
+    def test_every_hint_the_engine_makes_fits_the_schema(self) -> None:
+        schema = validator_for(load_spec(), "/components/schemas/Hint")
+        made = [
+            *sanity_hints(invoice(issue_date=date(2026, 12, 5), due_date=date(2026, 11, 1)), checked_on=DAY),
+            *sanity_hints(invoice(due_date=date(2026, 11, 1), currency=None), checked_on=DAY),
+            *sanity_hints(invoice(due_date=None), checked_on=DAY, previous=[PreviousCheck("c-1", invoice())]),
+        ]
+        self.assertEqual({h.code for h in made}, set(get_args(HintCode)))
+        for hint in made:
+            with self.subTest(hint.code, values=sorted(hint.values)):
+                self.assertEqual(list(schema.iter_errors(hint.model_dump(mode="json"))), [])
 
 
 if __name__ == "__main__":
