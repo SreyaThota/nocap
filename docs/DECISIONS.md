@@ -111,3 +111,29 @@ attachments by name, unpacks only the invoice XML, and stops at 10 MB per stream
 upload limit. Past that the result is "could not check this file". There is no in-process time
 limit yet: Python can't safely stop a running thread, so that belongs to the job runner later.
 
+
+## 2026-11-29 — Hints never change the colour
+Chose: the green/yellow/red colour comes only from the validator's verdict, with hints in their own
+"Notes" section, over letting a hint turn green into yellow (my first contract draft)
+Because: an invoice that is past due on the day you check it is not a less valid e-invoice. If my
+own observation changed the colour, it would look like an official verdict. The validator is the
+only judge of validity, so hints may inform but not judge. I also left out a "VAT rate looks
+unusual" hint: the validator already checks rate/category consistency, and a home-made rule about
+which rates are normal would be a legal claim I can't source, with foreign rates as false alarms.
+Revisit when: real users tell me the hints are missed or misread.
+
+## 2026-11-29 — A missing amount is shown as missing, never as 0.00 or rounded
+Chose: the summary's money fields may be empty ("not in the file"), over always sending a number
+Because: an official sample the validator accepts has no VAT total at all. Inventing 0.00 would be
+wrong, and rounding an amount like 10.005 would be guessing someone's total. Amounts with two
+decimals or fewer are padded ("336.9" → "336.90"), which loses nothing.
+Revisit when: never, unless the contract changes how money is sent.
+
+## 2026-11-29 — The AI explains only from the official rule text
+Chose: extracting every rule text from the pinned validator configuration into a generated data
+file, over letting the model explain a rule id from what it remembers
+Because: a model's memory of "BR-S-02" may be outdated or invented; the pinned text is exactly what
+the validator checked. A test regenerates the file from the validator image and fails if it
+differs, so the text can't drift from the rules. Schema errors have no rule text, so for those the
+validator's own message is all the model gets.
+Revisit when: the validator configuration is upgraded (the test forces it).

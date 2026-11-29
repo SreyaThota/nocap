@@ -68,3 +68,12 @@ Fixed by: running the checks in the pinned Python 3.12 image (and a throwaway en
 pinned pypdf). CI always installs from the lock, so it was never affected. The global install is
 the weak spot, not the code.
 
+
+## 2026-11-29 — A hand-written example response didn't match the real validator
+Error: the example for a German-format date ("04.04.2016") listed one schema error. Running the real
+validator on that file gives two: `cvc-datatype-valid.1.2.1: '04.04.2016' is not a valid value for
+'date'.` plus a follow-on error. Three other examples had stale file sizes and checksums because the
+broken test files had been regenerated after the examples were written.
+Tried: nothing; the examples had been written by hand early on, before the parsers existed.
+Fixed by: building every example from a real file plus its recorded validator report, with a test
+that rebuilds each one and compares (and, with Docker, re-runs the validator on the file).

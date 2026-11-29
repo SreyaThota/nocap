@@ -64,3 +64,23 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Screenshot: TODO
 - Open question: the next phase explains each error with the Claude API. How much of the invoice,
   if anything, should leave the EU for that?
+
+## 2026-11-29
+- Changed: three pieces between Phase 1 and the AI layer. (1) Sanity hints: NoCap's own
+  observations about the dates and the history (payment overdue, due date before issue date, issue
+  date in the future, possible duplicate), kept apart from the validator's findings and carrying
+  business terms, never rule ids, so a hint can't pass for an official rule. (2) Every example
+  response in the API contract that involves the validator is now built from one real file and its
+  real validator report, with a test that rebuilds it. (3) The official text of every rule in the
+  pinned validator configuration is extracted into a data file. That text is the only thing the
+  AI layer will be allowed to explain an error from.
+- Number: of 143 official sample invoices, checked on their own issue date, exactly 2 have a due date
+  before the issue date, and the official tools accept both: a hint is the only thing that catches
+  it. The rule-text file has 1646 rules; 30 of them are worded differently for UBL and CII, and one
+  (BR-51) is an error in one syntax and a warning in the other. 192 tests pass on main.
+- Surprise: one of my hand-written example responses had a single schema error; the real validator
+  reports two for that file. And one official sample (01.05) has no VAT total at all, which the API
+  contract couldn't express yet.
+- Screenshot: TODO
+- Open question: hints are observations, not verdicts. Can the result card show "payment is
+  overdue" next to a green "valid" without confusing anyone?
