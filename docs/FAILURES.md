@@ -86,3 +86,12 @@ to keep (element names like `cbc:IssueDate`, XML Schema types) kept nothing. The
 Tried: nothing; it showed up while testing the masking, before the change was finished.
 Fixed by: making the `<` optional. Masking stays the default: anything not clearly from the schema
 is replaced by "…".
+
+## 2026-11-29 — I changed a function and missed its second caller
+What happened: to make sure hints can't change the colour, I removed the hints argument from the
+function that derives green/yellow/red in the contract tests. The full test run then failed 8 times
+with "unexpected keyword argument 'hints'": a second test file still called it the old way, and a
+docstring in the validator module still said hints turn a result yellow.
+Tried: nothing else; the full run caught it before the change was finished.
+Fixed by: updating the second caller and the docstring. Lesson: search the whole repo for a
+function's callers before changing its signature, and run the full suite, not just the file I edited.

@@ -94,3 +94,13 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Screenshot: TODO
 - Open question: hints are observations, not verdicts. Can the result card show "payment is
   overdue" next to a green "valid" without confusing anyone?
+- Late that night: the hints and the "missing amount" are now part of the API contract (version
+  0.1.2), and a real check fills them. A hint is a code, the business terms it is about and a few
+  fixed values (for example the due date and the day of the check); the server sends no sentence,
+  the frontend words it in German and English. A new example response comes from an official
+  sample that the validator accepts with no findings, checked years after its due date: green, with
+  one "payment overdue" note. The four totals in the summary may now be empty instead of a number.
+- Number: 234 tests pass on main, including a test that the same file checked one day before and
+  one day after its due date gets the same validation result and only differs in the note.
+- Surprise: the result builder merged earlier the same evening still returned an empty hint list
+  and rebuilt every example, so wiring the hints in became part of the contract change.

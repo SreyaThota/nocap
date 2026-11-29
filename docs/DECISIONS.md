@@ -158,3 +158,12 @@ Because: each rule is explained once and then cached, the text is short and grou
 rule text, and bad answers are rejected by checks in code. If the cheap model scores about the same,
 the larger one is cost without benefit. Both numbers go into the evaluation notes either way.
 Revisit when: the first real evaluation run exists.
+
+## 2026-11-29 — Hints are sent as codes and values, not as text
+Chose: each hint is a fixed code plus fixed value keys per code (due date, day of the check,
+amount), with the schema rejecting any other key, over the server sending a finished sentence
+Because: the sentence must exist in German and English and is UI copy, so it belongs to the
+frontend; the server only states facts read from the file. Fixed keys mean the frontend can't
+depend on a value the server never sends, and a test fails if the hint engine adds one. Hints are
+computed for the day of the check in Berlin, because "overdue" depends on that day.
+Revisit when: a hint needs a value that isn't in its fixed list (then it's a contract change).
