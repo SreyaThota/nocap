@@ -11,7 +11,9 @@ What happens per error, and why:
 3. Failures never cost the user the result, they only cost the explanation:
    - 429, 5xx, timeouts and dropped connections are retried by the SDK itself, with exponential
      backoff (MAX_RETRIES), and every attempt has a time limit (TIMEOUT_S).
-   - An answer that is cut off or doesn't fit the schema is asked for once more, then given up.
+   - An answer that is cut off, doesn't fit the schema or fails a guard (nocap.guards: fixed legal
+     sentence, made-up rule ids, a verdict on the invoice, a missing language) is asked for once
+     more, then given up.
    - A refusal, a 4xx (bad key, unknown model) or retries running out → `unavailable` at once, and
      the UI shows KoSIT's own message.
 4. The model writes text; it never decides anything. `status` is set here, after the checks, and
@@ -35,6 +37,7 @@ from anthropic.types import Message
 from pydantic import ValidationError
 
 from nocap.explanation import Explanation, ExplanationDraft, output_schema
+from nocap.guards import check
 from nocap.kosit import Finding
 from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_input, user_message
 
@@ -43,9 +46,9 @@ TIMEOUT_S = 30.0  # per attempt; an explanation is ~1k tokens out, far below thi
 MAX_RETRIES = 2  # SDK retries on 408/409/429/5xx/connection errors, with backoff
 MAX_TOKENS = 4096  # room for the JSON (≤ 6 × 400 chars) plus a little thinking at low effort
 EFFORT = "low"  # a short, grounded text: depth doesn't buy quality here, it buys tokens
-ATTEMPTS = 2  # invalid output → one more try, then `unavailable`
+ATTEMPTS = 2  # invalid or rejected output → one more try, then `unavailable`
 
-Outcome = Literal["ready", "invalid_output", "refused", "api_error"]
+Outcome = Literal["ready", "invalid_output", "rejected", "refused", "api_error"]
 
 # The one SDK method we use (`client.messages.create`). Tests pass a fake with the same shape.
 Create = Callable[..., Message]
@@ -66,6 +69,7 @@ class CallRecord:
     cache_read_tokens: int | None = None
     cache_write_tokens: int | None = None
     error: str | None = None  # exception class name only, never a message (it may echo the request)
+    rejected: tuple[str, ...] = ()  # guard codes when the draft was rejected, e.g. "verdict:de"
 
 
 class ClaudeExplainer:
@@ -89,7 +93,7 @@ class ClaudeExplainer:
         return cls(client.messages.create, model=model)
 
     def explain(self, finding: Finding) -> Explanation:
-        params = self.request(finding)
+        params, item = self.request(finding), prompt_input(finding)
         for attempt in range(1, ATTEMPTS + 1):
             started = time.monotonic()
             try:
@@ -101,8 +105,12 @@ class ClaudeExplainer:
                 self._record(finding, attempt, "refused", started, response)
                 return Explanation.unavailable()
             draft = parse_draft(response)
-            self._record(finding, attempt, "ready" if draft else "invalid_output", started, response)
-            if draft is not None:
+            if draft is None:
+                self._record(finding, attempt, "invalid_output", started, response)
+                continue
+            rejected = check(draft, item)
+            self._record(finding, attempt, "rejected" if rejected else "ready", started, response, rejected=rejected)
+            if not rejected:
                 return draft.ready()
         return Explanation.unavailable()
 
@@ -124,6 +132,7 @@ class ClaudeExplainer:
         started: float,
         response: Message | None = None,
         error: str | None = None,
+        rejected: tuple[str, ...] = (),
     ) -> None:
         usage = response.usage if response is not None else None
         self._on_call(
@@ -139,6 +148,7 @@ class ClaudeExplainer:
                 cache_read_tokens=usage.cache_read_input_tokens if usage else None,
                 cache_write_tokens=usage.cache_creation_input_tokens if usage else None,
                 error=error,
+                rejected=rejected,
             )
         )
 

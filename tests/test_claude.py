@@ -2,8 +2,9 @@
 
 1. The request: model from the caller, fixed system prompt marked for caching, the finding's prompt
    input only, structured output with our strict schema, effort low. Same finding → same bytes.
-2. The answer: a good draft becomes `ready`; a cut-off, non-JSON or off-schema answer is asked for
-   once more, then `unavailable`; a refusal or an API error → `unavailable` at once (no retry).
+2. The answer: a good draft becomes `ready`; a cut-off, non-JSON or off-schema answer, or one the
+   guards reject (nocap.guards), is asked for once more, then `unavailable`; a refusal or an API
+   error → `unavailable` at once (no retry).
    Every call leaves one CallRecord with tokens, and never an error message (only its class name).
 3. The real SDK, on a mock HTTP transport: 429 and 5xx are retried by the SDK (MAX_RETRIES), a 400 is
    not; the key goes in the header and nowhere else; what reaches the wire is our request.
@@ -30,6 +31,8 @@ import httpx2  # noqa: E402
 from anthropic.types import Message  # noqa: E402
 from test_example_sources import REPORTS  # noqa: E402
 from test_example_sources import SOURCES as KOSIT_SOURCES  # noqa: E402
+from test_guards import GOOD as DRAFT  # noqa: E402
+from test_guards import plain  # noqa: E402
 from test_openapi import load_spec, validator_for  # noqa: E402
 
 from nocap.claude import (  # noqa: E402
@@ -49,8 +52,8 @@ PATH, REPORT = KOSIT_SOURCES["result-invalid-vat-relevant.json"]
 REPORT_XML = (REPORTS / REPORT).read_bytes()
 FINDING = next(f for f in parse_report(REPORT_XML).findings if f.severity == "error")
 
-TEXT = {"what_is_wrong": "a", "why_it_matters": "b", "what_to_do": "c"}
-DRAFT = {"who_should_fix_it": "sender", "de": TEXT, "en": TEXT}
+# A draft that passes the guards for FINDING (BR-S-02); see tests/test_guards.py.
+TEXT = DRAFT["en"]
 READY = Explanation.model_validate({"status": "ready", **DRAFT})
 UNAVAILABLE = Explanation.unavailable()
 USAGE = {"input_tokens": 250, "output_tokens": 700, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 0}
@@ -155,8 +158,8 @@ class AnswerTest(unittest.TestCase):
             "cut off": message(json.dumps(DRAFT)[:40], stop_reason="max_tokens"),
             "complete but cut off": message(json.dumps(DRAFT), stop_reason="max_tokens"),
             "extra field": message(json.dumps({**DRAFT, "valid": False})),
-            "too long": message(json.dumps({**DRAFT, "en": {**TEXT, "what_to_do": "x" * (MAX_TEXT + 1)}})),
-            "blank": message(json.dumps({**DRAFT, "de": {**TEXT, "what_is_wrong": "   "}})),
+            "too long": message(json.dumps({**DRAFT, "en": {**DRAFT["en"], "what_to_do": "x" * (MAX_TEXT + 1)}})),
+            "blank": message(json.dumps({**DRAFT, "de": {**DRAFT["de"], "what_is_wrong": "   "}})),
             "own status": message(json.dumps({**DRAFT, "status": "ready"})),
         }
         for name, bad in bad_answers.items():
@@ -170,6 +173,16 @@ class AnswerTest(unittest.TestCase):
                 claude, fake, records = explainer(bad, bad)
                 self.assertEqual(claude.explain(FINDING), UNAVAILABLE)
                 self.assertEqual(len(fake.requests), ATTEMPTS)
+
+    def test_rejected_draft_is_asked_once_more(self) -> None:
+        verdict = message(json.dumps({**DRAFT, "en": {**DRAFT["en"], "what_to_do": "The invoice is invalid."}}))
+        claude, fake, records = explainer(verdict, GOOD)
+        self.assertEqual(claude.explain(FINDING), READY)
+        self.assertEqual([(r.outcome, r.rejected) for r in records], [("rejected", ("verdict:en",)), ("ready", ())])
+        claude, fake, records = explainer(verdict, verdict)
+        self.assertEqual(claude.explain(FINDING), UNAVAILABLE)
+        self.assertEqual([r.outcome for r in records], ["rejected"] * ATTEMPTS)
+        self.assertNotIn("invalid", repr(records))  # codes only, never the model's text
 
     def test_refusal_is_not_retried(self) -> None:
         claude, fake, records = explainer(message("", stop_reason="refusal"), GOOD)
@@ -286,12 +299,15 @@ class EndToEndTest(unittest.TestCase):
     def test_real_file_with_a_fake_api(self) -> None:
         validate = lambda xml: KositRun(report=parse_report(REPORT_XML), report_xml=REPORT_XML, report_html=b"")  # noqa: E731
         errors = [f for f in parse_report(REPORT_XML).findings if f.severity == "error"]
-        claude, fake, records = explainer(*[GOOD] * len(errors))
+        # Each error gets a draft that fits it: one written for another rule would cite ids that
+        # aren't in this finding's input, and the guards would (rightly) reject it.
+        drafts = [plain(prompt_input(f)) for f in errors]
+        claude, fake, records = explainer(*[message(d.model_dump_json()) for d in drafts])
         body = check_file(
             PATH.name, PATH.read_bytes(), checked_on=date(2026, 11, 30), validate=validate, explainer=claude
         ).body
         explained = [f["explanation"] for f in body["findings"] if f["explanation"] is not None]
-        self.assertEqual(explained, [READY.model_dump(mode="json")] * len(errors))
+        self.assertEqual(explained, [d.ready().model_dump(mode="json") for d in drafts])
         self.assertEqual([r.rule_id for r in records], [f.rule_id for f in errors])
         explanation_schema = validator_for(load_spec(), "/components/schemas/Explanation")
         for item in explained:
