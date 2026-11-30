@@ -14,6 +14,7 @@ dependencies = [
     "pydantic>=2.10,<3",   # internal invoice model; FastAPI uses it too (Phase 4)
     "defusedxml>=0.7",     # parse uploaded XML without DTD/entity tricks (uploads are untrusted)
     "pypdf>=5",            # pull the embedded XML out of a ZUGFeRD PDF; never read the picture
+    "anthropic>=1,<2",     # official Claude SDK for explanations; only used when an API key is set
 ]
 
 [project.optional-dependencies]

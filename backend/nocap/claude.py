@@ -1,0 +1,154 @@
+"""The Claude client that turns one KoSIT error into an Explanation (an Explainer for nocap.result).
+
+What happens per error, and why:
+
+1. The prompt comes from nocap.prompt: one fixed system prompt (marked for prompt caching, so a
+   repeat within a few minutes is billed at the cache price) and one small user message with the
+   finding. No invoice value is in either.
+2. The answer is forced into ExplanationDraft's shape with structured output (`output_config.format`,
+   a strict JSON schema). We still validate it with Pydantic: the schema can't say "at most 400
+   characters" and the answer is untrusted input either way.
+3. Failures never cost the user the result, they only cost the explanation:
+   - 429, 5xx, timeouts and dropped connections are retried by the SDK itself, with exponential
+     backoff (MAX_RETRIES), and every attempt has a time limit (TIMEOUT_S).
+   - An answer that is cut off or doesn't fit the schema is asked for once more, then given up.
+   - A refusal, a 4xx (bad key, unknown model) or retries running out → `unavailable` at once, and
+     the UI shows KoSIT's own message.
+4. The model writes text; it never decides anything. `status` is set here, after the checks, and
+   the verdict is KoSIT's (nocap.result copies it before any explanation exists).
+
+Model: env NOCAP_MODEL, default claude-haiku-5-5 (Lead 2026-11-29 22:45: cheapest; the P2-08 eval
+decides between models once a key exists). No key = no client: see nocap.result.explainer_from_env.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import anthropic
+import httpx2
+from anthropic.types import Message
+from pydantic import ValidationError
+
+from nocap.explanation import Explanation, ExplanationDraft, output_schema
+from nocap.kosit import Finding
+from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_input, user_message
+
+DEFAULT_MODEL = "claude-haiku-5-5"
+TIMEOUT_S = 30.0  # per attempt; an explanation is ~1k tokens out, far below this
+MAX_RETRIES = 2  # SDK retries on 408/409/429/5xx/connection errors, with backoff
+MAX_TOKENS = 4096  # room for the JSON (≤ 6 × 400 chars) plus a little thinking at low effort
+EFFORT = "low"  # a short, grounded text: depth doesn't buy quality here, it buys tokens
+ATTEMPTS = 2  # invalid output → one more try, then `unavailable`
+
+Outcome = Literal["ready", "invalid_output", "refused", "api_error"]
+
+# The one SDK method we use (`client.messages.create`). Tests pass a fake with the same shape.
+Create = Callable[..., Message]
+
+
+@dataclass(frozen=True)
+class CallRecord:
+    """One request to the API, for cost and latency tracking (P2-05). Tokens are None on errors."""
+
+    model: str
+    prompt_version: str
+    rule_id: str
+    attempt: int
+    outcome: Outcome
+    ms: int
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
+    error: str | None = None  # exception class name only, never a message (it may echo the request)
+
+
+class ClaudeExplainer:
+    def __init__(
+        self, create: Create, *, model: str = DEFAULT_MODEL, on_call: Callable[[CallRecord], None] | None = None
+    ) -> None:
+        self._create = create
+        self.model = model
+        self._on_call = on_call or (lambda record: None)
+
+    @classmethod
+    def from_key(
+        cls, api_key: str, *, model: str = DEFAULT_MODEL, http_client: httpx2.Client | None = None
+    ) -> ClaudeExplainer:
+        """The real client. `http_client` only for tests (a mock transport: no network)."""
+        # The key is passed explicitly: the SDK would otherwise also look for other credentials on
+        # the machine (e.g. a logged-in CLI profile), and "no key = API off" must really mean off.
+        client = anthropic.Anthropic(
+            api_key=api_key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES, http_client=http_client
+        )
+        return cls(client.messages.create, model=model)
+
+    def explain(self, finding: Finding) -> Explanation:
+        params = self.request(finding)
+        for attempt in range(1, ATTEMPTS + 1):
+            started = time.monotonic()
+            try:
+                response = self._create(**params)
+            except anthropic.AnthropicError as exc:  # the SDK has already retried what is worth retrying
+                self._record(finding, attempt, "api_error", started, error=type(exc).__name__)
+                return Explanation.unavailable()
+            if response.stop_reason == "refusal":
+                self._record(finding, attempt, "refused", started, response)
+                return Explanation.unavailable()
+            draft = parse_draft(response)
+            self._record(finding, attempt, "ready" if draft else "invalid_output", started, response)
+            if draft is not None:
+                return draft.ready()
+        return Explanation.unavailable()
+
+    def request(self, finding: Finding) -> dict[str, Any]:
+        """The request body for one finding. Same finding → same bytes (and the same cache prefix)."""
+        return {
+            "model": self.model,
+            "max_tokens": MAX_TOKENS,
+            "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+            "messages": [{"role": "user", "content": user_message(prompt_input(finding))}],
+            "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": output_schema()}},
+        }
+
+    def _record(
+        self,
+        finding: Finding,
+        attempt: int,
+        outcome: Outcome,
+        started: float,
+        response: Message | None = None,
+        error: str | None = None,
+    ) -> None:
+        usage = response.usage if response is not None else None
+        self._on_call(
+            CallRecord(
+                model=self.model,
+                prompt_version=PROMPT_VERSION,
+                rule_id=finding.rule_id,
+                attempt=attempt,
+                outcome=outcome,
+                ms=round((time.monotonic() - started) * 1000),
+                input_tokens=usage.input_tokens if usage else None,
+                output_tokens=usage.output_tokens if usage else None,
+                cache_read_tokens=usage.cache_read_input_tokens if usage else None,
+                cache_write_tokens=usage.cache_creation_input_tokens if usage else None,
+                error=error,
+            )
+        )
+
+
+def parse_draft(response: Message) -> ExplanationDraft | None:
+    """The draft in a finished answer, or None if it was cut off, empty or doesn't fit the schema."""
+    if response.stop_reason != "end_turn":
+        return None  # max_tokens: the JSON is cut off; anything else is not an answer
+    text = "".join(block.text for block in response.content if block.type == "text")
+    try:
+        return ExplanationDraft.model_validate(json.loads(text))
+    except (ValueError, ValidationError):  # json.JSONDecodeError is a ValueError
+        return None
