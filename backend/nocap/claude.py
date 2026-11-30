@@ -2,6 +2,8 @@
 
 What happens per error, and why:
 
+0. A rule already explained under the same prompt, model and rule text comes from the cache
+   (nocap.cache) and no request is made. Only a `ready` answer is cached.
 1. The prompt comes from nocap.prompt: one fixed system prompt (marked for prompt caching, so a
    repeat within a few minutes is billed at the cache price) and one small user message with the
    finding. No invoice value is in either.
@@ -36,10 +38,11 @@ import httpx2
 from anthropic.types import Message
 from pydantic import ValidationError
 
+from nocap.cache import ExplanationCache, cache_key
 from nocap.explanation import Explanation, ExplanationDraft, output_schema
 from nocap.guards import check
 from nocap.kosit import Finding
-from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_input, user_message
+from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, PromptInput, prompt_input, user_message
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 TIMEOUT_S = 30.0  # per attempt; an explanation is ~1k tokens out, far below this
@@ -74,15 +77,26 @@ class CallRecord:
 
 class ClaudeExplainer:
     def __init__(
-        self, create: Create, *, model: str = DEFAULT_MODEL, on_call: Callable[[CallRecord], None] | None = None
+        self,
+        create: Create,
+        *,
+        model: str = DEFAULT_MODEL,
+        on_call: Callable[[CallRecord], None] | None = None,
+        cache: ExplanationCache | None = None,
     ) -> None:
         self._create = create
         self.model = model
         self._on_call = on_call or (lambda record: None)
+        self.cache = cache
 
     @classmethod
     def from_key(
-        cls, api_key: str, *, model: str = DEFAULT_MODEL, http_client: httpx2.Client | None = None
+        cls,
+        api_key: str,
+        *,
+        model: str = DEFAULT_MODEL,
+        cache: ExplanationCache | None = None,
+        http_client: httpx2.Client | None = None,
     ) -> ClaudeExplainer:
         """The real client. `http_client` only for tests (a mock transport: no network)."""
         # The key is passed explicitly: the SDK would otherwise also look for other credentials on
@@ -90,10 +104,21 @@ class ClaudeExplainer:
         client = anthropic.Anthropic(
             api_key=api_key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES, http_client=http_client
         )
-        return cls(client.messages.create, model=model)
+        return cls(client.messages.create, model=model, cache=cache)
 
     def explain(self, finding: Finding) -> Explanation:
-        params, item = self.request(finding), prompt_input(finding)
+        item = prompt_input(finding)
+        key = cache_key(item, self.model)
+        cached = self.cache.get(key) if self.cache else None
+        if cached is not None:
+            return cached
+        explanation = self._ask(finding, item)
+        if self.cache:
+            self.cache.put(key, item, self.model, explanation)  # stores `ready` only
+        return explanation
+
+    def _ask(self, finding: Finding, item: PromptInput) -> Explanation:
+        params = self.request(finding)
         for attempt in range(1, ATTEMPTS + 1):
             started = time.monotonic()
             try:
