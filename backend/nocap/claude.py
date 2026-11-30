@@ -51,7 +51,8 @@ MAX_TOKENS = 4096  # room for the JSON (≤ 6 × 400 chars) plus a little thinki
 EFFORT = "low"  # a short, grounded text: depth doesn't buy quality here, it buys tokens
 ATTEMPTS = 2  # invalid or rejected output → one more try, then `unavailable`
 
-Outcome = Literal["ready", "invalid_output", "rejected", "refused", "api_error"]
+# "cached": served by the explanation cache, no request made (attempt 0, no tokens).
+Outcome = Literal["cached", "ready", "invalid_output", "rejected", "refused", "api_error"]
 
 # The one SDK method we use (`client.messages.create`). Tests pass a fake with the same shape.
 Create = Callable[..., Message]
@@ -59,7 +60,10 @@ Create = Callable[..., Message]
 
 @dataclass(frozen=True)
 class CallRecord:
-    """One request to the API, for cost and latency tracking (P2-05). Tokens are None on errors."""
+    """One request to the API, or one cache hit, for cost and latency tracking (nocap.costs).
+
+    Tokens are None on errors and on cache hits.
+    """
 
     model: str
     prompt_version: str
@@ -96,6 +100,7 @@ class ClaudeExplainer:
         *,
         model: str = DEFAULT_MODEL,
         cache: ExplanationCache | None = None,
+        on_call: Callable[[CallRecord], None] | None = None,
         http_client: httpx2.Client | None = None,
     ) -> ClaudeExplainer:
         """The real client. `http_client` only for tests (a mock transport: no network)."""
@@ -104,13 +109,15 @@ class ClaudeExplainer:
         client = anthropic.Anthropic(
             api_key=api_key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES, http_client=http_client
         )
-        return cls(client.messages.create, model=model, cache=cache)
+        return cls(client.messages.create, model=model, cache=cache, on_call=on_call)
 
     def explain(self, finding: Finding) -> Explanation:
         item = prompt_input(finding)
         key = cache_key(item, self.model)
+        started = time.monotonic()
         cached = self.cache.get(key) if self.cache else None
         if cached is not None:
+            self._record(finding, 0, "cached", started)
             return cached
         explanation = self._ask(finding, item)
         if self.cache:
