@@ -20,8 +20,9 @@ and the retention period behind `delete_after` (Sreya's decision).
 from __future__ import annotations
 
 import hashlib
+import os
 import tempfile
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -46,6 +47,19 @@ class ApiOff:
 
     def explain(self, finding: Finding) -> Explanation:
         return Explanation.unavailable()
+
+
+def explainer_from_env(env: Mapping[str, str] = os.environ) -> Explainer:
+    """ANTHROPIC_API_KEY set → Claude (model from NOCAP_MODEL); not set → ApiOff. Nothing else turns it on.
+
+    The SDK is imported only here, after the key check, so a NoCap without a key never loads it.
+    """
+    key = env.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        return ApiOff()
+    from nocap.claude import DEFAULT_MODEL, ClaudeExplainer
+
+    return ClaudeExplainer.from_key(key, model=env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL)
 
 
 Validate = Callable[[bytes], KositRun]
