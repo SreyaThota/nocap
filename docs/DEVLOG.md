@@ -104,3 +104,22 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   one day after its due date gets the same validation result and only differs in the note.
 - Surprise: the result builder merged earlier the same evening still returned an empty hint list
   and rebuilt every example, so wiring the hints in became part of the contract change.
+
+## 2026-11-30
+- Changed: the client that asks Claude to explain one validator error, and the checks its answer
+  must pass before anyone sees it. The client sends the fixed system prompt (marked for prompt
+  caching) and one small message about the finding, asks for structured output in the exact shape
+  of an explanation, and checks the answer again in code. Timeouts, rate limits and server errors
+  are retried by the official SDK with backoff; a cut-off or off-shape answer gets one more try;
+  after that the explanation is "unavailable" and the user sees the validator's own message. The
+  result itself never depends on the model. Without an API key the SDK isn't even loaded.
+- The checks on the answer: the legal sentence for the category must be there word for word; no
+  rule id or business term may appear that wasn't in the input; no statement that the invoice is
+  valid, invalid, accepted or deductible, in either language; and the German text must actually be
+  German and the English text English. Any failed check means the answer is not used.
+- Number: 262 tests pass on main. Still no real API call: everything runs against a fake API and a
+  mocked HTTP transport.
+- Surprise: an end-to-end test failed after the checks were added, and the checks were right. The
+  fake API returned the same answer for two different rules, and that answer named business terms
+  the second rule doesn't have. In real use that is exactly a made-up reference.
+- Screenshot: TODO

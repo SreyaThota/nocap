@@ -95,3 +95,20 @@ docstring in the validator module still said hints turn a result yellow.
 Tried: nothing else; the full run caught it before the change was finished.
 Fixed by: updating the second caller and the docstring. Lesson: search the whole repo for a
 function's callers before changing its signature, and run the full suite, not just the file I edited.
+
+## 2026-11-30 — The type checker rejected the real SDK as the client
+What happened: I described the client the explainer needs as an interface with one method,
+`create(**params) -> Message`. mypy --strict refused the real SDK object: "Argument 1 to
+"ClaudeExplainer" has incompatible type "...messages.Messages"; expected "nocap.claude.Messages"".
+The SDK's `create` is overloaded (streaming and non-streaming), so it doesn't match a single
+signature.
+Tried: nothing complicated; the error message pointed at the overload.
+Fixed by: passing in the function itself (`client.messages.create`) instead of an object. Tests pass
+a fake function with the same shape. It is also simpler to explain.
+
+## 2026-11-30 — A work session ended without saving its work
+What happened: the client code was written one night but never committed, tested or noted; the
+next morning there were 157 uncommitted lines and no record of what state they were in.
+Tried: nothing could be recovered from notes, because there were none.
+Fixed by: finishing, testing and committing it in the next session. Lesson: every session ends with
+a commit (even a partial one, labelled as such) and a note saying what comes next.
