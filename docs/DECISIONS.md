@@ -167,3 +167,22 @@ frontend; the server only states facts read from the file. Fixed keys mean the f
 depend on a value the server never sends, and a test fails if the hint engine adds one. Hints are
 computed for the day of the check in Berlin, because "overdue" depends on that day.
 Revisit when: a hint needs a value that isn't in its fixed list (then it's a contract change).
+
+## 2026-11-30 — Model answers are checked by plain rules in code, and rejected when in doubt
+Chose: word lists and patterns that reject an explanation if it misses the fixed legal sentence,
+names a rule or business term that wasn't in the input, says anything about the invoice being
+valid, accepted or deductible, or is in the wrong language, over trusting the prompt or asking a
+second model to judge the first
+Because: a prompt is a request, not a guarantee. A wrongly rejected answer costs one explanation
+(the validator's own message is shown instead); a wrongly accepted one could tell someone their
+invoice is fine. Plain rules mean every rejection can be read and explained, and they cost nothing.
+Revisit when: real answers exist and the evaluation shows how often good answers are rejected.
+
+## 2026-11-30 — Failures cost the explanation, never the result
+Chose: retries for rate limits, server errors and timeouts inside the official SDK, one extra try
+for a cut-off or badly shaped answer, and then "unavailable", over failing the whole check
+Because: the validator's verdict is already there before the model is asked, and its own message is
+a usable fallback. A slow or failing AI service must not stop anyone from seeing their result. Each
+call is recorded with tokens, cache use and time, but only the class of an error, never its text,
+because an error message can repeat parts of the request.
+Revisit when: real latency numbers exist.
