@@ -53,13 +53,16 @@ def explainer_from_env(env: Mapping[str, str] = os.environ) -> Explainer:
     """ANTHROPIC_API_KEY set → Claude (model from NOCAP_MODEL); not set → ApiOff. Nothing else turns it on.
 
     The SDK is imported only here, after the key check, so a NoCap without a key never loads it.
+    Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache).
     """
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return ApiOff()
+    from nocap.cache import ExplanationCache
     from nocap.claude import DEFAULT_MODEL, ClaudeExplainer
 
-    return ClaudeExplainer.from_key(key, model=env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL)
+    model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
+    return ClaudeExplainer.from_key(key, model=model, cache=ExplanationCache.from_env(env))
 
 
 Validate = Callable[[bytes], KositRun]
