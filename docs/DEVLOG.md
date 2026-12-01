@@ -122,4 +122,11 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Surprise: an end-to-end test failed after the checks were added, and the checks were right. The
   fake API returned the same answer for two different rules, and that answer named business terms
   the second rule doesn't have. In real use that is exactly a made-up reference.
+- Later: an explanation cache, so each rule is explained once instead of once per upload. The key
+  is a hash of the prompt version, the model and the whole input the model sees (rule id, official
+  rule text, category, business terms, masked message), so a new prompt, model or validator version
+  is simply a miss. Only answers that passed the checks are stored; a timeout is asked again next
+  time. It is one SQLite file outside the repository; any problem with it counts as a miss.
+- Number: an official broken file with three errors (two of them the same rule) now needs two
+  model calls instead of three. 280 tests pass on main.
 - Screenshot: TODO

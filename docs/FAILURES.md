@@ -112,3 +112,12 @@ next morning there were 157 uncommitted lines and no record of what state they w
 Tried: nothing could be recovered from notes, because there were none.
 Fixed by: finishing, testing and committing it in the next session. Lesson: every session ends with
 a commit (even a partial one, labelled as such) and a note saying what comes next.
+
+## 2026-11-30 — A database file that Windows wouldn't let go of
+What happened: the cache tests failed on cleanup with "PermissionError: [WinError 32] The process
+cannot access the file because it is being used by another process". Python's
+`with sqlite3.connect(...)` commits the transaction but does not close the connection, and on
+Windows an open connection locks the file.
+Tried: reading the error; the file was still held by the test process itself.
+Fixed by: a small context manager that commits and always closes the connection, used for every
+read and write. Linux CI would never have shown this.
