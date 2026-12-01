@@ -28,10 +28,7 @@ def listed_in_example() -> list[str]:
 class EnvExampleTest(unittest.TestCase):
     def test_the_scan_finds_the_known_variables(self) -> None:
         # Guards the scan itself: if the regex broke, the next test would pass on an empty set.
-        self.assertTrue(
-            {"ANTHROPIC_API_KEY", "NOCAP_MODEL", "NOCAP_EXPLANATION_CACHE"}
-            <= read_by_backend()
-        )
+        self.assertTrue({"ANTHROPIC_API_KEY", "NOCAP_MODEL", "NOCAP_EXPLANATION_CACHE"} <= read_by_backend())
 
     def test_every_variable_the_backend_reads_is_listed(self) -> None:
         missing = read_by_backend() - set(listed_in_example())
@@ -42,9 +39,7 @@ class EnvExampleTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
 
     def test_no_value_looks_like_a_real_key(self) -> None:
-        self.assertNotRegex(
-            (ROOT / ".env.example").read_text(encoding="utf-8"), r"sk-ant-"
-        )
+        self.assertNotRegex((ROOT / ".env.example").read_text(encoding="utf-8"), r"sk-ant-")
 
 
 if __name__ == "__main__":
