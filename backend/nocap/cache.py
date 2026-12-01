@@ -5,11 +5,12 @@ the model each time would cost money and seconds for an answer we already have a
 
 What is cached, and under which key:
 
-- The key is a sha256 over everything that shapes the answer: the prompt version, the model, and
-  the whole prompt input (nocap.prompt.PromptInput: rule id, step, category, tolerated, business
+- The key is a sha256 over everything that shapes the answer: the prompt version, the model, the
+  guards version, and the whole prompt input (nocap.prompt.PromptInput: rule id, step, category, tolerated, business
   terms, the official rule text, and the masked KoSIT message where there is no rule text). So a new
-  rule text (a validator update), a new prompt (PROMPT_VERSION) or a new model (NOCAP_MODEL) never
-  gets an old answer; it is simply a miss. The prompt input holds no invoice value (nocap.prompt), so
+  rule text (a validator update), a new prompt (PROMPT_VERSION), a new model (NOCAP_MODEL) or new
+  output guards (GUARDS_VERSION: an answer is only as good as the checks it passed) never gets an
+  old answer; it is simply a miss. The prompt input holds no invoice value (nocap.prompt), so
   neither does the key or the cache, and one user's upload can't leak into another user's result.
 - Only `ready` explanations are stored, after the guards passed them. `unavailable` is never stored:
   a timeout tonight must not mean "no explanation" for this rule forever.
@@ -38,6 +39,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from nocap.explanation import Explanation
+from nocap.guards import GUARDS_VERSION
 from nocap.prompt import PROMPT_VERSION, PromptInput
 
 DEFAULT_PATH = Path.home() / ".cache" / "nocap" / "explanations.sqlite3"
@@ -54,9 +56,23 @@ CREATE TABLE IF NOT EXISTS explanations (
 """
 
 
-def cache_key(item: PromptInput, model: str, prompt_version: str = PROMPT_VERSION) -> str:
-    """sha256 over (prompt version, model, prompt input). Same input → same key, on any machine."""
-    parts = {"prompt_version": prompt_version, "model": model, "input": asdict(item)}
+def cache_key(
+    item: PromptInput,
+    model: str,
+    prompt_version: str = PROMPT_VERSION,
+    guards_version: str | None = None,
+) -> str:
+    """sha256 over (prompt version, guards version, model, prompt input). Same input → same key.
+
+    The guards version is read at call time (not as a default value), so whatever GUARDS_VERSION is
+    when the explainer runs is the one in the key.
+    """
+    parts = {
+        "prompt_version": prompt_version,
+        "guards_version": GUARDS_VERSION if guards_version is None else guards_version,
+        "model": model,
+        "input": asdict(item),
+    }
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
