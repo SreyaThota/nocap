@@ -278,3 +278,22 @@ Because: the number means "errors the validator counted". For these files it cou
 red row with "0 errors" looks like red for no reason. One rule (no verdict, no count) is also
 simpler to explain than a special case for one state. Not built yet.
 Revisit when: the history screen is tested with real users and the empty count confuses them.
+
+## 2026-12-02 — A missing buyer address counts as VAT-relevant, because the official table says so
+Chose: the validator rules for the buyer's city (BR-DE-8) and post code (BR-DE-9) are marked
+`vat_relevant`, over leaving them `unclassified`
+Because: I re-read the pinned KoSIT/FeRD mapping table (same SHA-256 as the pinned copy). Page 2
+lists the buyer's full address (§ 14 Abs. 4 Nr. 1 UStG, BT-50 to BT-55) on its own row, always
+required, the twin of the seller's address row that was already used. A category has to come from
+that table, never from a guess. Two new broken invoices (one UBL, one CII) prove the validator
+rejects each with exactly that one rule, and the eval grows to 32 cases.
+Revisit when: the pinned validator configuration or the table changes.
+
+## 2026-12-02 — A rule the model keeps failing on is asked again on every upload, for now
+Chose: failed explanations stay uncached; the limit on repeated requests is decided in Phase 4
+together with upload rate limits, over caching "unavailable" for an hour now
+Because: nothing calls the API today, and one failed answer already costs at most 6 requests (2
+attempts × 3 tries), a ceiling a test enforces. The real limit on cost is how many uploads one
+person can make, which is a Phase 4 feature. Caching failures now would add a second cache rule
+to explain for a problem that cannot happen yet. docs/SECURITY.md lists it under "not stopped yet".
+Revisit when: Phase 4 adds rate limits, or the cost log shows the same rule failing repeatedly.

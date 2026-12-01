@@ -180,3 +180,20 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Screenshot: TODO
 - Open question: the API key, spending cap and what may be sent to Anthropic are still my decisions
   to make before the first real explanation.
+
+## 2026-12-02
+- Changed: docs/SECURITY.md now has a threat model for the AI layer: eight things that could go
+  wrong (an invoice trying to steer the model, invoice data reaching Anthropic, the model claiming
+  a verdict or talking about tax, a leaked key, runaway cost, an outage, a shared cache, a tampered
+  SDK), each with what stops it and the test that proves it. Two claims had no test yet, so those
+  came first: the API key appears in no log line, even at debug level, and one error can never
+  cost more than 6 requests. A test fails if a test cited in the document is renamed.
+- The list of past checks no longer says "0 errors" for files the validator never checked; it
+  shows no number at all.
+- Re-read the official KoSIT/FeRD mapping table: the buyer's full address is on its own always-
+  required row, so a missing buyer city or post code now counts as VAT-relevant. Two new broken
+  invoices for it; the eval has 32 cases.
+- Number: 393 tests pass on main; eval self-check 32/32 (tests the eval, not a model).
+- Screenshot: TODO
+- Open question: still the API key, spending cap and what may be sent to Anthropic, my decisions
+  before the first real explanation.

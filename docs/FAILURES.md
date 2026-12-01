@@ -167,3 +167,14 @@ unchanged and every try is checked again, so a file that really changed still fa
 test runs the step's real script with a fake build that fails, so a retry that turns three
 failures into green would be caught. Lesson: a red build that isn't a real failure teaches people
 to ignore red; and read the log before naming the cause.
+
+## 2026-12-01 — Tools quietly rewrote files I didn't mean to touch
+Error: twice, a one-line change showed up as a diff of hundreds of lines. Running the formatter
+without the project's config (`--config backend/pyproject.toml`) reflowed a whole test file with
+the default line length, and rewriting `data/broken/cases.json` from a script turned its Windows
+line endings (the file is stored byte-for-byte, marked `-text`) into Unix ones: 912 changed lines
+for 36 real ones.
+Fixed by: restoring both files and re-applying only the real edit, with the formatter run exactly
+as the Makefile and CI run it, and the JSON written back with its own line endings. Lesson: run
+lint the way CI runs it, and check `git diff --stat` before committing: a huge diff for a small
+change means a tool changed something I didn't ask for.
