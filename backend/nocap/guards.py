@@ -18,14 +18,28 @@ prompt is a request, not a guarantee. Each check matches one limit:
 When in doubt, reject: the cost is one explanation shown as `unavailable` (the UI then shows KoSIT's
 own message); the cost of letting a wrong verdict through is a user who trusts it. The checks are
 plain word lists and patterns, so every rejection can be read and explained.
+
+GUARDS_VERSION goes into the explanation cache key (nocap.cache), next to PROMPT_VERSION: a cached
+answer was passed by the guards as they were then, so a stricter guard must not be handed an old
+answer it never checked. Change any rule here (a pattern, a word list, the code in check) and the
+version must change too; tests/test_guards.py pins a fingerprint per version and fails until you bump
+it. Comments, docstrings and blank lines are not part of the fingerprint.
 """
 
 from __future__ import annotations
 
+import ast
+import hashlib
+import io
+import json
 import re
+import tokenize
+from pathlib import Path
 
 from nocap.explanation import DraftText, ExplanationDraft
 from nocap.prompt import CATEGORY_STATEMENTS, TOLERATED_STATEMENT, PromptInput
+
+GUARDS_VERSION = "guards-v1"
 
 # The id families in the pinned rule set (rule_texts.json: BR-*, UBL-*, CII-*, PEPPOL-*), the
 # EN 16931 business terms and groups, and XML Schema error codes (cvc-*).
@@ -107,3 +121,40 @@ def check(draft: ExplanationDraft, item: PromptInput) -> tuple[str, ...]:
         if own <= other:
             reasons.append(f"language:{language}")
     return tuple(reasons)
+
+
+def fingerprint(source: str | None = None) -> str:
+    """sha256 over this module's code: its tokens without comments, blank lines, docstrings and the
+    GUARDS_VERSION line. Tokens by name, not the syntax tree or token numbers: both differ between
+    Python versions (3.12 in CI, 3.13 on a laptop), and the pin must hold on both.
+
+    The fixed sentences come from nocap.prompt and are covered by PROMPT_VERSION. `source` lets the
+    tests fingerprint an edited copy of this file.
+    """
+    text = source if source is not None else Path(__file__).read_text(encoding="utf-8")
+    skip = _skipped_lines(ast.parse(text))
+    kept = [
+        [tokenize.tok_name[token.type], "" if token.type == tokenize.INDENT else token.string]
+        for token in tokenize.generate_tokens(io.StringIO(text).readline)
+        if token.type not in (tokenize.COMMENT, tokenize.NL) and token.start[0] not in skip
+    ]
+    return hashlib.sha256(json.dumps(kept).encode()).hexdigest()
+
+
+def _skipped_lines(tree: ast.Module) -> set[int]:
+    """Line numbers of every docstring and of the GUARDS_VERSION assignment."""
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Module | ast.FunctionDef | ast.ClassDef) and node.body:
+            first = node.body[0]
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                lines.update(range(first.lineno, (first.end_lineno or first.lineno) + 1))
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "GUARDS_VERSION" for t in node.targets
+        ):
+            lines.update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
+    return lines

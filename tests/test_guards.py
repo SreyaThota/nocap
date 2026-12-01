@@ -7,8 +7,12 @@
    not first or from the wrong category; tolerated sentence missing; a rule id or BT that was not
    in the input; a verdict on the invoice or a tax consequence (EN and DE); a language missing.
 3. Words that look close but are fine (a corrected invoice, a valid date) do not trip the guards.
+4. Versioned: a fingerprint of the guard code is pinned per GUARDS_VERSION. Change a rule without a
+   new version and this fails, so the explanation cache never serves an answer the new rules did
+   not check. Comments, docstrings and blank lines don't count; code does (on any Python version).
 """
 
+import ast
 import sys
 import unittest
 from dataclasses import replace
@@ -24,7 +28,7 @@ from test_example_sources import SOURCES as KOSIT_SOURCES  # noqa: E402
 
 from nocap.explanation import ExplanationDraft  # noqa: E402
 from nocap.grounding import grounding  # noqa: E402
-from nocap.guards import check  # noqa: E402
+from nocap.guards import GUARDS_VERSION, check, fingerprint  # noqa: E402
 from nocap.kosit import parse_report  # noqa: E402
 from nocap.prompt import CATEGORY_STATEMENTS, TOLERATED_STATEMENT, PromptInput, prompt_input  # noqa: E402
 
@@ -250,6 +254,61 @@ class BadDraftsTest(unittest.TestCase):
         # No word of either language: not shown as German.
         only_ids = dict.fromkeys(GOOD["de"], "BT-31, BT-32, BT-63.")
         self.assertRejected(draft({**GOOD, "de": only_ids}), "fixed_sentence:de", "language:de")
+
+
+# One entry per guards version ever used. Changed a guard on purpose? Add a new version here and in
+# GUARDS_VERSION; never edit an existing line.
+GUARD_FINGERPRINTS = {
+    "guards-v1": "11a6acda8de00228d2e185f5b71cc9ce6bee4552358ffd785a9673ac52639002",
+}
+GUARDS_SOURCE = (ROOT / "backend" / "nocap" / "guards.py").read_text(encoding="utf-8")
+
+
+class VersionTest(unittest.TestCase):
+    def test_fingerprint_is_pinned_for_this_version(self) -> None:
+        self.assertIn(GUARDS_VERSION, GUARD_FINGERPRINTS, "new GUARDS_VERSION: pin its fingerprint here")
+        self.assertEqual(
+            fingerprint(),
+            GUARD_FINGERPRINTS[GUARDS_VERSION],
+            f"the guards changed but GUARDS_VERSION is still {GUARDS_VERSION}: bump it and pin the new fingerprint",
+        )
+
+    def test_versions_differ(self) -> None:
+        self.assertEqual(len(set(GUARD_FINGERPRINTS.values())), len(GUARD_FINGERPRINTS))
+
+    def edited(self, old: str, new: str) -> str:
+        self.assertIn(old, GUARDS_SOURCE, "guards.py no longer contains this: update the test")
+        return GUARDS_SOURCE.replace(old, new)
+
+    def test_a_rule_change_changes_the_fingerprint(self) -> None:
+        base = fingerprint(GUARDS_SOURCE)
+        self.assertEqual(base, fingerprint())
+        changed = {
+            "verdict pattern": self.edited(r'r"\bdeduct",', r'r"\bdeduct", r"\brefund",'),
+            "word list": self.edited('"bitte", ', ""),
+            "check code": self.edited("if own <= other:", "if own < other:"),
+            "id pattern": self.edited("(?:BR|UBL|CII|PEPPOL)", "(?:BR|UBL|CII|PEPPOL|XR)"),
+        }
+        for what, source in changed.items():
+            with self.subTest(what=what):
+                self.assertNotEqual(fingerprint(source), base)
+
+    def test_comments_docstrings_blank_lines_and_the_version_do_not(self) -> None:
+        base = fingerprint(GUARDS_SOURCE)
+        tree = ast.parse(GUARDS_SOURCE)
+        check_fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "check")
+        module_doc, check_doc = ast.get_docstring(tree, clean=False), ast.get_docstring(check_fn, clean=False)
+        assert module_doc and check_doc
+        same = {
+            "comment": self.edited("# Short words", "# A new comment.\n# Short words"),
+            "module docstring": self.edited(module_doc, "Shorter."),
+            "function docstring": self.edited(check_doc, "Reasons, or ()."),
+            "blank lines": self.edited("\n\n\ndef ", "\n\n\n\ndef "),
+            "version": self.edited(f'GUARDS_VERSION = "{GUARDS_VERSION}"', 'GUARDS_VERSION = "guards-v999"'),
+        }
+        for what, source in same.items():
+            with self.subTest(what=what):
+                self.assertEqual(fingerprint(source), base)
 
 
 if __name__ == "__main__":
