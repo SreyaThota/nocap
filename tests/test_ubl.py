@@ -234,6 +234,10 @@ class BrokenFilesTest(unittest.TestCase):
         # The parser reports what the file says, never a recomputed value.
         "ubl-line-total-mismatch": {"lines.1.net_amount": Decimal("26.08")},
         "ubl-wrong-vat-amount": {"vat_breakdown.0.tax_amount": Decimal("22.05")},
+        "ubl-vat-id-without-country-code": {"seller.vat_id": "123456789"},
+        "ubl-wrong-net-total": {"totals.without_vat": Decimal("314.87")},
+        "ubl-exemption-reason-on-standard-rate": {},  # exemption reasons are not in the model
+        "ubl-malformed-skonto": {},  # payment terms are not in the model
     }
 
     def test_every_broken_ubl_file_is_covered(self) -> None:

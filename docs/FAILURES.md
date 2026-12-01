@@ -155,10 +155,15 @@ conditions contradicted each other, and the document was rejected by accident.
 Fixed by: making each rule apply only when the field is there, and checking that the field is
 required on its own. Lesson: a test that fails is only useful if it fails for the reason I think.
 
-## 2026-12-01 — CI went red twice without a real failure
+## 2026-12-01 — CI went red three times without a real failure
 Error: building the validator image in CI stopped with `ERROR: digest mismatch sha256:…` while
-downloading a base layer, once on 1 Dec morning and once in the afternoon. The same commit passed in
-the other CI run, and passed again when re-run.
-Tried: re-running by hand, both times green.
-Fixed by: not yet. Next step: retry only the image download a few times, keeping the pinned digests
-exactly as they are. Lesson: a red build that isn't a real failure teaches people to ignore red.
+downloading the pinned XRechnung configuration zip, three times on 1 Dec, each time with different
+wrong bytes. The same commit passed in the other CI run, and passed again when re-run.
+Tried: re-running by hand, green every time. My first guess (a base image layer) was wrong: the
+logs of all three runs point at the configuration zip, and three different wrong hashes mean a
+broken download, not a file that changed upstream.
+Fixed by: the CI step now builds the image up to 3 times, 20 s apart. The pinned checksums are
+unchanged and every try is checked again, so a file that really changed still fails all three. A
+test runs the step's real script with a fake build that fails, so a retry that turns three
+failures into green would be caught. Lesson: a red build that isn't a real failure teaches people
+to ignore red; and read the log before naming the cause.

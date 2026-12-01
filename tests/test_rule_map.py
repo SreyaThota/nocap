@@ -51,12 +51,18 @@ EXPECTED_REASON = {
     "ubl-no-payment-instructions": "unclassified_rule_error",
     "ubl-line-total-mismatch": "vat_relevant_rule_error",
     "ubl-wrong-vat-amount": "vat_relevant_rule_error",
+    "ubl-vat-id-without-country-code": "unclassified_rule_error",
+    "ubl-wrong-net-total": "vat_relevant_rule_error",
+    "ubl-exemption-reason-on-standard-rate": "unclassified_rule_error",
+    "ubl-malformed-skonto": "unclassified_rule_error",
     "ubl-truncated": "format_error",
     "cii-no-buyer-reference": "other_rule_error_only",
     "cii-iso-date-format": "unclassified_rule_error",
     "cii-unknown-currency": "vat_relevant_rule_error",
     "cii-no-seller-vat-id": "vat_relevant_rule_error",
     "cii-grand-total-mismatch": "vat_relevant_rule_error",
+    "cii-no-seller-postcode": "vat_relevant_rule_error",
+    "cii-wrong-vat-rate": "vat_relevant_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 

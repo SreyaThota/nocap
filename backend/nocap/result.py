@@ -1,8 +1,9 @@
 """One uploaded file → the check result of the contract (contracts/openapi.yaml, schema CheckResult).
 
 The steps, in order: detect the format → ask KoSIT, unless the file was already decided before it
-(pre-KoSIT reasons, Proposal 3) → read the invoice summary from the XML → headline from the verdict
-(nocap.headline, Proposal 6; a fixed template, no model) → explain each error → sanity hints → JSON.
+(pre-KoSIT reasons, Proposal 3; a ZUGFeRD profile KoSIT's rule set does not cover, Proposal 7) → read
+the invoice summary from the XML → headline from the verdict (nocap.headline, Proposal 6; a fixed
+template, no model) → explain each error → sanity hints → JSON.
 
 KoSIT decides validity; this module only copies its verdict. Explanations come from an Explainer.
 With the API off (ApiOff, the default) every error's explanation is `unavailable` and the UI shows
@@ -107,7 +108,7 @@ def check_file(
     explainer = explainer or ApiOff()
     detected = detect(data)
     reason = detected.pre_kosit_reason
-    if reason is not None:
+    if reason is not None or not detected.profile_covered:
         return Checked(body=_not_checked(name, data, detected, reason), kosit=None)
     if detected.xml is None:  # only unsafe XML has none, and that never reaches this point
         raise ValueError("no XML to validate")
@@ -160,24 +161,30 @@ def result_document(
     }
 
 
-def _not_checked(name: str, data: bytes, detected: Detected, reason: PreKositReason) -> dict[str, Any]:
-    """A file decided before KoSIT: no verdict from KoSIT, so `assessment` is null, never "reject"."""
+def _not_checked(name: str, data: bytes, detected: Detected, reason: PreKositReason | None) -> dict[str, Any]:
+    """A file decided before KoSIT: no verdict from KoSIT, so `assessment` is null, never "reject".
+
+    With a reason the outcome is invalid (red). Without one the profile is BASIC or EXTENDED, which the
+    rule set does not cover: outcome not_covered, neither red nor green, and no invalid_reason.
+    """
+    outcome: headline.ResultOutcome = "invalid" if reason is not None else "not_covered"
     return {
         "file": _file(name, data, detected),
         "format": _format(detected),
-        # A MINIMUM/BASIC-WL file has readable XML, and its summary tells the user which sender to ask
-        # for a real e-invoice. The other reasons have no XML to read.
-        "invoice": _summary(detected) if reason == "profile_not_allowed" else None,
+        # A ZUGFeRD file with a profile we don't send has readable XML, and its summary tells the user
+        # which invoice this is (and, for MINIMUM/BASIC-WL, which sender to ask for a real e-invoice).
+        # The other reasons have no XML to read.
+        "invoice": _summary(detected) if reason in ("profile_not_allowed", None) else None,
         "validation": {
             "engine": None,
             "configuration": None,
             "scenario": None,
             "assessment": None,
-            "outcome": "invalid",
+            "outcome": outcome,
             "invalid_reason": reason,
             "counts": {"error": 0, "warning": 0, "information": 0},
         },
-        "summary": headline.summary("invalid", reason, {}),
+        "summary": headline.summary(outcome, reason, {}),
         "findings": [],
         "hints": [],
     }

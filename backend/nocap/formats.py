@@ -8,7 +8,8 @@ the file name, and never decides validity: that stays KoSIT's job. It only answe
 - syntax: ubl, cii, or None when the XML is not an invoice syntax we know
 - xml: the bytes to hand to KoSIT (for a PDF: the embedded invoice XML, unchanged)
 - customization_id: BT-24 exactly as written in the XML
-- profile: for a PDF, the ZUGFeRD / Factur-X profile its BT-24 names
+- profile: for CII, the ZUGFeRD / Factur-X profile its BT-24 names: inside a PDF, and also when the
+  invoice XML was uploaded on its own (bare), since that XML is the invoice, not the picture around it
 
 and, when something stops us before KoSIT, a `problem`:
 
@@ -23,6 +24,11 @@ and, when something stops us before KoSIT, a `problem`:
 
 `profile_allowed` is False for MINIMUM and BASIC-WL: they do not carry the data a valid e-invoice
 needs (docs/PROBLEM.md, valid formats).
+
+`profile_covered` is False for BASIC and EXTENDED: allowed profiles (L-09), but the official XRechnung
+rule set NoCap runs has no scenario for them (KoSIT answers "no scenario matched" for all 28 FeRD
+samples). Such a file is not sent either; its result is `not_covered`, neither red nor green
+(contract Proposal 7), because KoSIT has nothing to say about it.
 
 `pre_kosit_reason` (contract Proposal 3) says why KoSIT is not asked at all. It becomes the result's
 `validation.invalid_reason`, with `assessment` null: KoSIT gave no verdict, so none is invented.
@@ -69,6 +75,7 @@ PROFILE_BY_GUIDELINE: dict[str, Profile] = {
     "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended": "EXTENDED",
 }
 NOT_ALLOWED: frozenset[Profile] = frozenset({"MINIMUM", "BASIC-WL"})
+NOT_COVERED: frozenset[Profile] = frozenset({"BASIC", "EXTENDED"})
 
 # Names of the embedded invoice file: Factur-X / ZUGFeRD 2.1+, ZUGFeRD 2.0, ZUGFeRD XRechnung profile.
 EMBEDDED_NAMES = ("factur-x.xml", "zugferd-invoice.xml", "xrechnung.xml")
@@ -104,8 +111,13 @@ class Detected:
         return self.profile not in NOT_ALLOWED
 
     @property
+    def profile_covered(self) -> bool:
+        return self.profile not in NOT_COVERED
+
+    @property
     def pre_kosit_reason(self) -> PreKositReason | None:
-        """Why this file is not sent to KoSIT, or None when `xml` goes to KoSIT."""
+        """Why this file is invalid before KoSIT runs, or None. None alone does not mean "sent":
+        a BASIC or EXTENDED file is not sent either (`profile_covered`)."""
         if self.problem == "unsafe_xml" or self.problem == "unreadable_pdf" or self.problem == "no_embedded_xml":
             return self.problem
         if not self.profile_allowed:
@@ -129,6 +141,7 @@ def detect(data: bytes) -> Detected:
         syntax=info.syntax,
         xml=None if info.problem == "unsafe_xml" else data,
         customization_id=info.customization_id,
+        profile=_profile(info),
         problem=info.problem,
     )
 
@@ -144,14 +157,13 @@ def _detect_pdf(data: bytes) -> Detected:
     name, xml = found
 
     info = _inspect_xml(xml)
-    profile = _profile(info.customization_id) if info.syntax == "cii" else None
     return Detected(
         container="pdf",
         syntax=info.syntax,
         xml=None if info.problem == "unsafe_xml" else xml,
         embedded_name=name,
         customization_id=info.customization_id,
-        profile=profile,
+        profile=_profile(info),
         problem=info.problem,
     )
 
@@ -184,8 +196,11 @@ def _inspect_xml(data: bytes) -> _XmlInfo:
     return _XmlInfo(None, None, None)
 
 
-def _profile(customization_id: str | None) -> Profile | None:
-    return PROFILE_BY_GUIDELINE.get(customization_id) if customization_id else None
+def _profile(info: _XmlInfo) -> Profile | None:
+    """ZUGFeRD / Factur-X is always CII, so a UBL file never has a profile, whatever its BT-24 says."""
+    if info.syntax != "cii" or info.customization_id is None:
+        return None
+    return PROFILE_BY_GUIDELINE.get(info.customization_id)
 
 
 def _text(element: ET.Element | None) -> str | None:

@@ -50,7 +50,7 @@ flowchart TD
   Default: mask.
 - Why: until Sreya decides what invoice data may go to Anthropic, nothing from the invoice does.
   Two tests check it with the pinned KoSIT validator: no value of a file reaches the prompt input,
-  neither for the 18 broken files [`tests/test_prompt.py`](../tests/test_prompt.py) nor for the 143
+  neither for the 24 broken files [`tests/test_prompt.py`](../tests/test_prompt.py) nor for the 143
   official invoices (86 XRechnung + 57 ZUGFeRD), which carry real-looking names, addresses, IBANs and
   amounts. The second test is stricter than the product: it turns every finding into an input,
   warnings too. [`tests/test_prompt_official.py`](../tests/test_prompt_official.py)
@@ -139,7 +139,7 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
 
 - No real API call has been made: the key and spend cap, and what may be sent to Anthropic, are
   Sreya's decisions. Until then everything runs against a fake client, and CI never calls the API.
-- How good the explanations are: the method is ready and runs offline in CI (22 hand-checked
+- How good the explanations are: the method is ready and runs offline in CI (30 hand-checked
   reference explanations, four plain checks per answer, the API-off fallback as baseline), but no
   model has been scored yet. Recording a model needs the key. [`docs/EVAL.md`](EVAL.md),
   section "How a model is measured"; [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)

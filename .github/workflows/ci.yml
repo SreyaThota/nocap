@@ -66,8 +66,20 @@ jobs:
       - name: Install locked dependencies
         run: make venv
 
+      # The build downloads the validator jar and the XRechnung configuration zip from GitHub releases, and
+      # ADD --checksum rejects any bytes that differ from the pinned SHA-256. Three CI runs on 1 Dec 2026
+      # stopped with "digest mismatch" on the configuration zip, each time with a different wrong hash, and
+      # the same commit built fine on rerun: a broken download, not a changed file. So the build gets up to
+      # 3 tries, 20 s apart. The checksums stay exactly as they are and every try is verified again, so a
+      # file that really changed still fails all three. Only this step retries; tests never run twice.
       - name: Build KoSIT validator image
-        run: make validator-image
+        run: |
+          for try in 1 2 3; do
+            make validator-image && exit 0
+            echo "::warning::KoSIT validator image build failed (try $try of 3)"
+            if [ "$try" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
 
       # tests/ci.py fails on any skipped test: in CI, Docker, make and the samples must all be there.
       - name: Tests

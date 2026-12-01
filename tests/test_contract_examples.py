@@ -95,19 +95,24 @@ class ResultExamplesTest(unittest.TestCase):
 
     def test_not_asked_means_nothing_from_kosit(self) -> None:
         not_asked = [n for n in names("result-") if load(n)["validation"]["assessment"] is None]
-        self.assertEqual(len(not_asked), len(PRE_KOSIT_REASONS))
+        self.assertEqual(len(not_asked), len(PRE_KOSIT_REASONS) + 2)  # + not_covered BASIC and EXTENDED
         for name in not_asked:
             with self.subTest(name):
                 r = load(name)
                 v = r["validation"]
-                self.assertIn(v["invalid_reason"], PRE_KOSIT_REASONS)
-                self.assertEqual(v["outcome"], "invalid")
+                if v["outcome"] == "not_covered":
+                    # Proposal 7: an allowed profile the rule set has no scenario for. Not red, no reason.
+                    self.assertIsNone(v["invalid_reason"])
+                    self.assertIn(r["format"]["profile"], {"BASIC", "EXTENDED"})
+                else:
+                    self.assertIn(v["invalid_reason"], PRE_KOSIT_REASONS)
+                    self.assertEqual(v["outcome"], "invalid")
                 self.assertEqual((v["engine"], v["configuration"], v["scenario"]), (None, None, None))
                 self.assertEqual(v["counts"], {"error": 0, "warning": 0, "information": 0})
                 self.assertEqual(r["findings"], [])
                 self.assertEqual((r["links"]["report_xml"], r["links"]["report_html"]), (None, None))
-                # Only a MINIMUM/BASIC-WL PDF has readable invoice XML to summarise.
-                if v["invalid_reason"] == "profile_not_allowed":
+                # Only a ZUGFeRD PDF with a profile we don't send has readable invoice XML to summarise.
+                if v["invalid_reason"] == "profile_not_allowed" or v["outcome"] == "not_covered":
                     self.assertIsNotNone(r["invoice"])
                 else:
                     self.assertIsNone(r["invoice"])
@@ -180,7 +185,7 @@ class ResultExamplesTest(unittest.TestCase):
 
     def test_examples_cover_every_outcome_and_reason(self) -> None:
         results = [load(n)["validation"] for n in names("result-")]
-        self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid"})
+        self.assertEqual({v["outcome"] for v in results}, {"valid", "valid_with_notes", "invalid", "not_covered"})
         reasons = {v["invalid_reason"] for v in results}
         self.assertLessEqual(
             {"format_error", "vat_relevant_rule_error", "other_rule_error_only", "unknown_document_type"}, reasons
@@ -194,7 +199,8 @@ class ResultExamplesTest(unittest.TestCase):
             with self.subTest(name):
                 r = load(name)
                 v, s = r["validation"], r["summary"]
-                self.assertEqual(s["code"], v["invalid_reason"] if v["outcome"] == "invalid" else v["outcome"])
+                expected = {"invalid": v["invalid_reason"], "not_covered": "profile_not_covered"}.get(v["outcome"])
+                self.assertEqual(s["code"], expected or v["outcome"])
                 for language in ("de", "en"):
                     self.assertEqual(set(s[language]), {"headline", "detail"})
                     self.assertTrue(s[language]["headline"] and s[language]["detail"])
@@ -266,7 +272,8 @@ class StatusExamplesTest(unittest.TestCase):
                         r["file"]["name"],
                         r["created_at"],
                         r["validation"]["outcome"],
-                        r["validation"]["counts"]["error"],
+                        # Proposal 7: nothing was counted for not_covered, so the list says null, not 0.
+                        None if r["validation"]["outcome"] == "not_covered" else r["validation"]["counts"]["error"],
                     ),
                 )
 
@@ -274,7 +281,7 @@ class StatusExamplesTest(unittest.TestCase):
         listing = load("checks-list.json")
         for item in listing["items"]:
             self.assertEqual(item["links"]["self"], f"/v1/checks/{item['id']}")
-            self.assertIn(item["outcome"], {"valid", "valid_with_notes", "invalid", None})
+            self.assertIn(item["outcome"], {"valid", "valid_with_notes", "invalid", "not_covered", None})
 
 
 class ProblemExamplesTest(unittest.TestCase):

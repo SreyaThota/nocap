@@ -202,6 +202,79 @@
       }
     },
     {
+      "id": "ubl-vat-id-without-country-code",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Seller VAT identifier (BT-31) written without its country prefix: 123456789 instead of DE 123456789",
+      "edits": [
+        {
+          "find": "<cbc:CompanyID>DE 123456789</cbc:CompanyID>",
+          "replace": "<cbc:CompanyID>123456789</cbc:CompanyID>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CO-09"
+        ]
+      }
+    },
+    {
+      "id": "ubl-wrong-net-total",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Invoice total without VAT (BT-109) is 314.87 instead of the lines' 288.79 + 26.07 = 314.86, so the totals no longer add up either",
+      "edits": [
+        {
+          "find": "<cbc:TaxExclusiveAmount currencyID=\"EUR\">314.86</cbc:TaxExclusiveAmount>",
+          "replace": "<cbc:TaxExclusiveAmount currencyID=\"EUR\">314.87</cbc:TaxExclusiveAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CO-13",
+          "BR-CO-15"
+        ]
+      }
+    },
+    {
+      "id": "ubl-exemption-reason-on-standard-rate",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "VAT exemption reason text (BT-120) added to the standard-rated (S, 7 %) VAT breakdown",
+      "edits": [
+        {
+          "find": "                <cbc:Percent>7</cbc:Percent>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:TaxCategory>",
+          "replace": "                <cbc:Percent>7</cbc:Percent>\n                <cbc:TaxExemptionReason>Steuerfrei</cbc:TaxExemptionReason>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:TaxCategory>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-S-10"
+        ]
+      }
+    },
+    {
+      "id": "ubl-malformed-skonto",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Payment terms (BT-20) carry a Skonto line with a decimal comma (PROZENT=2,00); XRechnung needs a decimal point",
+      "edits": [
+        {
+          "find": "<cbc:Note>Zahlbar sofort ohne Abzug.</cbc:Note>",
+          "replace": "<cbc:Note>#SKONTO#TAGE=14#PROZENT=2,00#</cbc:Note>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-18"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",
@@ -310,6 +383,44 @@
         "errors": [
           "BR-CO-15",
           "BR-CO-16"
+        ]
+      }
+    },
+    {
+      "id": "cii-no-seller-postcode",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Seller post code (BT-38) removed",
+      "edits": [
+        {
+          "find": "<ram:PostcodeCode>12345</ram:PostcodeCode>\n                    <ram:LineOne>[Seller address line 1]</ram:LineOne>",
+          "replace": "<ram:LineOne>[Seller address line 1]</ram:LineOne>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-4"
+        ]
+      }
+    },
+    {
+      "id": "cii-wrong-vat-rate",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "VAT rate in the VAT breakdown (BT-119) is 19 instead of the lines' 7, so the breakdown matches neither the lines nor its own VAT amount (7 % of 314.86 = 22.04)",
+      "edits": [
+        {
+          "find": "<ram:BasisAmount>314.86</ram:BasisAmount>\n                <ram:CategoryCode>S</ram:CategoryCode>\n                <ram:RateApplicablePercent>7</ram:RateApplicablePercent>",
+          "replace": "<ram:BasisAmount>314.86</ram:BasisAmount>\n                <ram:CategoryCode>S</ram:CategoryCode>\n                <ram:RateApplicablePercent>19</ram:RateApplicablePercent>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CO-17",
+          "BR-S-08",
+          "BR-S-09"
         ]
       }
     },

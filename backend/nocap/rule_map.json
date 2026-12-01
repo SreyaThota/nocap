@@ -134,6 +134,46 @@
       "affects": {"BT-37": "nr1-seller-address"},
       "reason": "XRechnung rule, but BT-37 (seller city) is part of the seller's full address the table requires."
     },
+    "BR-CO-13": {
+      "layer": "en16931",
+      "rule_terms": ["BT-109", "BT-131", "BT-107", "BT-108"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-109": "nr7-entgelt", "BT-131": "nr7-entgelt"},
+      "reason": "The total without VAT does not equal the line net amounts minus allowances plus charges, so the Entgelt the invoice states is inconsistent (as in BR-CO-10). BT-108 is not in the table, but every failure breaks the equation that BT-109 and BT-131 are part of."
+    },
+    "BR-CO-17": {
+      "layer": "en16931",
+      "rule_terms": ["BT-117", "BT-116", "BT-119"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-117": "nr8-steuerbetrag", "BT-116": "nr7-entgelt"},
+      "reason": "A VAT breakdown's VAT amount is not its taxable amount times its rate, so the Steuerbetrag (Nr. 8) does not follow from the Entgelt per rate (Nr. 7) the invoice states."
+    },
+    "BR-S-08": {
+      "layer": "en16931",
+      "rule_terms": ["BT-119", "BT-118", "BT-116", "BG-23", "BT-131", "BT-99", "BT-92", "BT-151", "BT-102", "BT-95", "BT-152", "BT-103", "BT-96"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-116": "nr7-entgelt", "BT-131": "nr7-entgelt"},
+      "reason": "For one standard rate, the taxable amount in the VAT breakdown does not match the lines (and document allowances / charges) at that rate, or no line has that rate, so the Entgelt broken down by rate (Nr. 7) is inconsistent. The pinned check allows a difference below 1.00 (data/broken/README.md)."
+    },
+    "BR-S-09": {
+      "layer": "en16931",
+      "rule_terms": ["BT-117", "BG-23", "BT-118", "BT-116", "BT-119"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-117": "nr8-steuerbetrag", "BT-116": "nr7-entgelt"},
+      "reason": "Standard-rated form of BR-CO-17: the breakdown's VAT amount is not its taxable amount times its rate, so the Steuerbetrag (Nr. 8) does not follow from the Entgelt per rate (Nr. 7)."
+    },
+    "BR-DE-4": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-38"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-38": "nr1-seller-address"},
+      "reason": "XRechnung rule, but BT-38 (seller post code) is part of the seller's full address the table requires."
+    },
     "BR-DE-15": {
       "layer": "xrechnung",
       "rule_terms": ["BT-10"],
@@ -197,6 +237,30 @@
       "category_source": null,
       "affects": {},
       "reason": "CII syntax rule (date format 102 = YYYYMMDD) tied to no single business term."
+    },
+    "BR-CO-09": {
+      "layer": "en16931",
+      "rule_terms": ["BT-31", "BT-63", "BT-48"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Mixed: BT-31 is a mandatory detail (Nr. 2), BT-63 appears only on the conditional fiscal-representative row, BT-48 is not in the table. The rule checks the country prefix, not that the number is there. A failure need not touch a mandatory detail."
+    },
+    "BR-S-10": {
+      "layer": "en16931",
+      "rule_terms": ["BG-23", "BT-118", "BT-121", "BT-120"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Forbids an exemption reason (BT-120 / BT-121) on a standard-rated VAT breakdown. BG-23 is on the Nr. 8 row, so the terms are not all absent (L-18 does not apply), but the rule fails on what was added, not on a missing or inconsistent VAT amount. In doubt."
+    },
+    "BR-DE-18": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-20", "BT-115"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "XRechnung rule on the Skonto format inside BT-20 payment terms. BT-20 is not in the table and BT-115 appears only on the conditional Endrechnung row. BMF 2026 Rn. 23 (L-18) speaks of EN 16931 core rules only, so we do not call it 'other' without a source."
     }
   }
 }

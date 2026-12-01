@@ -235,6 +235,55 @@
       }
     },
     {
+      "id": "BR-CO-09",
+      "sources": [
+        "ubl-vat-id-without-country-code"
+      ],
+      "input": {
+        "rule_id": "BR-CO-09",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-31",
+          "BT-63",
+          "BT-48"
+        ],
+        "rule_texts": [
+          "[BR-CO-09]-The Seller VAT identifier (BT-31), the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) shall have a prefix in accordance with ISO code ISO 3166-1 alpha-2 by which the country of issue may be identified. Nevertheless, Greece may use the prefix ‘EL’."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31), seines Steuervertreters (BT-63) oder des Käufers (BT-48) beginnt nicht mit dem Ländercode nach ISO 3166-1 alpha-2, zum Beispiel DE für Deutschland.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Am Ländercode erkennt man, welcher Staat die Nummer vergeben hat.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jede Umsatzsteuer-Identifikationsnummer mit dem Ländercode beginnt."
+        },
+        "en": {
+          "what_is_wrong": "The VAT identifier of the seller (BT-31), of the seller's tax representative (BT-63) or of the buyer (BT-48) does not start with an ISO 3166-1 alpha-2 country code, for example DE for Germany.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The country code shows which country issued the identifier.",
+          "what_to_do": "Ask the sender for a corrected invoice in which every VAT identifier starts with its country code."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Ländercode",
+            "Länderkennzeichen",
+            "Präfix"
+          ]
+        ],
+        "en": [
+          [
+            "country code",
+            "prefix"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-CO-10",
       "sources": [
         "ubl-line-total-mismatch"
@@ -281,6 +330,56 @@
           ],
           [
             "line"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-13",
+      "sources": [
+        "ubl-wrong-net-total"
+      ],
+      "input": {
+        "rule_id": "BR-CO-13",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-109",
+          "BT-131",
+          "BT-107",
+          "BT-108"
+        ],
+        "rule_texts": [
+          "[BR-CO-13]-Invoice total amount without VAT (BT-109) = Σ Invoice line net amount (BT-131) - Sum of allowances on document level (BT-107) + Sum of charges on document level (BT-108)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Gesamtbetrag ohne Umsatzsteuer (BT-109) ist nicht gleich der Summe der Nettobeträge der Positionen (BT-131) minus der Nachlässe (BT-107) plus der Zuschläge (BT-108) auf Dokumentenebene.",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass der Nettobetrag der Rechnung aus den Positionen, Nachlässen und Zuschlägen folgt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der Gesamtbetrag ohne Umsatzsteuer zu den Positionen, Nachlässen und Zuschlägen passt."
+        },
+        "en": {
+          "what_is_wrong": "The invoice total without VAT (BT-109) is not equal to the sum of the invoice line net amounts (BT-131) minus the document level allowances (BT-107) plus the document level charges (BT-108).",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that the invoice's net total follows from its lines, allowances and charges.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the total without VAT matches the lines, allowances and charges."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "ohne Umsatzsteuer",
+            "Nettogesamt",
+            "Gesamtbetrag ohne"
+          ]
+        ],
+        "en": [
+          [
+            "without VAT",
+            "net total"
           ]
         ]
       }
@@ -341,7 +440,8 @@
       "sources": [
         "cii-grand-total-mismatch",
         "cii-unknown-currency",
-        "ubl-unknown-currency"
+        "ubl-unknown-currency",
+        "ubl-wrong-net-total"
       ],
       "input": {
         "rule_id": "BR-CO-15",
@@ -482,6 +582,59 @@
         "en": [
           [
             "amount due"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-17",
+      "sources": [
+        "cii-wrong-vat-rate"
+      ],
+      "input": {
+        "rule_id": "BR-CO-17",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-117",
+          "BT-116",
+          "BT-119"
+        ],
+        "rule_texts": [
+          "[BR-CO-17]-VAT category tax amount (BT-117) = VAT category taxable amount (BT-116) x (VAT category rate (BT-119) / 100), rounded to two decimals."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Aufschlüsselung nach Umsatzsteuerkategorien ist der Steuerbetrag (BT-117) nicht gleich dem steuerpflichtigen Betrag (BT-116) mal dem Steuersatz (BT-119), auf zwei Nachkommastellen gerundet.",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass der Steuerbetrag aus Betrag und Steuersatz folgt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der Steuerbetrag, steuerpflichtiger Betrag und Steuersatz jeder Kategorie zusammenpassen."
+        },
+        "en": {
+          "what_is_wrong": "In the VAT breakdown, the VAT category tax amount (BT-117) is not equal to the taxable amount (BT-116) times the VAT rate (BT-119), rounded to two decimals.",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that the VAT amount follows from the taxable amount and the rate.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the VAT amount, taxable amount and rate of each category agree."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Steuerbetr"
+          ],
+          [
+            "Steuersatz"
+          ]
+        ],
+        "en": [
+          [
+            "VAT amount",
+            "tax amount"
+          ],
+          [
+            "rate"
           ]
         ]
       }
@@ -629,6 +782,52 @@
       }
     },
     {
+      "id": "BR-DE-18",
+      "sources": [
+        "ubl-malformed-skonto"
+      ],
+      "input": {
+        "rule_id": "BR-DE-18",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-20",
+          "BT-115"
+        ],
+        "rule_texts": [
+          "[BR-DE-18] Skonto Zeilen in {name()} müssen diesem regulärem Ausdruck entsprechen: {$XR-SKONTO-REGEX}. Die Informationen zur Gewährung von Skonto müssen wie folgt im Element \"Payment terms\" (BT-20) übermittelt werden: Anzugeben ist im ersten Segment \"SKONTO\", im zweiten \"TAGE=n\", im dritten \"PROZENT=n\". Prozentzahlen sind ohne Vorzeichen sowie mit Punkt getrennt von zwei Nachkommastellen anzugeben. Liegt dem zu berechnenden Betrag nicht BT-115, \"fälliger Betrag\" zugrunde, sondern nur ein Teil des fälligen Betrags der Rechnung, ist der Grundwert zur Berechnung von Skonto als viertes Segment \"BASISBETRAG=n\" gemäß dem semantischen Datentypen Amount anzugeben. Jeder Eintrag beginnt mit einer #, die Segmente sind mit einer # getrennt und eine Zeile schließt mit einer # ab. Am Ende einer vollständigen Skontoangabe muss ein XML-konformer Zeilenumbruch folgen. Alle Angaben zur Gewährung von Skonto müssen in Großbuchstaben gemacht werden. Zusätzliches Whitespace (Leerzeichen, Tabulatoren oder Zeilenumbrüche) ist nicht zulässig. Andere Zeichen oder Texte als in den oberen Vorgaben genannt sind nicht zulässig."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Eine Skonto-Angabe in den Zahlungsbedingungen (BT-20) hat nicht das Format, das XRechnung vorschreibt, zum Beispiel ein Komma statt eines Punkts im Prozentwert, ein Leerzeichen oder Kleinbuchstaben.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nur im vorgeschriebenen Format kann Software den Skonto automatisch lesen.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der die Skonto-Angabe dem XRechnung-Format folgt, oder klären Sie den Skonto direkt mit dem Absender."
+        },
+        "en": {
+          "what_is_wrong": "A cash discount (Skonto) entry in the payment terms (BT-20) does not have the format XRechnung requires, for example a comma instead of a point in the percentage, a space, or lower-case letters.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. Software can only read the discount automatically when it has the required format.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the Skonto entry follows the XRechnung format, or agree the discount directly with the sender."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Skonto"
+          ]
+        ],
+        "en": [
+          [
+            "Skonto",
+            "cash discount"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-DE-3",
       "sources": [
         "ubl-no-seller-city"
@@ -670,6 +869,53 @@
         "en": [
           [
             "city"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-4",
+      "sources": [
+        "cii-no-seller-postcode"
+      ],
+      "input": {
+        "rule_id": "BR-DE-4",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-38"
+        ],
+        "rule_texts": [
+          "[BR-DE-4] Das Element \"Seller post code\" (BT-38) muss übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt die Postleitzahl des Verkäufers (BT-38).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel verlangt, dass dieses Feld immer übermittelt wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die die Postleitzahl in der Anschrift des Verkäufers enthält."
+        },
+        "en": {
+          "what_is_wrong": "The seller's post code (BT-38) is missing from the invoice.",
+          "why_it_matters": "The invoice is missing something the law requires. The rule says this field must always be sent.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the post code in the seller's address."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Postleitzahl",
+            "PLZ"
+          ]
+        ],
+        "en": [
+          [
+            "post code",
+            "postcode",
+            "postal code"
           ]
         ]
       }
@@ -767,6 +1013,170 @@
         "en": [
           [
             "VAT identifier"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-S-08",
+      "sources": [
+        "cii-wrong-vat-rate"
+      ],
+      "input": {
+        "rule_id": "BR-S-08",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-119",
+          "BT-118",
+          "BT-116",
+          "BG-23",
+          "BT-131",
+          "BT-99",
+          "BT-92",
+          "BT-151",
+          "BT-102",
+          "BT-95",
+          "BT-152",
+          "BT-103",
+          "BT-96"
+        ],
+        "rule_texts": [
+          "[BR-S-08]-For each different value of VAT category rate (BT-119) where the VAT category code (BT-118) is \"Standard rated\", the VAT category taxable amount (BT-116) in a VAT breakdown (BG-23) shall equal the sum of Invoice line net amounts (BT-131) plus the sum of document level charge amounts (BT-99) minus the sum of document level allowance amounts (BT-92) where the VAT category code (BT-151, BT-102, BT-95) is \"Standard rated\" and the VAT rate (BT-152, BT-103, BT-96) equals the VAT category rate (BT-119)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Für einen Steuersatz der Kategorie „Standard rated“ ist der steuerpflichtige Betrag in der Aufschlüsselung (BT-116) nicht gleich der Summe der Nettobeträge der Positionen (BT-131) mit diesem Steuersatz, plus Zuschläge (BT-99) und minus Nachlässe (BT-92) mit diesem Steuersatz.",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass die Aufschlüsselung je Steuersatz zu den Positionen passt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der steuerpflichtige Betrag je Steuersatz zu den Positionen mit diesem Steuersatz passt."
+        },
+        "en": {
+          "what_is_wrong": "For a standard rated VAT rate, the taxable amount in the VAT breakdown (BT-116) is not equal to the sum of the line net amounts (BT-131) with that rate, plus the charges (BT-99) and minus the allowances (BT-92) with that rate.",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that the breakdown per VAT rate matches the invoice lines.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the taxable amount per VAT rate matches the lines with that rate."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "steuerpflichtige"
+          ],
+          [
+            "Steuersatz"
+          ]
+        ],
+        "en": [
+          [
+            "taxable amount"
+          ],
+          [
+            "rate"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-S-09",
+      "sources": [
+        "cii-wrong-vat-rate"
+      ],
+      "input": {
+        "rule_id": "BR-S-09",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-117",
+          "BG-23",
+          "BT-118",
+          "BT-116",
+          "BT-119"
+        ],
+        "rule_texts": [
+          "[BR-S-09]-The VAT category tax amount (BT-117) in a VAT breakdown (BG-23) where VAT category code (BT-118) is \"Standard rated\" shall equal the VAT category taxable amount (BT-116) multiplied by the VAT category rate (BT-119)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Aufschlüsselung für die Kategorie „Standard rated“ ist der Steuerbetrag (BT-117) nicht gleich dem steuerpflichtigen Betrag (BT-116) mal dem Steuersatz (BT-119).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass die Steuer zum Normalsatz aus Betrag und Steuersatz folgt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der Steuerbetrag gleich dem steuerpflichtigen Betrag mal dem Steuersatz ist."
+        },
+        "en": {
+          "what_is_wrong": "In the VAT breakdown for the category \"standard rated\", the VAT category tax amount (BT-117) is not equal to the taxable amount (BT-116) multiplied by the VAT rate (BT-119).",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that standard rated VAT follows from the taxable amount and the rate.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the VAT amount equals the taxable amount times the rate."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Steuerbetr"
+          ],
+          [
+            "Steuersatz"
+          ]
+        ],
+        "en": [
+          [
+            "VAT amount",
+            "tax amount"
+          ],
+          [
+            "rate"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-S-10",
+      "sources": [
+        "ubl-exemption-reason-on-standard-rate"
+      ],
+      "input": {
+        "rule_id": "BR-S-10",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BG-23",
+          "BT-118",
+          "BT-121",
+          "BT-120"
+        ],
+        "rule_texts": [
+          "[BR-S-10]-A VAT breakdown (BG-23) with VAT Category code (BT-118) \"Standard rate\" shall not have a VAT exemption reason code (BT-121) or VAT exemption reason text (BT-120)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Aufschlüsselung für die Kategorie „Standard rate“ (BT-118) enthält einen Grund für eine Steuerbefreiung, als Code (BT-121) oder als Text (BT-120). Bei dieser Kategorie ist das nicht erlaubt.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Ein Befreiungsgrund passt nicht zu einem Betrag, auf den Umsatzsteuer berechnet wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung ohne Befreiungsgrund bei der Kategorie „Standard rate“."
+        },
+        "en": {
+          "what_is_wrong": "The VAT breakdown with the category \"standard rate\" (BT-118) has a VAT exemption reason, as a code (BT-121) or as text (BT-120). This category may not have one.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. An exemption reason does not fit an amount on which VAT is charged.",
+          "what_to_do": "Ask the sender for a corrected invoice without an exemption reason for the \"standard rate\" category."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Befreiung"
+          ]
+        ],
+        "en": [
+          [
+            "exemption"
           ]
         ]
       }
