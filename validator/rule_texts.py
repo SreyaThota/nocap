@@ -90,9 +90,13 @@ def extract(config: Path) -> dict[str, dict[str, object]]:
     for entry in rules.values():
         texts = entry["texts"]
         assert isinstance(texts, list)
+        # Each term once, in order of first mention. A text may name a term twice (BR-S-08 names BT-119
+        # twice); a per-text comprehension would keep both, so the check runs term by term.
         terms: list[str] = []
         for t in texts:
-            terms += [b for b in _BUSINESS_TERM.findall(t["text"]) if b not in terms]
+            for b in _BUSINESS_TERM.findall(t["text"]):
+                if b not in terms:
+                    terms.append(b)
         entry["business_terms"] = terms
     return dict(sorted(rules.items()))
 

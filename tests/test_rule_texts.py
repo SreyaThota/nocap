@@ -71,12 +71,18 @@ class ContentTest(unittest.TestCase):
                     self.assertTrue(t["files"] and all(f.startswith(prefix) for f in t["files"]), t["files"])
 
     def test_business_terms_are_exactly_what_the_texts_name(self) -> None:
+        # Each term once, in order of first mention across the rule's texts. Written differently from
+        # rule_texts.py on purpose: the old copy here had the generator's bug and agreed with it.
         for rule_id, e in RULES.items():
-            named: list[str] = []
-            for t in e["texts"]:
-                named += [b for b in re.findall(r"\b(B[TG]-\d+)\b", t["text"]) if b not in named]
+            named = dict.fromkeys(b for t in e["texts"] for b in re.findall(r"\b(B[TG]-\d+)\b", t["text"]))
             with self.subTest(rule_id):
-                self.assertEqual(e["business_terms"], named)
+                self.assertEqual(e["business_terms"], list(named))
+
+    def test_no_rule_lists_a_term_twice(self) -> None:
+        self.assertEqual(RULES["BR-S-08"]["business_terms"].count("BT-119"), 1)  # its text names BT-119 twice
+        for rule_id, e in RULES.items():
+            with self.subTest(rule_id):
+                self.assertEqual(len(e["business_terms"]), len(set(e["business_terms"])))
 
     def test_every_rule_in_the_vat_mapping_has_a_text(self) -> None:
         for rule_id, entry in RULE_MAP.items():
@@ -85,9 +91,8 @@ class ContentTest(unittest.TestCase):
                 self.assertIsNotNone(g)
                 # rule_map.json says "en16931_syntax" for syntax-binding rules (CII-DT-097); same schematron.
                 self.assertEqual(g.layer, entry["layer"].removesuffix("_syntax"))
-                # As sets: a text may name a term twice (BR-S-08 names BT-119 twice); rule_terms lists
-                # each term once, like kosit._business_terms.
-                self.assertEqual(sorted(set(g.business_terms)), sorted(entry["rule_terms"]))
+                # Both list each term once (like kosit._business_terms); only the order may differ.
+                self.assertEqual(sorted(g.business_terms), sorted(entry["rule_terms"]))
 
     def test_unknown_rule_has_no_text(self) -> None:
         self.assertIsNone(grounding("BR-NOCAP-1"))
