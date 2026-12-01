@@ -198,3 +198,24 @@ one person's upload can't show up in someone else's result. Failures are never c
 doesn't mean "no explanation" for that rule forever.
 Revisit when: the database arrives (the cache moves into Postgres), or when the answer checks change
 (answers already in the cache were checked by the old rules).
+
+## 2026-12-01 — Costs are logged in US dollars, not euros
+Chose: every model request is logged with its cost in USD from a price table copied from
+Anthropic's pricing page (with the date it was read), over converting to euros
+Because: Anthropic prices and bills in USD. A euro figure would need an exchange rate I'd have to
+source and pin, and would still not match the card statement. The log says what the bill says; the
+spending cap is set in USD too.
+Revisit when: the app has other costs in euros (AWS) and one combined monthly number is needed.
+
+## 2026-12-01 — Only names from the official schemas survive masking
+Chose: before a validator message is sent to the model, every quoted word is masked unless it is a
+type, element or attribute name read out of the XML schemas of the pinned validator configuration
+(1,419 types, 2,217 elements, 41 attributes), over a pattern such as "words ending in Type"
+Because: a pattern can't tell a schema name from an invoice value that happens to look like one;
+"AcmeType" would have been sent unmasked. A list generated from the official schemas can be
+checked, and a test regenerates it from the validator image and compares byte for byte. Bare
+element names are still masked, because some are also plausible values ("G" is a VAT category
+code, "City" could be a name). Known limit: a value exactly equal to a schema type or attribute
+name is kept; that is a public schema word, not personal data.
+Revisit when: the validator configuration is updated (the list is regenerated and the test fails
+until it is).

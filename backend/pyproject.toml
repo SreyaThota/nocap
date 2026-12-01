@@ -32,6 +32,7 @@ include = ["nocap*"]
 nocap = [
     "rule_map.json",    # rule id → VAT relevance, read by nocap/kosit.py
     "rule_texts.json",  # rule id → official rule text, read by nocap/grounding.py
+    "schema_names.json",  # XSD type/element/attribute names kept unmasked, read by nocap/prompt.py
 ]
 
 [tool.ruff]

@@ -134,6 +134,28 @@ class MaskTest(unittest.TestCase):
                 f"The value '{MASK}' of element 'cbc:Name' is not valid."
             ),
             "Value 'DE:123' is not valid.": f"Value '{MASK}' is not valid.",
+            # Only names in schema_names.json are kept (P2-16). These look like schema names but are not.
+            "Value 'AcmeType' is not valid for type 'TextType'.": f"Value '{MASK}' is not valid for type 'TextType'.",
+            "The value 'MustermannType' of element 'cbc:Mustermann' is not valid.": (
+                f"The value '{MASK}' of element '{MASK}' is not valid."
+            ),
+            "Invalid content was found starting with element '{\"urn:x:a\":Mustermann}'.": (
+                f"Invalid content was found starting with element '{MASK}'."
+            ),
+            'One of \'{"urn:x:a":ID, "urn:x:a":Mustermann}\' is expected.': f"One of '{MASK}' is expected.",
+            # A bare element name is masked ('G' is also a VAT category code); a bare attribute name is kept.
+            "Value 'G' is not valid.": f"Value '{MASK}' is not valid.",
+            "Value 'City' is not valid.": f"Value '{MASK}' is not valid.",
+            "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'.": (
+                "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'."
+            ),
+            "Element 'ram:IssueDateTime' is not valid for type 'DateTimeType'.": (
+                "Element 'ram:IssueDateTime' is not valid for type 'DateTimeType'."
+            ),
+            # XML Schema's own types are in no XSD of the configuration, so they are listed in prompt.py.
+            "cvc-datatype-valid.1.2.1: '12,50' is not a valid value for 'decimal'.": (
+                f"cvc-datatype-valid.1.2.1: '{MASK}' is not a valid value for 'decimal'."
+            ),
         }
         for message, expected in cases.items():
             with self.subTest(message):
