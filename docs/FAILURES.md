@@ -121,3 +121,12 @@ Windows an open connection locks the file.
 Tried: reading the error; the file was still held by the test process itself.
 Fixed by: a small context manager that commits and always closes the connection, used for every
 read and write. Linux CI would never have shown this.
+
+## 2026-12-01 — A test suite that passed with most of the list deleted
+What happened: after replacing the masking pattern with a list of schema names, I deliberately
+broke the code in small ways to see whether the tests notice (mutation testing). Shrinking the list
+of XML Schema's built-in types to just "integer" passed every test, so those names were not really
+tested.
+Tried: looking for a real validator message that depends on a built-in type name.
+Fixed by: a test with the validator's actual message shape, "'12,50' is not a valid value for
+'decimal'", which needs "decimal" kept and "12,50" masked. Afterwards all 6 mutations were caught.

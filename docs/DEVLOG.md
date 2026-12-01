@@ -130,3 +130,19 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Number: an official broken file with three errors (two of them the same rule) now needs two
   model calls instead of three. 280 tests pass on main.
 - Screenshot: TODO
+
+## 2026-12-01
+- Changed: every request to the model now writes one log line: model, prompt version, rule, attempt,
+  outcome, time in ms, tokens in and out, prompt-cache use and the cost in US dollars from a price
+  table copied from Anthropic's pricing page with the date it was read. Answers served from the
+  explanation cache are logged too, at zero cost. `make cost-report LOG=<file>` sums a log per
+  model: requests, cache hits, outcomes, tokens, dollars and median / 95th-percentile time. The
+  log holds no invoice text and only the class of an error, never its message.
+- Also: tighter masking before anything is sent to the model. A quoted word in a validator message
+  is kept only if it is a name from the official XML schemas of the pinned validator configuration;
+  that list (1,419 types, 2,217 elements, 41 attributes) is read out of the validator image by a
+  script, and a test checks it is unchanged. Everything else is masked.
+- Number: 313 tests pass on main. Still no real API call.
+- Screenshot: TODO
+- Open question: the API key, spending cap and what may be sent to Anthropic are still my decisions
+  to make before the first real explanation.
