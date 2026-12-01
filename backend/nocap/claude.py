@@ -148,13 +148,7 @@ class ClaudeExplainer:
 
     def request(self, finding: Finding) -> dict[str, Any]:
         """The request body for one finding. Same finding → same bytes (and the same cache prefix)."""
-        return {
-            "model": self.model,
-            "max_tokens": MAX_TOKENS,
-            "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-            "messages": [{"role": "user", "content": user_message(prompt_input(finding))}],
-            "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": output_schema()}},
-        }
+        return request_body(prompt_input(finding), self.model)
 
     def _record(
         self,
@@ -183,6 +177,18 @@ class ClaudeExplainer:
                 rejected=rejected,
             )
         )
+
+
+def request_body(item: PromptInput, model: str) -> dict[str, Any]:
+    """The request body for one prompt input. The eval (nocap.evaluation) records with this too, so
+    it measures exactly what production sends."""
+    return {
+        "model": model,
+        "max_tokens": MAX_TOKENS,
+        "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+        "messages": [{"role": "user", "content": user_message(item)}],
+        "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": output_schema()}},
+    }
 
 
 def parse_draft(response: Message) -> ExplanationDraft | None:

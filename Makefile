@@ -11,6 +11,9 @@
 # make lint      ruff check + ruff format --check (from .venv)
 # make types     mypy --strict on backend/ (from .venv)
 # make cost-report LOG=app.log   sums the Claude cost lines in a log (USD, tokens, latency; nocap.cost_report)
+# make eval      scores the explanation references (self-check) and every recording in data/eval/recorded/,
+#                offline, no API (nocap.evaluation). Recording a model is a manual, paid step:
+#                ANTHROPIC_API_KEY=... NOCAP_MODEL=... python -m nocap.evaluation record OUT.json (from backend/)
 # make lock      regenerate both lock files after editing backend/pyproject.toml. Runs pip-compile
 #                inside the pinned Python 3.12 image, so the pins match CI, not the laptop's Python.
 
@@ -18,7 +21,7 @@ PYTHON_IMAGE := python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77
 PIP_TOOLS    := pip-tools==7.7.0
 COMPILE      := pip-compile -q --strip-extras --generate-hashes --allow-unsafe
 
-.PHONY: validate validator-image samples venv lint types lock cost-report
+.PHONY: validate validator-image samples venv lint types lock cost-report eval
 
 validate:
 	@test -n "$(FILE)" || (echo "usage: make validate FILE=path/to/invoice.xml" && exit 2)
@@ -44,6 +47,9 @@ types:
 cost-report:
 	@test -n "$(LOG)" || (echo "usage: make cost-report LOG=path/to/app.log" && exit 2)
 	cd backend && ../.venv/bin/python -m nocap.cost_report "$(abspath $(LOG))"
+
+eval:
+	cd backend && ../.venv/bin/python -m nocap.evaluation
 
 lock:
 	docker run --rm -v "$(CURDIR)/backend":/src -w /src $(PYTHON_IMAGE) sh -c '\

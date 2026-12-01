@@ -1,0 +1,1052 @@
+{
+  "about": "Reference explanations for the explanation eval (docs/EVAL.md): one per distinct prompt input that the broken files (data/broken) and the official samples with tolerated errors produce. Written from the input alone (rule text, or KoSIT's masked message). German text: TODO(de-review).",
+  "hand_checked_by": "TODO(Sreya)",
+  "cases": [
+    {
+      "id": "BR-CL-01",
+      "sources": [
+        "ubl-unknown-invoice-type"
+      ],
+      "input": {
+        "rule_id": "BR-CL-01",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-01]-The document type code MUST be coded by the invoice and credit note related code lists of UNTDID 1001."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Code für die Dokumentart ist keiner der Codes, die die Codeliste UNTDID 1001 für Rechnungen und Gutschriften erlaubt.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Der Code sagt der Software, um welche Art von Dokument es sich handelt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit einem Code für die Dokumentart aus der Liste UNTDID 1001 für Rechnungen oder Gutschriften."
+        },
+        "en": {
+          "what_is_wrong": "The document type code is not one of the codes that the UNTDID 1001 code list allows for invoices and credit notes.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The code tells software what kind of document this is.",
+          "what_to_do": "Ask the sender for a corrected invoice with a document type code from the UNTDID 1001 list for invoices or credit notes."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Dokumentart",
+            "Dokumenttyp",
+            "Rechnungsart"
+          ]
+        ],
+        "en": [
+          [
+            "document type"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CL-04",
+      "sources": [
+        "cii-unknown-currency",
+        "ubl-unknown-currency"
+      ],
+      "input": {
+        "rule_id": "BR-CL-04",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-04]-Invoice currency code MUST be coded using ISO code list 4217 alpha-3"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Währungscode der Rechnung ist kein Code aus drei Buchstaben aus der Liste ISO 4217.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt den üblichen Code aus drei Buchstaben für die Währung.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die die Währung als Code nach ISO 4217 mit drei Buchstaben angibt."
+        },
+        "en": {
+          "what_is_wrong": "The invoice currency code is not a three-letter code from the ISO 4217 list.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule asks for the standard three-letter code of the currency.",
+          "what_to_do": "Ask the sender for a corrected invoice that gives the currency as an ISO 4217 code with three letters."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Währung"
+          ]
+        ],
+        "en": [
+          [
+            "currency"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CL-10-tolerated",
+      "sources": [
+        "extension/04.05a-INVOICE_uncefact.xml"
+      ],
+      "input": {
+        "rule_id": "BR-CL-10",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": true,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-10]-Any identifier identification scheme identifier MUST be coded using one of the ISO 6523 ICD list."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Eine Kennung in der Rechnung gibt ein Schema an, das nicht in der Codeliste ISO 6523 ICD steht.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Der offizielle Validator toleriert diesen Fehler derzeit. Das Schema sagt der Software, aus welchem Register oder Nummernsystem eine Kennung stammt.",
+          "what_to_do": "Weisen Sie den Absender auf diese Regel hin, damit Kennungen in seinen Rechnungen ein Schema aus der Liste ISO 6523 ICD angeben."
+        },
+        "en": {
+          "what_is_wrong": "An identifier in the invoice names a scheme that is not on the ISO 6523 ICD code list.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The official validator currently tolerates this error. The scheme tells software which register or numbering system an identifier comes from.",
+          "what_to_do": "Tell the sender about this rule, so that identifiers in their invoices name a scheme from the ISO 6523 ICD list."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Kennung"
+          ],
+          [
+            "ISO 6523"
+          ]
+        ],
+        "en": [
+          [
+            "identifier"
+          ],
+          [
+            "ISO 6523"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CL-13-tolerated",
+      "sources": [
+        "technical-cases/cvd/02.01a-cvd_INVOICE_ubl.xml",
+        "technical-cases/cvd/02.01a-cvd_INVOICE_uncefact.xml"
+      ],
+      "input": {
+        "rule_id": "BR-CL-13",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": true,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-13]-Item classification identifier identification scheme identifier MUST be coded using one of the UNTDID 7143 list."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Bei der Klassifizierung eines Artikels steht das angegebene Schema nicht in der Codeliste UNTDID 7143.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Der offizielle Validator toleriert diesen Fehler derzeit. Das Schema sagt der Software, aus welchem Klassifizierungssystem der Artikelcode stammt.",
+          "what_to_do": "Weisen Sie den Absender auf diese Regel hin, damit Artikelklassifizierungen ein Schema aus der Liste UNTDID 7143 angeben."
+        },
+        "en": {
+          "what_is_wrong": "For the classification identifier of an item, the scheme it names is not on the UNTDID 7143 code list.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The official validator currently tolerates this error. The scheme tells software which classification system the item code comes from.",
+          "what_to_do": "Tell the sender about this rule, so that item classifications name a scheme from the UNTDID 7143 list."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Klassifi"
+          ],
+          [
+            "UNTDID 7143"
+          ]
+        ],
+        "en": [
+          [
+            "classification"
+          ],
+          [
+            "UNTDID 7143"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CL-21-tolerated",
+      "sources": [
+        "extension/04.05a-INVOICE_uncefact.xml"
+      ],
+      "input": {
+        "rule_id": "BR-CL-21",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": true,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-21]-Item standard identifier scheme identifier MUST belong to the ISO 6523 ICD code list"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Bei der Standardkennung eines Artikels steht das angegebene Schema nicht in der Codeliste ISO 6523 ICD.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Der offizielle Validator toleriert diesen Fehler derzeit. Das Schema sagt der Software, aus welchem Nummernsystem die Artikelkennung stammt.",
+          "what_to_do": "Weisen Sie den Absender auf diese Regel hin, damit Artikelkennungen ein Schema aus der Liste ISO 6523 ICD angeben."
+        },
+        "en": {
+          "what_is_wrong": "For the standard identifier of an item, the scheme it names is not on the ISO 6523 ICD code list.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The official validator currently tolerates this error. The scheme tells software which numbering system the item identifier comes from.",
+          "what_to_do": "Tell the sender about this rule, so that item identifiers name a scheme from the ISO 6523 ICD list."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Artikel"
+          ],
+          [
+            "ISO 6523"
+          ]
+        ],
+        "en": [
+          [
+            "item"
+          ],
+          [
+            "ISO 6523"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-10",
+      "sources": [
+        "ubl-line-total-mismatch"
+      ],
+      "input": {
+        "rule_id": "BR-CO-10",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-106",
+          "BT-131"
+        ],
+        "rule_texts": [
+          "[BR-CO-10]-Sum of Invoice line net amount (BT-106) = Σ Invoice line net amount (BT-131)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Summe der Nettobeträge der Rechnungspositionen (BT-106) stimmt nicht mit der Summe der einzelnen Nettobeträge der Positionen (BT-131) überein.",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass die Beträge der Positionen und die Summe zusammenpassen.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der die Summe der Nettobeträge zu den Beträgen der einzelnen Positionen passt."
+        },
+        "en": {
+          "what_is_wrong": "The sum of the invoice line net amounts (BT-106) is not equal to the total of the net amounts of all invoice lines (BT-131).",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that the line amounts and the invoice total add up.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the sum of the line net amounts matches the net amounts of the lines."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Nettobetr"
+          ],
+          [
+            "Position"
+          ]
+        ],
+        "en": [
+          [
+            "net amount"
+          ],
+          [
+            "line"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-14",
+      "sources": [
+        "ubl-wrong-vat-amount"
+      ],
+      "input": {
+        "rule_id": "BR-CO-14",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-110",
+          "BT-117"
+        ],
+        "rule_texts": [
+          "[BR-CO-14]-Invoice total VAT amount (BT-110) = Σ VAT category tax amount (BT-117)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Umsatzsteuerbetrag der Rechnung (BT-110) ist nicht gleich der Summe der Steuerbeträge je Umsatzsteuerkategorie (BT-117).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass die Steuersumme zur Aufschlüsselung nach Kategorien passt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der gesamte Umsatzsteuerbetrag gleich der Summe der Steuerbeträge je Kategorie ist."
+        },
+        "en": {
+          "what_is_wrong": "The invoice total VAT amount (BT-110) is not equal to the sum of the VAT amounts per VAT category (BT-117).",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that the VAT total matches the VAT breakdown.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the total VAT amount equals the sum of the VAT amounts per category."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Steuerbetr"
+          ],
+          [
+            "kategorie"
+          ]
+        ],
+        "en": [
+          [
+            "VAT amount"
+          ],
+          [
+            "categor"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-15",
+      "sources": [
+        "cii-grand-total-mismatch",
+        "cii-unknown-currency",
+        "ubl-unknown-currency"
+      ],
+      "input": {
+        "rule_id": "BR-CO-15",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-112",
+          "BT-109",
+          "BT-110"
+        ],
+        "rule_texts": [
+          "[BR-CO-15]-Invoice total amount with VAT (BT-112) = Invoice total amount without VAT (BT-109) + Invoice total VAT amount (BT-110)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Rechnungsbetrag mit Umsatzsteuer (BT-112) ist nicht gleich der Summe ohne Umsatzsteuer (BT-109) plus dem Umsatzsteuerbetrag (BT-110).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel stellt sicher, dass die Summen der Rechnung zusammenpassen.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der Betrag mit Umsatzsteuer gleich dem Betrag ohne Umsatzsteuer plus dem Steuerbetrag ist."
+        },
+        "en": {
+          "what_is_wrong": "The invoice total with VAT (BT-112) is not equal to the total without VAT (BT-109) plus the total VAT amount (BT-110).",
+          "why_it_matters": "The invoice is missing something the law requires. The rule makes sure that the totals of the invoice add up.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the total with VAT is the total without VAT plus the VAT amount."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Betrag",
+            "Summe"
+          ],
+          [
+            "Umsatzsteuer",
+            "MwSt"
+          ]
+        ],
+        "en": [
+          [
+            "total"
+          ],
+          [
+            "VAT"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-16",
+      "sources": [
+        "cii-grand-total-mismatch"
+      ],
+      "input": {
+        "rule_id": "BR-CO-16",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-115",
+          "BT-112",
+          "BT-113",
+          "BT-114"
+        ],
+        "rule_texts": [
+          "[BR-CO-16]-Amount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der fällige Zahlbetrag (BT-115) ist nicht gleich dem Rechnungsbetrag mit Umsatzsteuer (BT-112) minus dem bereits gezahlten Betrag (BT-113) plus dem Rundungsbetrag (BT-114).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel stellt sicher, dass sich der Zahlbetrag aus dem Rechnungsbetrag ergibt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der Zahlbetrag gleich dem Betrag mit Umsatzsteuer minus bereits gezahlter Beträge plus einer Rundung ist."
+        },
+        "en": {
+          "what_is_wrong": "The amount due for payment (BT-115) is not equal to the invoice total with VAT (BT-112) minus the paid amount (BT-113) plus the rounding amount (BT-114).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule makes sure that the amount to pay follows from the invoice total.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the amount due is the total with VAT minus amounts already paid plus any rounding."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Zahlbetrag"
+          ]
+        ],
+        "en": [
+          [
+            "amount due"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CO-16-tolerated",
+      "sources": [
+        "extension/05.01a-INVOICE_ubl.xml"
+      ],
+      "input": {
+        "rule_id": "BR-CO-16",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": true,
+        "business_terms": [
+          "BT-115",
+          "BT-112",
+          "BT-113",
+          "BT-114"
+        ],
+        "rule_texts": [
+          "[BR-CO-16]-Amount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der fällige Zahlbetrag (BT-115) ist nicht gleich dem Rechnungsbetrag mit Umsatzsteuer (BT-112) minus dem bereits gezahlten Betrag (BT-113) plus dem Rundungsbetrag (BT-114).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Der offizielle Validator toleriert diesen Fehler derzeit. Die Regel stellt sicher, dass sich der Zahlbetrag aus dem Rechnungsbetrag ergibt.",
+          "what_to_do": "Weisen Sie den Absender auf diese Regel hin, damit seine Rechnungen den Zahlbetrag als Betrag mit Umsatzsteuer minus bereits gezahlter Beträge plus einer Rundung angeben."
+        },
+        "en": {
+          "what_is_wrong": "The amount due for payment (BT-115) is not equal to the invoice total with VAT (BT-112) minus the paid amount (BT-113) plus the rounding amount (BT-114).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The official validator currently tolerates this error. The rule makes sure that the amount to pay follows from the invoice total.",
+          "what_to_do": "Tell the sender about this rule, so that their invoices state the amount due as the total with VAT minus amounts already paid plus any rounding."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Zahlbetrag"
+          ]
+        ],
+        "en": [
+          [
+            "amount due"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-1",
+      "sources": [
+        "ubl-no-payment-instructions"
+      ],
+      "input": {
+        "rule_id": "BR-DE-1",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BG-16"
+        ],
+        "rule_texts": [
+          "[BR-DE-1] Eine Rechnung (INVOICE) muss Angaben zu \"PAYMENT INSTRUCTIONS\" (BG-16) enthalten."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung enthält keine Zahlungsanweisungen (BG-16). XRechnung verlangt diese Angaben in jeder Rechnung.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass jede Rechnung angibt, wie sie bezahlt werden soll.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit den Zahlungsanweisungen, zum Beispiel der Zahlungsart und dem Konto für die Zahlung."
+        },
+        "en": {
+          "what_is_wrong": "The invoice contains no payment instructions (BG-16). XRechnung requires them in every invoice.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule says every invoice must say how it is to be paid.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the payment instructions, for example the payment method and the account to pay to."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Zahlungsanweisung",
+            "Zahlungsangaben",
+            "Zahlungsinformation"
+          ]
+        ],
+        "en": [
+          [
+            "payment instructions"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-15",
+      "sources": [
+        "cii-no-buyer-reference",
+        "ubl-no-buyer-reference"
+      ],
+      "input": {
+        "rule_id": "BR-DE-15",
+        "step": "business_rules",
+        "category": "other_business_rule",
+        "tolerated": false,
+        "business_terms": [
+          "BT-10"
+        ],
+        "rule_texts": [
+          "[BR-DE-15] Das Element \"Buyer reference\" (BT-10) muss übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "both",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt die Käuferreferenz (BT-10). XRechnung verlangt dieses Feld in jeder Rechnung.",
+          "why_it_matters": "Technisch fehlerhaft, aber dieser Punkt ist für die Umsatzsteuer nicht relevant. Die Regel verlangt, dass dieses Feld immer übermittelt wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit der Käuferreferenz (BT-10). Wenn Sie dem Absender eine Referenz für Ihre Bestellungen genannt haben, teilen Sie ihm mit, welche er angeben soll."
+        },
+        "en": {
+          "what_is_wrong": "The invoice does not contain the buyer reference (BT-10). XRechnung requires this field in every invoice.",
+          "why_it_matters": "Technically invalid, but this point is not relevant for VAT. The rule says this field must always be sent.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the buyer reference (BT-10). If you gave the sender a reference for your orders, tell them which one to use."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Käuferreferenz",
+            "Referenz des Käufers",
+            "Buyer reference"
+          ]
+        ],
+        "en": [
+          [
+            "buyer reference"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-16",
+      "sources": [
+        "cii-no-seller-vat-id",
+        "ubl-no-seller-vat-id"
+      ],
+      "input": {
+        "rule_id": "BR-DE-16",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-31",
+          "BT-32",
+          "BG-11"
+        ],
+        "rule_texts": [
+          "[BR-DE-16] Wenn in einer Rechnung die Steuercodes S, Z, E, AE, K, G, L oder M verwendet werden, muss mindestens eines der Elemente \"Seller VAT identifier\" (BT-31), \"Seller tax registration identifier\" (BT-32) oder \"SELLER TAX REPRESENTATIVE PARTY\" (BG-11) übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung verwendet einen Steuercode (zum Beispiel S, Z oder E), enthält aber weder die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) noch seine Steuernummer (BT-32) noch Angaben zu einem Steuervertreter (BG-11).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Bei diesen Steuercodes verlangt die Regel mindestens eine dieser Angaben zum Verkäufer.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit der Umsatzsteuer-Identifikationsnummer oder der Steuernummer des Verkäufers."
+        },
+        "en": {
+          "what_is_wrong": "The invoice uses a VAT category code (such as S, Z or E) but contains none of the seller's VAT identifier (BT-31), the seller's tax registration identifier (BT-32) or details of a seller tax representative (BG-11).",
+          "why_it_matters": "The invoice is missing something the law requires. With these VAT category codes, the rule asks for at least one of these details about the seller.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the seller's VAT identifier or tax registration identifier."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Umsatzsteuer-Identifikationsnummer",
+            "USt-IdNr",
+            "Steuernummer"
+          ]
+        ],
+        "en": [
+          [
+            "VAT identifier"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-3",
+      "sources": [
+        "ubl-no-seller-city"
+      ],
+      "input": {
+        "rule_id": "BR-DE-3",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-37"
+        ],
+        "rule_texts": [
+          "[BR-DE-3] Das Element \"Seller city\" (BT-37) muss übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt der Ort des Verkäufers (BT-37).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel verlangt, dass dieses Feld immer übermittelt wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die den Ort in der Anschrift des Verkäufers enthält."
+        },
+        "en": {
+          "what_is_wrong": "The seller's city (BT-37) is missing from the invoice.",
+          "why_it_matters": "The invoice is missing something the law requires. The rule says this field must always be sent.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the city in the seller's address."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Ort",
+            "Stadt",
+            "Seller city"
+          ]
+        ],
+        "en": [
+          [
+            "city"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-7",
+      "sources": [
+        "ubl-no-seller-email"
+      ],
+      "input": {
+        "rule_id": "BR-DE-7",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-43"
+        ],
+        "rule_texts": [
+          "[BR-DE-7] Das Element \"Seller contact email address\" (BT-43) muss übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt die E-Mail-Adresse des Ansprechpartners beim Verkäufer (BT-43).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass dieses Feld immer übermittelt wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit einer E-Mail-Adresse des Ansprechpartners beim Verkäufer."
+        },
+        "en": {
+          "what_is_wrong": "The seller's contact e-mail address (BT-43) is missing from the invoice.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule says this field must always be sent.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes an e-mail address for the seller's contact."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "E-Mail",
+            "Email"
+          ]
+        ],
+        "en": [
+          [
+            "e-mail",
+            "email"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-S-02",
+      "sources": [
+        "cii-no-seller-vat-id",
+        "ubl-no-seller-vat-id"
+      ],
+      "input": {
+        "rule_id": "BR-S-02",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BG-25",
+          "BT-151",
+          "BT-31",
+          "BT-32",
+          "BT-63"
+        ],
+        "rule_texts": [
+          "[BR-S-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Standard rated\" shall contain the Seller VAT Identifier (BT-31), the Seller tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung hat eine Position mit der Umsatzsteuerkategorie „Standard rated“ (BT-151), aber sie enthält weder die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) noch seine Steuernummer (BT-32) noch die Umsatzsteuer-Identifikationsnummer seines Steuervertreters (BT-63).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Hat eine Position den Normalsatz, verlangt die Regel eine dieser Nummern.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit der Umsatzsteuer-Identifikationsnummer oder der Steuernummer des Verkäufers."
+        },
+        "en": {
+          "what_is_wrong": "The invoice has a line with the VAT category \"standard rated\" (BT-151), but it gives none of the seller's VAT identifier (BT-31), the seller's tax registration identifier (BT-32) or the VAT identifier of the seller's tax representative (BT-63).",
+          "why_it_matters": "The invoice is missing something the law requires. When an invoice line is standard rated, the rule asks for one of these identifiers.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the seller's VAT identifier or tax registration identifier."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Umsatzsteuer-Identifikationsnummer",
+            "USt-IdNr",
+            "Steuernummer"
+          ]
+        ],
+        "en": [
+          [
+            "VAT identifier"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CII-DT-097",
+      "sources": [
+        "cii-iso-date-format"
+      ],
+      "input": {
+        "rule_id": "CII-DT-097",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[CII-DT-097] - Date time string with format attribute 102 shall be YYYYMMDD."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Ein Datum in der Rechnung ist mit dem Format 102 gekennzeichnet, aber nicht als YYYYMMDD geschrieben (Jahr, Monat und Tag ohne Trennzeichen).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Format 102 bedeutet, dass das Datum als acht Ziffern YYYYMMDD geschrieben wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jedes Datum mit Format 102 als YYYYMMDD geschrieben ist."
+        },
+        "en": {
+          "what_is_wrong": "A date in the invoice is marked with format 102 but is not written as YYYYMMDD (year, month and day without separators).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. Format 102 means that the date is written as eight digits, YYYYMMDD.",
+          "what_to_do": "Ask the sender for a corrected invoice in which every date with format 102 is written as YYYYMMDD."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Datum"
+          ],
+          [
+            "YYYYMMDD"
+          ]
+        ],
+        "en": [
+          [
+            "date"
+          ],
+          [
+            "YYYYMMDD"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "PEPPOL-EN16931-R054",
+      "sources": [
+        "cii-unknown-currency"
+      ],
+      "input": {
+        "rule_id": "PEPPOL-EN16931-R054",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-6"
+        ],
+        "rule_texts": [
+          "[PEPPOL-EN16931-R054]-Only one tax total amount must be provided where currency id equals tax currency code, if tax currency code (BT-6) is provided."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Wenn die Rechnung einen Code für die Währung der Umsatzsteuerbuchung (BT-6) angibt, darf sie in dieser Währung nur einen Steuergesamtbetrag enthalten. Der Validator hat festgestellt, dass das nicht so ist.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel sorgt dafür, dass der Steuergesamtbetrag in dieser Währung eindeutig ist.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung und nennen Sie ihm diese Regel und die Währung der Umsatzsteuerbuchung (BT-6)."
+        },
+        "en": {
+          "what_is_wrong": "If the invoice gives a VAT accounting currency code (BT-6), it may contain only one tax total in that currency. The validator found that this is not the case.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule keeps the tax total in that currency unambiguous.",
+          "what_to_do": "Ask the sender for a corrected invoice and point them to this rule and the VAT accounting currency (BT-6)."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Währung"
+          ],
+          [
+            "Steuergesamtbetrag"
+          ]
+        ],
+        "en": [
+          [
+            "currency"
+          ],
+          [
+            "tax total"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cvc-complex-type.2.2",
+      "sources": [
+        "ubl-german-date-format"
+      ],
+      "input": {
+        "rule_id": "cvc-complex-type.2.2",
+        "step": "schema",
+        "category": "format",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [],
+        "kosit_message": "Element 'cbc:IssueDate' must have no element [children], and the value must be valid."
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Das Element für das Rechnungsdatum (cbc:IssueDate) enthält keinen Wert, den das Schema für dieses Element erlaubt.",
+          "why_it_matters": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, was jedes Element enthalten darf.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der das Rechnungsdatum so geschrieben ist, wie das Schema es verlangt."
+        },
+        "en": {
+          "what_is_wrong": "The issue date element (cbc:IssueDate) does not hold a value of the kind the schema allows for it.",
+          "why_it_matters": "This is not an e-invoice in the legal sense. The XML schema says what each element may contain.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the issue date is written the way the schema requires."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "IssueDate",
+            "Rechnungsdatum"
+          ]
+        ],
+        "en": [
+          [
+            "IssueDate",
+            "issue date"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cvc-complex-type.2.4.a",
+      "sources": [
+        "ubl-no-invoice-number"
+      ],
+      "input": {
+        "rule_id": "cvc-complex-type.2.4.a",
+        "step": "schema",
+        "category": "format",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [],
+        "kosit_message": "Invalid content was found starting with element '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":IssueDate}'. One of '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":ProfileExecutionID, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":ID}' is expected."
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die XML-Struktur stimmt nicht: Beim Element für das Rechnungsdatum (IssueDate) hat der Validator zuerst ein anderes Element erwartet, das Element ID. An dieser Stelle fehlt ein Element, das das Format verlangt.",
+          "why_it_matters": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Die Datei hat nicht die Struktur, die das XML-Schema des Formats erlaubt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Datei. Die Software des Absenders muss das fehlende Element (ID) vor dem Rechnungsdatum einfügen."
+        },
+        "en": {
+          "what_is_wrong": "The XML structure is out of order: at the issue date element (IssueDate) the validator expected another element first, the ID element. An element that the format requires is missing at this point.",
+          "why_it_matters": "This is not an e-invoice in the legal sense. The file does not have the structure that the XML schema of the format allows.",
+          "what_to_do": "Ask the sender for a corrected file. The sender's software has to add the missing element (ID) before the issue date."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "IssueDate",
+            "Rechnungsdatum"
+          ],
+          [
+            "erwartet"
+          ]
+        ],
+        "en": [
+          [
+            "IssueDate",
+            "issue date"
+          ],
+          [
+            "expected"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cvc-datatype-valid.1.2.1",
+      "sources": [
+        "ubl-german-date-format"
+      ],
+      "input": {
+        "rule_id": "cvc-datatype-valid.1.2.1",
+        "step": "schema",
+        "category": "format",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [],
+        "kosit_message": "'…' is not a valid value for 'date'."
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Ein Feld, das ein Datum enthalten muss, hat einen Wert, der für das XML-Schema kein gültiges Datum ist.",
+          "why_it_matters": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Werte ein Datumsfeld haben darf.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jedes Datum so geschrieben ist, wie das XML-Schema es verlangt."
+        },
+        "en": {
+          "what_is_wrong": "A field that must contain a date holds a value that is not a valid date for the XML schema.",
+          "why_it_matters": "This is not an e-invoice in the legal sense. The XML schema decides which values a date field may hold.",
+          "what_to_do": "Ask the sender for a corrected invoice in which every date is written the way the XML schema requires."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Datum"
+          ]
+        ],
+        "en": [
+          [
+            "date"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "generic-error",
+      "sources": [
+        "ubl-truncated"
+      ],
+      "input": {
+        "rule_id": "generic-error",
+        "step": "xml",
+        "category": "format",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [],
+        "kosit_message": "IOException while reading resource /in/…: SXXP0003   Error reported by XML parser: XML document structures must start and end within the same entity."
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Datei lässt sich nicht als XML lesen: Der XML-Parser hat festgestellt, dass die Struktur des Dokuments nicht vollständig ist, zum Beispiel weil die Datei endet, bevor jedes Element geschlossen ist.",
+          "why_it_matters": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Eine E-Rechnung muss eine vollständige, wohlgeformte XML-Datei sein, damit Software sie lesen kann.",
+          "what_to_do": "Bitten Sie den Absender, die Datei noch einmal zu senden. Ist sie wieder unvollständig, muss die Software des Absenders eine vollständige XML-Datei erzeugen."
+        },
+        "en": {
+          "what_is_wrong": "The file cannot be read as XML: the XML parser found that the structure of the document is not complete, for example because the file ends before every element is closed.",
+          "why_it_matters": "This is not an e-invoice in the legal sense. An e-invoice has to be a complete, well-formed XML file so that software can read it.",
+          "what_to_do": "Ask the sender to send the file again. If it is incomplete again, the sender's software has to produce a complete XML file."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "XML"
+          ],
+          [
+            "Struktur",
+            "vollständig"
+          ]
+        ],
+        "en": [
+          [
+            "XML"
+          ],
+          [
+            "structure",
+            "complete",
+            "closed"
+          ]
+        ]
+      }
+    }
+  ]
+}
