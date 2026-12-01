@@ -219,3 +219,23 @@ code, "City" could be a name). Known limit: a value exactly equal to a schema ty
 name is kept; that is a public schema word, not personal data.
 Revisit when: the validator configuration is updated (the list is regenerated and the test fails
 until it is).
+
+## 2026-12-01 — A cached explanation is only as good as the checks it passed
+Chose: putting a version of the answer checks into the explanation cache key, over keying only on
+the prompt, the model and the rule
+Because: every explanation passes plain code checks before anyone sees it (both languages present,
+no verdict on the invoice, no rule id that wasn't in the input). If I make a check stricter, an
+answer cached under the old checks would still be served without ever meeting the new one. A test
+pins a fingerprint of the check code per version, so changing a check without a new version fails.
+Revisit when: the cache moves to Postgres (Phase 4); the key stays the same.
+
+## 2026-12-01 — The result headline is a fixed sentence from the backend, not from the model or the UI
+Chose: one fixed German/English sentence per result type, picked by the validator's verdict and sent
+by the backend in the result, over letting the model write it or having the frontend write its own
+Because: the headline is the one sentence that sounds like a verdict, so a model never writes it.
+The three sentences for rule errors are the same ones the explanations must start with, taken
+word for word from docs/PROBLEM.md, and the accountant PDF (Phase 4) will print the same sentence.
+One tested source means the result card and the PDF can't say different things. Hints ("payment
+overdue") stay codes that the frontend turns into a sentence, because they are observations built
+from values, not legal wording.
+Revisit when: a native German speaker reviews the strings (all German text is still marked for review).

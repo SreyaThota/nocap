@@ -130,3 +130,13 @@ tested.
 Tried: looking for a real validator message that depends on a built-in type name.
 Fixed by: a test with the validator's actual message shape, "'12,50' is not a valid value for
 'decimal'", which needs "decimal" kept and "12,50" masked. Afterwards all 6 mutations were caught.
+
+## 2026-12-01 — A code fingerprint that changed with the Python version
+Error: the pinned fingerprint of the answer-check code matched on my laptop (Python 3.13) but not
+in a python:3.12 container, the version CI uses.
+Tried: hashing the syntax tree (`ast.dump`), whose output differs between Python versions; then
+hashing the tokens by number, which also shift between versions.
+Fixed by: hashing the tokens by name, without comments, blank lines and docstrings. The same
+fingerprint now comes out on 3.12 and 3.13. Lesson: anything pinned in a test has to be checked on
+the Python version CI runs, not only the one on my machine.
+

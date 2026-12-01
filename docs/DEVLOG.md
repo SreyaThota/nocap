@@ -142,7 +142,12 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   is kept only if it is a name from the official XML schemas of the pinned validator configuration;
   that list (1,419 types, 2,217 elements, 41 attributes) is read out of the validator image by a
   script, and a test checks it is unchanged. Everything else is masked.
-- Number: 313 tests pass on main. Still no real API call.
+- Later: a cached explanation now also remembers which version of the answer checks passed it.
+  Change a check and the version must change (a test pins a fingerprint of the check code), so a
+  stricter check is never handed an old answer it never saw. And the headline of a result is now a
+  fixed sentence per result type in German and English, with a count line ("2 errors, 1 warning"),
+  written from the validator's verdict only; no model writes it.
+- Number: 329 tests pass on main. Still no real API call.
 - Screenshot: TODO
 - Open question: the API key, spending cap and what may be sent to Anthropic are still my decisions
   to make before the first real explanation.
