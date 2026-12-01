@@ -143,7 +143,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
 
     def test_totals(self) -> None:
         kinds = Counter(kind for kind, _ in self.documents.values())
-        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 18})
+        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 24})
         codes = Counter(doc["summary"]["code"] for _, doc in self.documents.values())
         errors = sum(f["severity"] == "error" for _, doc in self.documents.values() for f in doc["findings"])
         self.assertEqual(
@@ -152,8 +152,8 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "valid": 100,
                 "valid_with_notes": 11,
                 "format_error": 3,
-                "vat_relevant_rule_error": 8,
-                "unclassified_rule_error": 4,
+                "vat_relevant_rule_error": 11,
+                "unclassified_rule_error": 7,
                 "other_rule_error_only": 2,
                 # 28 ZUGFeRD BASIC + EXTENDED (no XRechnung scenario for them) + not-an-invoice.xml.
                 "unknown_document_type": 29,
@@ -162,7 +162,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "profile_not_allowed": 4,
             },
         )
-        self.assertEqual(errors, 32)  # every one of them `unavailable` (test above)
+        self.assertEqual(errors, 41)  # every one of them `unavailable` (test above)
 
 
 if __name__ == "__main__":
