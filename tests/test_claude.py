@@ -282,7 +282,7 @@ class SwitchTest(unittest.TestCase):
                 claude = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", **extra})
                 self.assertIsInstance(claude, ClaudeExplainer)
                 self.assertEqual(claude.model, model)  # type: ignore[attr-defined]
-        self.assertEqual(DEFAULT_MODEL, "claude-haiku-5-5")  # LEAD 2026-11-29 22:45
+        self.assertEqual(DEFAULT_MODEL, "claude-haiku-5-5")  # cheapest first: docs/DECISIONS.md 2026-11-29
 
     def test_without_a_key_the_sdk_is_never_loaded(self) -> None:
         code = (

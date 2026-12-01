@@ -8,9 +8,9 @@ docs/PROBLEM.md ("What this means for NoCap"):
 - green / yellow: point 5, "passes the official format and business rules", never "correct".
 - the three kinds of rule error: point 4, the same fixed sentences the explanations must start with
   (nocap.prompt.CATEGORY_STATEMENTS), so the headline and the explanations can't disagree.
-- MINIMUM / BASIC-WL: point 3. A PDF without invoice XML: point 2 ("not an e-invoice", Lead
-  2026-11-28 00:45). A file NoCap refused or could not read: "We could not check this file", never
-  "invalid", because nothing was checked.
+- MINIMUM / BASIC-WL: point 3. A PDF without invoice XML: point 2 ("not an e-invoice"). A file NoCap
+  refused or could not read: "We could not check this file", never "invalid", because nothing was
+  checked.
 
 `code` is the outcome, or the invalid_reason when the outcome is invalid, so a reader of the result
 can branch on one value. `detail` counts KoSIT's messages when KoSIT was asked, and otherwise says

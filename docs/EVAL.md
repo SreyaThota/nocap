@@ -89,7 +89,7 @@ every failing case so that reading starts there.
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.
-3. The plan (Lead, 2026-11-29): record Haiku 5.5 and Opus 5.5 on the same 22 cases, keep the
+3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 22 cases, keep the
    cheaper one unless it scores clearly worse, and write both numbers here.
 
 ### Baseline

@@ -54,7 +54,7 @@ SOURCES = {
     "result-invalid-format.json": (BROKEN / "ubl-german-date-format.xml", "ubl-german-date-format-report.xml"),
     "result-unknown-document-type.json": (BROKEN / "not-an-invoice.xml", "not-an-invoice-report.xml"),
 }
-# Lead 2026-11-29 00:55: a MINIMUM/BASIC-WL PDF carries readable XML; its summary helps the user ask
+# A MINIMUM/BASIC-WL PDF carries readable XML; its summary helps the user ask
 # the sender for a real e-invoice. KoSIT is still not asked.
 PROFILE_NOT_ALLOWED = ZUGFERD / "corpus/MINIMUM/zugferd_2p1_MINIMUM_Rechnung.pdf"
 

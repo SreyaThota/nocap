@@ -165,8 +165,8 @@ def _not_checked(name: str, data: bytes, detected: Detected, reason: PreKositRea
     return {
         "file": _file(name, data, detected),
         "format": _format(detected),
-        # Lead 2026-11-29 00:55: a MINIMUM/BASIC-WL file has readable XML, and its summary tells the
-        # user which sender to ask for a real e-invoice. The other reasons have no XML to read.
+        # A MINIMUM/BASIC-WL file has readable XML, and its summary tells the user which sender to ask
+        # for a real e-invoice. The other reasons have no XML to read.
         "invoice": _summary(detected) if reason == "profile_not_allowed" else None,
         "validation": {
             "engine": None,
