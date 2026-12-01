@@ -1,7 +1,8 @@
 """The explanation cache (backend/nocap/cache.py and its use in nocap.claude). No real API call.
 
-1. The key: same prompt input + model + prompt version → same key; a change in any part of what the
-   model is told (rule text, category, tolerated, masked message, model, prompt version) → a new key.
+1. The key: same prompt input + model + prompt version + guards version → same key; a change in any
+   part of what the model is told (rule text, category, tolerated, masked message, model, prompt
+   version) or in the guards that passed the answer (guards version) → a new key.
 2. The explainer: the 2nd identical finding makes 0 API calls, in the same upload and across uploads
    (a new explainer on the same file). Only `ready` is stored: after `unavailable` the next upload
    asks again.
@@ -19,6 +20,7 @@ from contextlib import closing
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -31,6 +33,7 @@ from test_guards import plain  # noqa: E402
 from nocap.cache import DEFAULT_PATH, ExplanationCache, cache_key  # noqa: E402
 from nocap.claude import ClaudeExplainer  # noqa: E402
 from nocap.explanation import Explanation  # noqa: E402
+from nocap.guards import GUARDS_VERSION  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
 from nocap.prompt import PROMPT_VERSION, prompt_input  # noqa: E402
 from nocap.result import ApiOff, check_file, explainer_from_env  # noqa: E402
@@ -55,7 +58,7 @@ class Store(unittest.TestCase):
 class KeyTest(unittest.TestCase):
     def test_same_input_same_key(self) -> None:
         self.assertEqual(cache_key(ITEM, "m"), cache_key(prompt_input(FINDING), "m"))
-        self.assertEqual(cache_key(ITEM, "m"), cache_key(ITEM, "m", PROMPT_VERSION))
+        self.assertEqual(cache_key(ITEM, "m"), cache_key(ITEM, "m", PROMPT_VERSION, GUARDS_VERSION))
         self.assertRegex(cache_key(ITEM, "m"), r"^[0-9a-f]{64}$")
 
     def test_everything_the_model_is_told_changes_the_key(self) -> None:
@@ -63,6 +66,7 @@ class KeyTest(unittest.TestCase):
         changed = {
             "model": cache_key(ITEM, "other-model"),
             "prompt_version": cache_key(ITEM, "m", "explain-v999"),
+            "guards_version": cache_key(ITEM, "m", PROMPT_VERSION, "guards-v999"),
             "rule_id": cache_key(replace(ITEM, rule_id="BR-S-03"), "m"),
             "rule_text": cache_key(replace(ITEM, rule_texts=("[BR-S-02]-A new official wording.",)), "m"),
             "category": cache_key(replace(ITEM, category="unclassified"), "m"),
@@ -160,6 +164,16 @@ class ExplainerTest(Store):
         fake = FakeMessages(GOOD)
         ClaudeExplainer(fake.create, model="another-model", cache=self.cache).explain(FINDING)
         self.assertEqual(len(fake.requests), 1)
+
+    def test_new_guards_version_is_a_miss(self) -> None:
+        self.claude(GOOD)[0].explain(FINDING)  # stored under the current guards
+        with patch("nocap.cache.GUARDS_VERSION", "guards-v999"):
+            stricter, fake = self.claude(GOOD)
+            self.assertEqual(stricter.explain(FINDING), READY)
+        self.assertEqual(len(fake.requests), 1, "an answer the new guards never checked was served")
+        back, fake = self.claude()  # the old version's row is still there and still a hit
+        self.assertEqual(back.explain(FINDING), READY)
+        self.assertEqual(fake.requests, [])
 
     def test_broken_cache_still_explains(self) -> None:
         self.path.parent.mkdir(parents=True)
