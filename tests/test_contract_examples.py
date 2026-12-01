@@ -272,10 +272,26 @@ class StatusExamplesTest(unittest.TestCase):
                         r["file"]["name"],
                         r["created_at"],
                         r["validation"]["outcome"],
-                        # Proposal 7: nothing was counted for not_covered, so the list says null, not 0.
-                        None if r["validation"]["outcome"] == "not_covered" else r["validation"]["counts"]["error"],
+                        # KoSIT not asked → nothing was counted, so the list says null, not 0
+                        # (a red row with "0 errors" reads like red for no reason).
+                        None if r["validation"]["assessment"] is None else r["validation"]["counts"]["error"],
                     ),
                 )
+
+    def test_history_shows_every_not_asked_case(self) -> None:
+        # The list must show the UI each kind of check KoSIT was never asked about, red and neutral.
+        results = {load(n)["id"]: load(n) for n in names("result-")}
+        not_asked = {
+            r["validation"]["invalid_reason"] or r["validation"]["outcome"]
+            for r in results.values()
+            if r["validation"]["assessment"] is None
+        }
+        listed = {
+            results[i["id"]]["validation"]["invalid_reason"] or i["outcome"]
+            for i in load("checks-list.json")["items"]
+            if i["error_count"] is None
+        }
+        self.assertEqual(listed, not_asked)
 
     def test_history_items_point_to_checks(self) -> None:
         listing = load("checks-list.json")

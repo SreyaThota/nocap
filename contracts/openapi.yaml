@@ -517,7 +517,10 @@ components:
             - type: "null"
             - $ref: "#/components/schemas/Outcome"
         error_count:
-          description: KoSIT's error count. Null until the check is done, and for not_covered (nothing was counted).
+          description: >
+            KoSIT's error count. Null until the check is done, and null for every check KoSIT was not
+            asked about (validation.assessment null: not_covered, profile_not_allowed, no_embedded_xml,
+            unsafe_xml, unreadable_pdf), because nothing was counted. 0 means KoSIT ran and counted none.
           type: [integer, "null"]
           minimum: 0
         links:
