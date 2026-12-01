@@ -166,6 +166,17 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   on main.
 - Decided how "not checked" looks for ZUGFeRD BASIC/EXTENDED: its own grey result state, not red
   and not green, and the same rule for a bare XML file of those profiles as for the PDF.
+- Late evening: ZUGFeRD BASIC and EXTENDED files now get their own grey "not checked" result
+  (API 0.1.4), as a PDF and as a bare XML file. 28 official samples that used to come back red now
+  say only that my rule set doesn't cover the profile and that this says nothing about validity.
+- The explanation eval grew from 22 to 30 cases: six new broken invoices, one edit each, every one
+  run through the official validator first, for eight more rules (mostly VAT).
+- Found: a VAT breakdown whose taxable amount is 0.10 too high passes the official check. The rule
+  only fails at a difference of 1.00 or more. So "the validator found nothing" does not mean every
+  amount is right.
+- CI: the validator image build now retries a broken download up to 3 times, with the pinned
+  checksums unchanged (see FAILURES.md).
+- Number: 383 tests pass on main; eval self-check 30/30 (tests the eval, not a model).
 - Screenshot: TODO
 - Open question: the API key, spending cap and what may be sent to Anthropic are still my decisions
   to make before the first real explanation.

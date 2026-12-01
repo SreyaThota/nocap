@@ -269,3 +269,12 @@ what I decided not to say. An empty outcome already means "not finished yet" in 
 checks, so it would mean two things. The same profile is read from a bare XML file too, so the same
 invoice never gets grey as a PDF and red as XML.
 Revisit when: a validator for these profiles is added; then they get a real verdict.
+
+## 2026-12-01 — No error count when nothing was counted
+Chose: the list of past checks shows no error number (`error_count: null`) for every file the
+validator was never asked about (PDF without invoice XML, ZUGFeRD MINIMUM/BASIC-WL, refused XML, an
+unreadable PDF, and the "not checked" BASIC/EXTENDED files), over showing "0 errors" for them
+Because: the number means "errors the validator counted". For these files it counted nothing, and a
+red row with "0 errors" looks like red for no reason. One rule (no verdict, no count) is also
+simpler to explain than a special case for one state. Not built yet.
+Revisit when: the history screen is tested with real users and the empty count confuses them.
