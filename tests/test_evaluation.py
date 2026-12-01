@@ -1,0 +1,303 @@
+"""The explanation eval (backend/nocap/evaluation.py, data/eval/references.json). No real API call.
+
+1. The test set is real: every case's input is exactly what nocap.prompt builds from KoSIT's report
+   for its source files (offline for the recorded reports; Docker for all broken files and the
+   official samples with tolerated errors). No case is missing, none is invented.
+2. The references are honest: each one passes the production guards and its own checks (the
+   self-check is 22/22), stays within the input (no value from an invoice), carries the hand-check
+   TODO, and every German text is marked for review.
+3. The checks catch what they claim: a wrong who_should_fix_it, a missing subject word, a verdict, a
+   missing language, no answer, a recording for an old prompt, answers for unknown cases.
+4. Recording uses production's request and keeps the raw first answer, with tokens and cost; it
+   needs a key and never runs without one.
+"""
+
+import io
+import json
+import sys
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+import anthropic  # noqa: E402
+import httpx2  # noqa: E402
+from test_broken import broken_reports, docker_available  # noqa: E402
+from test_claude import FakeMessages, message  # noqa: E402
+from test_prompt import invoice_values  # noqa: E402
+from test_samples import TOLERATED_ERRORS  # noqa: E402
+
+from nocap import evaluation  # noqa: E402
+from nocap.claude import request_body  # noqa: E402
+from nocap.evaluation import (  # noqa: E402
+    CHECKS,
+    REFERENCES,
+    EvalError,
+    load_recording,
+    load_references,
+    main,
+    record,
+    report,
+    score,
+    score_case,
+    self_check,
+)
+from nocap.explanation import ExplanationDraft  # noqa: E402
+from nocap.kosit import parse_report, run_kosit  # noqa: E402
+from nocap.prompt import PROMPT_VERSION, PromptInput, prompt_input  # noqa: E402
+
+CASES = load_references()
+BY_ID = {case.id: case for case in CASES}
+RAW = json.loads(REFERENCES.read_text(encoding="utf-8"))
+REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
+SAMPLES = ROOT / "data" / "samples" / "xrechnung"
+BROKEN = ROOT / "data" / "broken"
+
+
+def inputs_from(sources: dict[str, bytes]) -> dict[PromptInput, set[str]]:
+    """Every error's prompt input in these reports, with the source files it came from."""
+    found: dict[PromptInput, set[str]] = {}
+    for source, report_xml in sources.items():
+        for finding in parse_report(report_xml).findings:
+            if finding.severity == "error":
+                found.setdefault(prompt_input(finding), set()).add(source)
+    return found
+
+
+def draft(case_id: str, **changes: object) -> ExplanationDraft:
+    """The reference of a case, with some fields replaced (en.what_is_wrong → en__what_is_wrong)."""
+    data = BY_ID[case_id].reference.model_dump()
+    for key, value in changes.items():
+        if "__" in key:
+            lang, field = key.split("__")
+            data[lang][field] = value
+        else:
+            data[key] = value
+    return ExplanationDraft.model_validate(data)
+
+
+def recording(responses: dict[str, object], prompt_version: str = PROMPT_VERSION) -> dict[str, object]:
+    return {
+        "model": "test-model",
+        "prompt_version": prompt_version,
+        "recorded_on": "2026-12-01",
+        "responses": responses,
+    }
+
+
+class TestSetTest(unittest.TestCase):
+    def test_one_case_per_distinct_input_with_unique_ids(self) -> None:
+        self.assertEqual(len(CASES), 22)
+        self.assertEqual(len(BY_ID), len(CASES))
+        self.assertEqual(len({case.input for case in CASES}), len(CASES))
+        self.assertEqual([c.id for c in CASES], sorted(c.id for c in CASES))
+
+    def test_case_id_is_rule_id_and_tolerated_flag(self) -> None:
+        for case in CASES:
+            with self.subTest(case.id):
+                suffix = "-tolerated" if case.input.tolerated else ""
+                self.assertEqual(case.id, case.input.rule_id + suffix)
+
+    def test_every_error_in_the_recorded_reports_is_a_case(self) -> None:
+        recorded = {
+            "ubl-no-buyer-reference": "ubl-no-buyer-reference-report.xml",
+            "ubl-german-date-format": "ubl-german-date-format-report.xml",
+            "cii-no-seller-vat-id": "cii-no-seller-vat-id-report.xml",
+            "ubl-truncated": "ubl-truncated-report.xml",
+            "extension/05.01a-INVOICE_ubl.xml": "05.01a-INVOICE_ubl-report.xml",
+        }
+        found = inputs_from({source: (REPORTS / name).read_bytes() for source, name in recorded.items()})
+        self.assertEqual(len(found), 7)
+        by_input = {case.input: case for case in CASES}
+        for item, sources in found.items():
+            with self.subTest(item.rule_id):
+                self.assertIn(item, by_input, "KoSIT produces this input but no case has it")
+                self.assertLessEqual(sources, set(by_input[item].sources))
+
+    def test_sources_are_broken_files_or_samples_with_tolerated_errors(self) -> None:
+        broken = {p.stem for p in BROKEN.glob("*.xml")}
+        for case in CASES:
+            with self.subTest(case.id):
+                allowed = set(TOLERATED_ERRORS) if case.input.tolerated else broken
+                self.assertTrue(case.sources)
+                self.assertLessEqual(set(case.sources), allowed)
+
+    @unittest.skipUnless(docker_available(), "Docker is not available")
+    def test_inputs_are_exactly_what_kosit_produces_now(self) -> None:
+        sources = dict(broken_reports())
+        for name in TOLERATED_ERRORS:
+            sources[name] = run_kosit(SAMPLES / name).report_xml
+        found = inputs_from(sources)
+        self.assertEqual({c.input: set(c.sources) for c in CASES}, found)
+
+
+class ReferenceTest(unittest.TestCase):
+    def test_self_check_passes_every_case(self) -> None:
+        failed = {s.case_id: s.failed for s in self_check(CASES) if not s.passed}
+        self.assertEqual(failed, {})
+
+    def test_marked_as_not_yet_hand_checked(self) -> None:
+        self.assertEqual(RAW["hand_checked_by"], "TODO(Sreya)")
+        self.assertIn("TODO(de-review)", RAW["about"])
+
+    def test_no_invoice_value_in_any_reference(self) -> None:
+        values = set().union(*(invoice_values(p) for p in BROKEN.glob("*.xml")))
+        values |= {"DE 123456789", "04011000-12345-03", "26.08", "22.05", "336.99", "EURO", "04.04.2016"}
+        for case in CASES:
+            text = json.dumps(case.reference.model_dump(), ensure_ascii=False)
+            with self.subTest(case.id):
+                self.assertEqual([v for v in values if v in text], [])
+
+    def test_every_must_mention_word_is_in_the_reference_what_is_wrong(self) -> None:
+        # Each group lists accepted words; the reference itself uses one of them (checked by the
+        # self-check). Here: no group is empty, and no word is so short it matches anything.
+        for case in CASES:
+            for lang in ("de", "en"):
+                with self.subTest(case.id, lang=lang):
+                    self.assertTrue(case.must_mention[lang])
+                    for group in case.must_mention[lang]:
+                        self.assertTrue(group)
+                        self.assertTrue(all(len(word) >= 3 for word in group))
+
+    def test_tolerated_cases_do_not_ask_for_a_corrected_invoice(self) -> None:
+        # KoSIT recommends accepting these; the reference only asks the sender to fix future ones.
+        for case in CASES:
+            if case.input.tolerated:
+                with self.subTest(case.id):
+                    self.assertNotIn("corrected", case.reference.en.what_to_do)
+                    self.assertNotIn("korrigierte", case.reference.de.what_to_do)
+
+
+class ScoreTest(unittest.TestCase):
+    def test_good_answer_passes(self) -> None:
+        self.assertEqual(score_case(BY_ID["BR-DE-15"], draft("BR-DE-15")).failed, ())
+
+    def test_no_answer_fails_every_check(self) -> None:
+        result = score_case(BY_ID["BR-DE-15"], None)
+        self.assertEqual(result.failed, ("answered",))
+        self.assertEqual([result.passed_check(name) for name in CHECKS], [False] * 4)
+
+    def test_wrong_who_is_caught(self) -> None:
+        result = score_case(BY_ID["BR-DE-15"], draft("BR-DE-15", who_should_fix_it="sender"))
+        self.assertEqual(result.failed, ("who:sender",))
+        self.assertTrue(result.passed_check("guards"))
+
+    def test_missing_subject_is_caught_per_language(self) -> None:
+        result = score_case(BY_ID["BR-DE-3"], draft("BR-DE-3", en__what_is_wrong="A field is missing (BT-37)."))
+        self.assertEqual(result.failed, ("grounded:en:city",))
+
+    def test_subject_must_be_in_what_is_wrong_not_elsewhere(self) -> None:
+        text = "Ein Pflichtfeld fehlt in der Rechnung (BT-37)."
+        result = score_case(BY_ID["BR-DE-3"], draft("BR-DE-3", de__what_is_wrong=text))
+        self.assertEqual(result.failed, ("grounded:de:Ort",))
+
+    def test_guard_failures_are_reported_with_their_reason(self) -> None:
+        verdict = "The buyer reference (BT-10) is missing, so this is not a valid invoice."
+        result = score_case(BY_ID["BR-DE-15"], draft("BR-DE-15", en__what_is_wrong=verdict))
+        self.assertEqual(result.failed, ("guards:verdict:en",))
+        english = BY_ID["BR-DE-15"].reference.en.model_dump()
+        result = score_case(BY_ID["BR-DE-15"], draft("BR-DE-15", de=english))
+        self.assertIn("guards:language:de", result.failed)
+        self.assertIn("guards:fixed_sentence:de", result.failed)
+
+    def test_case_without_answer_counts_as_not_answered(self) -> None:
+        scores = score(CASES, {"BR-DE-15": draft("BR-DE-15")})
+        self.assertEqual(sum(s.passed for s in scores), 1)
+        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 21)
+
+    def test_report_counts_each_check(self) -> None:
+        scores = [
+            score_case(BY_ID["BR-DE-15"], draft("BR-DE-15")),
+            score_case(BY_ID["BR-DE-15"], draft("BR-DE-15", who_should_fix_it="sender")),
+            score_case(BY_ID["BR-DE-3"], None),
+        ]
+        calls = [{"ms": 900, "cost_usd": "0.0012"}, {"ms": 1100, "cost_usd": "0.0013"}, {"ms": 50, "cost_usd": None}]
+        text = report("t", scores, calls)
+        self.assertIn("| answered (a draft that fits the schema came back) | 2/3 |", text)
+        self.assertIn("| who_should_fix_it = reference | 1/3 |", text)
+        self.assertIn("| **all four** | **1/3** |", text)
+        self.assertIn("Requests: 3, cost 0.002500 USD (1 without a price), latency median 900 ms, max 1100 ms", text)
+        self.assertIn("- BR-DE-15: who:sender", text)
+        self.assertIn("- BR-DE-3: answered", text)
+
+
+class RecordingFileTest(unittest.TestCase):
+    def load(self, data: dict[str, object]) -> evaluation.Recording:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp, "rec.json")
+            path.write_text(json.dumps(data), encoding="utf-8")
+            return load_recording(path, CASES)
+
+    def test_off_schema_draft_counts_as_not_answered(self) -> None:
+        bad = BY_ID["BR-DE-15"].reference.model_dump()
+        bad["en"]["what_is_wrong"] = "x" * 401
+        rec = self.load(recording({"BR-DE-15": {"draft": bad, "call": None}, "BR-DE-3": {"draft": None}}))
+        self.assertEqual(rec.drafts, {"BR-DE-15": None, "BR-DE-3": None})
+
+    def test_answers_for_unknown_cases_are_refused(self) -> None:
+        with self.assertRaises(EvalError):
+            self.load(recording({"BR-XX-1": {"draft": None}}))
+
+    def test_cli_skips_a_recording_for_another_prompt_and_scores_a_current_one(self) -> None:
+        good = {c.id: {"draft": c.reference.model_dump(), "call": None} for c in CASES}
+        with TemporaryDirectory() as tmp:
+            old, new = Path(tmp, "old.json"), Path(tmp, "new.json")
+            old.write_text(json.dumps(recording({}, prompt_version="explain-v0")), encoding="utf-8")
+            new.write_text(json.dumps(recording(good)), encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main([str(old), str(new)]), 0)
+        self.assertIn("Skipped: recorded for explain-v0", out.getvalue())
+        self.assertIn("| **all four** | **22/22** |", out.getvalue())
+
+    def test_cli_without_arguments_runs_the_self_check(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main([]), 0)
+        self.assertIn("References scored as answers (self-check)", out.getvalue())
+        self.assertIn("| **all four** | **22/22** |", out.getvalue())
+
+
+class RecordTest(unittest.TestCase):
+    def test_uses_production_request_and_keeps_the_raw_first_answer(self) -> None:
+        cases = [BY_ID["BR-DE-15"], BY_ID["BR-DE-3"], BY_ID["BR-CO-14"], BY_ID["BR-DE-7"]]
+        rejected = draft("BR-DE-3", en__what_is_wrong="The seller's city (BT-37) is missing, so it is not compliant.")
+        request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+        fake = FakeMessages(
+            message(json.dumps(cases[0].reference.model_dump())),
+            message(json.dumps(rejected.model_dump())),
+            message("{", stop_reason="max_tokens"),
+            anthropic.APIConnectionError(request=request),
+        )
+        data = record(fake.create, "claude-haiku-5-5", cases, today=date(2026, 12, 1))
+        self.assertEqual(fake.requests, [request_body(c.input, "claude-haiku-5-5") for c in cases])
+        self.assertEqual((data["prompt_version"], data["recorded_on"]), (PROMPT_VERSION, "2026-12-01"))
+        responses = data["responses"]
+        outcomes = [responses[c.id]["call"]["outcome"] for c in cases]
+        self.assertEqual(outcomes, ["ready", "rejected", "invalid_output", "api_error"])
+        # A rejected draft is kept as it came: the eval scores it, production would have retried.
+        self.assertEqual(responses["BR-DE-3"]["draft"], rejected.model_dump())
+        self.assertEqual(responses["BR-DE-3"]["call"]["rejected"], ["verdict:en"])
+        self.assertIsNone(responses["BR-CO-14"]["draft"])
+        self.assertEqual(responses["BR-DE-7"]["call"]["error"], "APIConnectionError")
+        self.assertIsNotNone(responses["BR-DE-15"]["call"]["cost_usd"])
+        scores = score(
+            cases, {k: v["draft"] and ExplanationDraft.model_validate(v["draft"]) for k, v in responses.items()}
+        )
+        self.assertEqual([s.passed for s in scores], [True, False, False, False])
+
+    def test_record_without_key_refuses_and_calls_nothing(self) -> None:
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(main(["record", "out.json"], env={}), 2)
+        self.assertIn("needs ANTHROPIC_API_KEY", err.getvalue())
+        self.assertFalse(Path("out.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

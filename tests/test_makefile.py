@@ -52,6 +52,12 @@ class RootMakefileTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("usage: make cost-report LOG=", proc.stdout)
 
+    def test_eval_scores_offline_from_backend(self) -> None:
+        proc = make("-n", "eval")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("cd backend && ../.venv/bin/python -m nocap.evaluation", proc.stdout)
+        self.assertNotIn("record", proc.stdout)
+
 
 @unittest.skipUnless(shutil.which("make") and docker_available(), "make or Docker is not available")
 class RootMakefileRealRunTest(unittest.TestCase):

@@ -74,3 +74,7 @@ jobs:
         env:
           NOCAP_REQUIRE_SAMPLES: "1"
         run: .venv/bin/python tests/ci.py
+
+      # Scores the explanation references and any committed model recordings. No API call.
+      - name: Explanation eval (offline)
+        run: make eval
