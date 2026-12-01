@@ -207,6 +207,7 @@ class BrokenFilesTest(unittest.TestCase):
         "cii-grand-total-mismatch": {"totals.with_vat": Decimal("336.99")},
         "cii-no-seller-postcode": {"seller.postcode": None},
         "cii-wrong-vat-rate": {"vat_breakdown.0.rate": Decimal("19")},
+        "cii-no-buyer-postcode": {"buyer.postcode": None},
     }
 
     def test_every_broken_cii_file_is_covered(self) -> None:

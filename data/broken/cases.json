@@ -275,6 +275,24 @@
       }
     },
     {
+      "id": "ubl-no-buyer-city",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Buyer city (BT-52) removed",
+      "edits": [
+        {
+          "find": "\n                <cbc:CityName>[Buyer city]</cbc:CityName>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-8"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",
@@ -421,6 +439,24 @@
           "BR-CO-17",
           "BR-S-08",
           "BR-S-09"
+        ]
+      }
+    },
+    {
+      "id": "cii-no-buyer-postcode",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Buyer post code (BT-53) removed",
+      "edits": [
+        {
+          "find": "<ram:PostcodeCode>12345</ram:PostcodeCode>\n                    <ram:LineOne>[Buyer address line 1]</ram:LineOne>",
+          "replace": "<ram:LineOne>[Buyer address line 1]</ram:LineOne>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DE-9"
         ]
       }
     },

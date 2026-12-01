@@ -31,6 +31,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-wrong-net-total` | Total without VAT (BT-109) 314.87 instead of 314.86 | BR-CO-13, BR-CO-15 |
 | `ubl-exemption-reason-on-standard-rate` | VAT exemption reason (BT-120) on the standard-rated breakdown | BR-S-10 |
 | `ubl-malformed-skonto` | Skonto line in the payment terms (BT-20) with a decimal comma | BR-DE-18 |
+| `ubl-no-buyer-city` | Buyer city (BT-52) removed | BR-DE-8 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -39,6 +40,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-grand-total-mismatch` | Total with VAT 336.99 instead of 336.90 | BR-CO-15, BR-CO-16 |
 | `cii-no-seller-postcode` | Seller post code (BT-38) removed | BR-DE-4 |
 | `cii-wrong-vat-rate` | VAT breakdown rate (BT-119) 19 while the lines say 7 | BR-CO-17, BR-S-08, BR-S-09 |
+| `cii-no-buyer-postcode` | Buyer post code (BT-53) removed | BR-DE-9 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
 ## What these files taught us

@@ -14,19 +14,21 @@ tests the eval itself, not a model.
 
 ### Test set
 
-[`data/eval/references.json`](../data/eval/references.json): **30 cases**, one per distinct prompt
+[`data/eval/references.json`](../data/eval/references.json): **32 cases**, one per distinct prompt
 input that our test files produce. A prompt input is exactly what the model is sent for one error
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- the 24 broken files in [`data/broken`](../data/broken) → 26 inputs (some rules fail in several
+- the 26 broken files in [`data/broken`](../data/broken) → 28 inputs (some rules fail in several
   files with the same input, e.g. BR-CO-15 in four);
 - the 4 official KoSIT samples with errors KoSIT tolerates → 4 inputs (BR-CL-10, BR-CL-13, BR-CL-21,
   and BR-CO-16 a second time, now with `tolerated: true`).
 
 The first version had 22; six more broken files (2026-12-01) added eight rules, chosen where the
 mistake is about VAT or a German XRechnung field: BR-CO-09, BR-CO-13, BR-CO-17, BR-S-08, BR-S-09,
-BR-S-10, BR-DE-4, BR-DE-18. Adding cases means adding broken files with new rules, not inventing
+BR-S-10, BR-DE-4, BR-DE-18. Two more (BR-DE-8 buyer city, BR-DE-9 buyer post code) followed once
+the KoSIT/FeRD table (L-19) was re-read: it lists the buyer's full address (BG-8, BT-50..55) on
+its own unconditional row under § 14 Abs. 4 Nr. 1 UStG, like the seller's. Adding cases means adding broken files with new rules, not inventing
 inputs: a test runs every source through the
 pinned KoSIT image and fails if the set of inputs differs from the references in any way.
 
@@ -56,6 +58,8 @@ what_to_do in DE and EN), written from the prompt input alone, the same limits t
 | BR-DE-3 | vat_relevant | no | sender |
 | BR-DE-4 | vat_relevant | no | sender |
 | BR-DE-7 | unclassified | no | sender |
+| BR-DE-8 | vat_relevant | no | sender |
+| BR-DE-9 | vat_relevant | no | sender |
 | BR-S-02 | vat_relevant | no | sender |
 | BR-S-08 | vat_relevant | no | sender |
 | BR-S-09 | vat_relevant | no | sender |
@@ -68,7 +72,9 @@ what_to_do in DE and EN), written from the prompt input alone, the same limits t
 | generic-error | format | no | sender |
 
 BR-DE-15 (buyer reference, BT-10) is `both`: the sender writes it, but the value is a reference
-the buyer gives (the prompt uses this as its example for `both`).
+the buyer gives (the prompt uses this as its example for `both`). BR-DE-8 and BR-DE-9 (the buyer's
+city and post code) stay `sender`: the sender already needs the buyer's address to send the
+invoice at all, so it is not something only the recipient knows.
 
 ### Checks
 
@@ -95,17 +101,17 @@ every failing case so that reading starts there.
 1. `ANTHROPIC_API_KEY=… NOCAP_MODEL=… python -m nocap.evaluation record ../data/eval/recorded/<model>-<date>.json`
    (from `backend/`): one request per case, built by the same code as production
    (`nocap.claude.request_body`). The **first** answer is kept raw, before any guard and without
-   production's one retry, with tokens, cost (USD) and latency. 30 requests; paid.
+   production's one retry, with tokens, cost (USD) and latency. 32 requests; paid.
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.
-3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 30 cases, keep the
+3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 32 cases, keep the
    cheaper one unless it scores clearly worse, and write both numbers here.
 
 ### Baseline
 
 The fallback is the baseline: with the API off, or when an answer fails a guard, the user sees
-KoSIT's own message and no explanation (`unavailable`). That scores **0/30 answered** by definition,
+KoSIT's own message and no explanation (`unavailable`). That scores **0/32 answered** by definition,
 so the real question for a model is not "does it beat 0" but how many of its answers pass all four
 checks, and what fails in the rest.
 
@@ -113,7 +119,7 @@ checks, and what fails in the rest.
 
 | Date | What | Prompt | answered | guards | who | grounded | all four |
 |---|---|---|---|---|---|---|---|
-| 2026-12-01 | References scored as answers (self-check of the eval, not a model) | explain-v1 | 30/30 | 30/30 | 30/30 | 30/30 | 30/30 |
+| 2026-12-01 | References scored as answers (self-check of the eval, not a model) | explain-v1 | 32/32 | 32/32 | 32/32 | 32/32 | 32/32 |
 | — | claude-haiku-5-5 | — | TODO: not measured (no API key) | | | | |
 | — | claude-opus-5-5 | — | TODO: not measured (no API key) | | | | |
 
@@ -123,11 +129,11 @@ other. If a guard gets stricter and rejects a reference, CI fails before any mod
 ### What did not work / limits
 
 - The first version had fewer cases than planned (22, not ~30), because the test files only
-  produced 22 distinct inputs. Six new broken files brought it to 30.
+  produced 22 distinct inputs. Six new broken files brought it to 30, two buyer-address files to 32.
 - A wrong amount can pass. KoSIT's BR-S-08 check accepts a taxable amount per VAT rate that is less
   than 1.00 off the sum of the lines: a breakdown 0.10 too high passed the pinned validator, 1.00
   too high failed (data/broken/README.md). The eval only has mistakes KoSIT reports.
-- Four of the 30 are schema/XML errors where the model sees only KoSIT's masked message, never a
+- Four of the 32 are schema/XML errors where the model sees only KoSIT's masked message, never a
   rule text; these are the hardest to explain without guessing.
 - The references are written by the same team that wrote the guards. Until Sreya has checked them
   (and a native speaker the German), they are a consistency check, not ground truth.

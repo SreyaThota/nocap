@@ -23,6 +23,14 @@
       "cardinality": "1",
       "conditional": false
     },
+    "nr1-buyer-address": {
+      "ref": "§ 14 Abs. 4 Nr. 1 UStG",
+      "detail": "vollständige Anschrift des Leistungsempfängers",
+      "page": 2,
+      "terms": ["BG-8", "BT-50", "BT-51", "BT-163", "BT-52", "BT-53", "BT-54", "BT-55"],
+      "cardinality": "1",
+      "conditional": false
+    },
     "nr2-seller-tax-number": {
       "ref": "§ 14 Abs. 4 Nr. 2 UStG",
       "detail": "Steuernummer oder Umsatzsteuer-Identifikationsnummer des leistenden Unternehmers",
@@ -173,6 +181,22 @@
       "category_source": "L-19",
       "affects": {"BT-38": "nr1-seller-address"},
       "reason": "XRechnung rule, but BT-38 (seller post code) is part of the seller's full address the table requires."
+    },
+    "BR-DE-8": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-52"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-52": "nr1-buyer-address"},
+      "reason": "XRechnung rule, but BT-52 (buyer city) is part of the buyer's full address the table requires."
+    },
+    "BR-DE-9": {
+      "layer": "xrechnung",
+      "rule_terms": ["BT-53"],
+      "category": "vat_relevant",
+      "category_source": "L-19",
+      "affects": {"BT-53": "nr1-buyer-address"},
+      "reason": "XRechnung rule, but BT-53 (buyer post code) is part of the buyer's full address the table requires."
     },
     "BR-DE-15": {
       "layer": "xrechnung",

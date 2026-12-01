@@ -238,6 +238,7 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-wrong-net-total": {"totals.without_vat": Decimal("314.87")},
         "ubl-exemption-reason-on-standard-rate": {},  # exemption reasons are not in the model
         "ubl-malformed-skonto": {},  # payment terms are not in the model
+        "ubl-no-buyer-city": {"buyer.city": None},
     }
 
     def test_every_broken_ubl_file_is_covered(self) -> None:
