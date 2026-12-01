@@ -751,9 +751,10 @@ components:
           type: [string, "null"]
           enum: [MINIMUM, BASIC-WL, BASIC, EN16931, EXTENDED, null]
           description: >
-            ZUGFeRD/Factur-X profile named by the embedded XML's BT-24; null for plain XML or a BT-24 NoCap
-            does not know (that file still goes to KoSIT). MINIMUM and BASIC-WL are not e-invoices. BASIC and
-            EXTENDED are not sent to KoSIT either (outcome not_covered).
+            ZUGFeRD/Factur-X profile named by BT-24 of a CII invoice, inside a PDF or uploaded as bare XML;
+            null for UBL or a BT-24 NoCap does not know (e.g. XRechnung; that file still goes to KoSIT).
+            MINIMUM and BASIC-WL are not e-invoices. BASIC and EXTENDED are not sent to KoSIT either
+            (outcome not_covered).
         customization_id:
           type: [string, "null"]
           description: BT-24 exactly as in the file.

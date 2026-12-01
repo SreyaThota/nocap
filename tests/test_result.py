@@ -230,6 +230,10 @@ class HintsTest(unittest.TestCase):
         self.assertEqual(body["hints"], [])
 
 
+# The MINIMUM and BASIC-WL PDFs downloaded by data/samples/zugferd/fetch.py (no FeRD folder for them).
+BARE_NOT_ALLOWED = sorted((ZUGFERD / "corpus").rglob("*.pdf"))
+
+
 class NotCoveredTest(unittest.TestCase):
     """Proposal 7: every official BASIC and EXTENDED PDF is decided before KoSIT, as not_covered."""
 
@@ -257,6 +261,38 @@ class NotCoveredTest(unittest.TestCase):
                 self.assertIsNotNone(document["invoice"])  # the XML is read, never the picture
                 profiles[profile] += 1
         self.assertEqual(profiles, {"BASIC": 3, "EXTENDED": 25})
+
+    def test_the_same_xml_uploaded_bare(self) -> None:
+        # Proposal 7 (b): the embedded XML on its own is decided the same way as its PDF, never sent to
+        # KoSIT (which would answer "no scenario matched", i.e. red unknown_document_type).
+        ferd = ZUGFERD / "ferd-2.5.2"
+        if not present(ferd, self) or not present(ZUGFERD / "corpus", self):
+            self.skipTest("ZUGFeRD samples not downloaded (python data/samples/zugferd/fetch.py)")
+        schema = validator_for(load_spec(), "/components/schemas/CheckResult")
+        seen: Counter[tuple[str | None, str]] = Counter()
+        for path in sorted(ferd.rglob("*_fx.pdf")) + BARE_NOT_ALLOWED:
+            xml = detect(path.read_bytes()).xml
+            assert xml is not None
+            profile = detect(xml).profile
+            if profile not in ("MINIMUM", "BASIC-WL", "BASIC", "EXTENDED"):
+                continue
+            with self.subTest(path.name):
+                checked = check_file("factur-x.xml", xml, checked_on=date(2099, 1, 1), validate=never_called)
+                self.assertIsNone(checked.kosit)
+                document = result_document("5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51", NOW, NOW, NOW, checked)
+                schema.validate(document)
+                self.assertEqual(document["format"]["container"], "xml")
+                self.assertEqual(document["format"]["profile"], profile)
+                self.assertIsNotNone(document["invoice"])
+                self.assertEqual((document["findings"], document["hints"]), ([], []))
+                seen[(document["validation"]["invalid_reason"], document["summary"]["code"])] += 1
+        self.assertEqual(
+            seen,
+            {
+                (None, "profile_not_covered"): 28,
+                ("profile_not_allowed", "profile_not_allowed"): 4,  # 2 MINIMUM + 2 BASIC-WL
+            },
+        )
 
 
 @unittest.skipUnless(docker_available(), "Docker is not available")

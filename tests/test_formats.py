@@ -77,7 +77,7 @@ class XRechnungSamplesTest(unittest.TestCase):
                 expected = "ubl" if path.stem.endswith("_ubl") else "cii"
                 self.assertEqual((d.container, d.syntax, d.problem), ("xml", expected, None))
                 self.assertEqual(d.xml, path.read_bytes())
-                self.assertIsNone(d.profile)  # profile is a ZUGFeRD (PDF) notion
+                self.assertIsNone(d.profile)  # XRechnung's BT-24 names no ZUGFeRD profile, even in CII
                 self.assertTrue(d.customization_id and d.customization_id.startswith(XRECHNUNG_3_0))
                 syntaxes[expected] += 1
         self.assertGreater(min(syntaxes.values()), 0)
@@ -141,6 +141,27 @@ class ZugferdSamplesTest(unittest.TestCase):
                 self.assert_invoice_pdf(d, s["profile"])
                 self.assertFalse(d.profile_allowed)
 
+    def test_embedded_xml_uploaded_bare_keeps_its_profile(self) -> None:
+        # The same XML without the PDF around it is the same invoice: same BT-24, same profile, so a bare
+        # BASIC file is not_covered and a bare MINIMUM file is not an e-invoice, exactly like their PDFs.
+        pdfs = [fetch.FILES / s["dest"] for s in self.sources if s["kind"] == "file"]
+        for s in (s for s in self.sources if s["kind"] == "zip"):
+            pdfs += sorted((fetch.FILES / s["dest"]).rglob("*_fx.pdf"))
+        seen: dict[str | None, int] = {}
+        for pdf in pdfs:
+            with self.subTest(pdf.name):
+                inside = detect(pdf.read_bytes())
+                assert inside.xml is not None
+                bare = detect(inside.xml)
+                self.assertEqual((bare.container, bare.syntax, bare.problem), ("xml", "cii", None))
+                self.assertEqual(bare.xml, inside.xml)
+                self.assertEqual(
+                    (bare.profile, bare.profile_allowed, bare.profile_covered, bare.pre_kosit_reason),
+                    (inside.profile, inside.profile_allowed, inside.profile_covered, inside.pre_kosit_reason),
+                )
+                seen[bare.profile] = seen.get(bare.profile, 0) + 1
+        self.assertEqual(seen, {"MINIMUM": 2, "BASIC-WL": 2, "BASIC": 3, "EN16931": 25, "EXTENDED": 25})
+
     def test_pdfs_without_an_invoice_inside(self) -> None:
         root = fetch.FILES / "ferd-2.5.2"
         reports = sorted(root.rglob("*_validation_report.pdf"))
@@ -167,6 +188,16 @@ class SyntheticPdfTest(unittest.TestCase):
         ubl = (XRECHNUNG / "standard" / "01.01a-INVOICE_ubl.xml").read_bytes()
         d = detect(pdf_with({"factur-x.xml": ubl}))
         self.assertEqual((d.syntax, d.profile, d.problem), ("ubl", None, None))
+
+    def test_bare_cii_has_a_profile_and_bare_ubl_never(self) -> None:
+        d = detect(MINIMAL_CII)
+        self.assertEqual((d.container, d.syntax, d.profile), ("xml", "cii", "MINIMUM"))
+        self.assertEqual(d.pre_kosit_reason, "profile_not_allowed")
+        # A UBL file naming a Factur-X guideline is still no ZUGFeRD: KoSIT decides what it is.
+        ubl = (XRECHNUNG / "standard" / "01.01a-INVOICE_ubl.xml").read_bytes()
+        ubl = ubl.replace(XRECHNUNG_3_0.encode(), b"urn:factur-x.eu:1p0:minimum", 1)
+        d = detect(ubl)
+        self.assertEqual((d.syntax, d.customization_id, d.profile), ("ubl", "urn:factur-x.eu:1p0:minimum", None))
 
     def test_broken_pdf(self) -> None:
         for name, data in {"header only": b"%PDF-1.7\n", "garbage": b"%PDF-1.4\n" + bytes(range(256)) * 4}.items():
