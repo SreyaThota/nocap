@@ -130,7 +130,8 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
             with self.subTest(name):
                 self.schema.validate(doc)
                 validation, summary = doc["validation"], doc["summary"]
-                self.assertEqual(summary["code"], validation["invalid_reason"] or validation["outcome"])
+                expected = "profile_not_covered" if validation["outcome"] == "not_covered" else None
+                self.assertEqual(summary["code"], expected or validation["invalid_reason"] or validation["outcome"])
                 for lang in ("de", "en"):
                     self.assertTrue(summary[lang]["headline"].strip())
                 asked = validation["assessment"] is not None
@@ -155,8 +156,9 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "vat_relevant_rule_error": 8,
                 "unclassified_rule_error": 4,
                 "other_rule_error_only": 2,
-                # 28 ZUGFeRD BASIC + EXTENDED (no XRechnung scenario for them) + not-an-invoice.xml.
-                "unknown_document_type": 29,
+                "unknown_document_type": 1,  # not-an-invoice.xml
+                # 28 ZUGFeRD BASIC + EXTENDED: no XRechnung scenario for them, so KoSIT is not asked.
+                "profile_not_covered": 28,
                 # 53 FeRD validation-report PDFs + 6 attachment PDFs (plain PDFs, no invoice XML).
                 "no_embedded_xml": 59,
                 "profile_not_allowed": 4,

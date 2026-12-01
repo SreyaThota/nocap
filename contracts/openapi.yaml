@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.3
+  version: 0.1.4
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -15,11 +15,14 @@ info:
     - `validation.assessment` is KoSIT's accept/reject, copied verbatim. It is the only source of truth.
     `validation.outcome` (the colour) is derived from it and never decided by NoCap or by an AI model.
     `assessment` is null only when KoSIT was never asked (a PDF without invoice XML, a ZUGFeRD MINIMUM or
-    BASIC-WL file, XML refused for security, an unreadable PDF); `invalid_reason` then says which. NoCap
-    never invents a KoSIT verdict.
+    BASIC-WL file, XML refused for security, an unreadable PDF); `invalid_reason` then says which. A
+    ZUGFeRD BASIC or EXTENDED file is not sent either, because the official rule set NoCap runs has no
+    scenario for it: its outcome is `not_covered` (neutral, neither red nor green). NoCap never invents a
+    KoSIT verdict.
 
     - `summary` is the result's headline in German and English from a fixed template, never from an AI
-    model; its `code` is `validation.outcome`, or `validation.invalid_reason` when the outcome is invalid.
+    model; its `code` is `validation.outcome`, or `validation.invalid_reason` when the outcome is invalid,
+    or `profile_not_covered` when it is `not_covered`.
     Show the sentences as sent.
 
     - `findings` are KoSIT messages only. `hints` are NoCap's own sanity hints, kept separate so a hint
@@ -188,6 +191,10 @@ paths:
                   externalValue: examples/result-no-embedded-xml.json
                 profile_not_allowed:
                   externalValue: examples/result-profile-not-allowed.json
+                profile_not_covered_basic:
+                  externalValue: examples/result-profile-not-covered-basic.json
+                profile_not_covered_extended:
+                  externalValue: examples/result-profile-not-covered-extended.json
                 unsafe_xml:
                   externalValue: examples/result-unsafe-xml.json
                 unreadable_pdf:
@@ -510,6 +517,7 @@ components:
             - type: "null"
             - $ref: "#/components/schemas/Outcome"
         error_count:
+          description: KoSIT's error count. Null until the check is done, and for not_covered (nothing was counted).
           type: [integer, "null"]
           minimum: 0
         links:
@@ -522,11 +530,13 @@ components:
 
     Outcome:
       type: string
-      enum: [valid, valid_with_notes, invalid]
+      enum: [valid, valid_with_notes, invalid, not_covered]
       description: >
         Derived from KoSIT, never decided: reject → invalid (red); accept with any error (tolerated) or
         warning → valid_with_notes (yellow); otherwise valid (green). Information messages stay green.
-        NoCap's hints never change the colour: only KoSIT decides it.
+        not_covered (neutral, neither red nor green): KoSIT was not asked because the official rule set
+        NoCap runs has no scenario for this ZUGFeRD profile (BASIC, EXTENDED); it says nothing about
+        validity. NoCap's hints never change the colour: only KoSIT decides it.
 
     CheckResult:
       type: object
@@ -671,6 +681,8 @@ components:
           then: { properties: { validation: { properties: { invalid_reason: { const: unsafe_xml } } } } }
         - if: { required: [summary], properties: { summary: { properties: { code: { const: unreadable_pdf } } } } }
           then: { properties: { validation: { properties: { invalid_reason: { const: unreadable_pdf } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: profile_not_covered } } } } }
+          then: { properties: { validation: { properties: { outcome: { const: not_covered } } } } }
 
     ResultSummary:
       type: object
@@ -683,7 +695,9 @@ components:
       properties:
         code:
           type: string
-          description: validation.outcome, or validation.invalid_reason when the outcome is invalid.
+          description: >
+            validation.outcome, or validation.invalid_reason when the outcome is invalid, or
+            profile_not_covered when the outcome is not_covered.
           enum:
             - valid
             - valid_with_notes
@@ -696,6 +710,7 @@ components:
             - profile_not_allowed
             - unsafe_xml
             - unreadable_pdf
+            - profile_not_covered
         de:
           $ref: "#/components/schemas/ResultSummaryText"
         en:
@@ -737,7 +752,8 @@ components:
           enum: [MINIMUM, BASIC-WL, BASIC, EN16931, EXTENDED, null]
           description: >
             ZUGFeRD/Factur-X profile named by the embedded XML's BT-24; null for plain XML or a BT-24 NoCap
-            does not know (that file still goes to KoSIT). MINIMUM and BASIC-WL are not e-invoices.
+            does not know (that file still goes to KoSIT). MINIMUM and BASIC-WL are not e-invoices. BASIC and
+            EXTENDED are not sent to KoSIT either (outcome not_covered).
         customization_id:
           type: [string, "null"]
           description: BT-24 exactly as in the file.
@@ -905,7 +921,7 @@ components:
           enum: [accept, reject, null]
           description: >
             KoSIT's verdict, copied verbatim. The only source of truth. Null when KoSIT was not asked; then
-            invalid_reason says why (never an invented verdict).
+            invalid_reason or, for not_covered, summary.code says why (never an invented verdict).
         outcome:
           $ref: "#/components/schemas/Outcome"
         invalid_reason:
@@ -958,13 +974,30 @@ components:
                 type: string
           else:
             properties:
-              assessment:
-                const: accept
               invalid_reason:
                 type: "null"
+        - description: Green and yellow only come from KoSIT's accept; not_covered means KoSIT was not asked.
+          if:
+            properties:
+              outcome:
+                const: not_covered
+          then:
+            properties:
+              assessment:
+                type: "null"
+          else:
+            if:
+              properties:
+                outcome:
+                  enum: [valid, valid_with_notes]
+            then:
+              properties:
+                assessment:
+                  const: accept
         - description: >
-            assessment null means KoSIT was not asked (contract Proposal 3). Only then is the reason one of
-            the four decided before KoSIT, and nothing KoSIT would have filled is filled.
+            assessment null means KoSIT was not asked (contract Proposals 3 and 7). Only then is the reason one
+            of the four decided before KoSIT (or none, for not_covered), and nothing KoSIT would have filled
+            is filled.
           if:
             properties:
               assessment:
@@ -978,9 +1011,9 @@ components:
               scenario:
                 type: "null"
               outcome:
-                const: invalid
+                enum: [invalid, not_covered]
               invalid_reason:
-                enum: [no_embedded_xml, profile_not_allowed, unsafe_xml, unreadable_pdf]
+                enum: [no_embedded_xml, profile_not_allowed, unsafe_xml, unreadable_pdf, null]
               counts:
                 properties:
                   error:

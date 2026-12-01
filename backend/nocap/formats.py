@@ -24,6 +24,11 @@ and, when something stops us before KoSIT, a `problem`:
 `profile_allowed` is False for MINIMUM and BASIC-WL: they do not carry the data a valid e-invoice
 needs (docs/PROBLEM.md, valid formats).
 
+`profile_covered` is False for BASIC and EXTENDED: allowed profiles (L-09), but the official XRechnung
+rule set NoCap runs has no scenario for them (KoSIT answers "no scenario matched" for all 28 FeRD
+samples). Such a file is not sent either; its result is `not_covered`, neither red nor green
+(contract Proposal 7), because KoSIT has nothing to say about it.
+
 `pre_kosit_reason` (contract Proposal 3) says why KoSIT is not asked at all. It becomes the result's
 `validation.invalid_reason`, with `assessment` null: KoSIT gave no verdict, so none is invented.
 not_well_formed is not such a reason: that file still goes to KoSIT.
@@ -69,6 +74,7 @@ PROFILE_BY_GUIDELINE: dict[str, Profile] = {
     "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended": "EXTENDED",
 }
 NOT_ALLOWED: frozenset[Profile] = frozenset({"MINIMUM", "BASIC-WL"})
+NOT_COVERED: frozenset[Profile] = frozenset({"BASIC", "EXTENDED"})
 
 # Names of the embedded invoice file: Factur-X / ZUGFeRD 2.1+, ZUGFeRD 2.0, ZUGFeRD XRechnung profile.
 EMBEDDED_NAMES = ("factur-x.xml", "zugferd-invoice.xml", "xrechnung.xml")
@@ -104,8 +110,13 @@ class Detected:
         return self.profile not in NOT_ALLOWED
 
     @property
+    def profile_covered(self) -> bool:
+        return self.profile not in NOT_COVERED
+
+    @property
     def pre_kosit_reason(self) -> PreKositReason | None:
-        """Why this file is not sent to KoSIT, or None when `xml` goes to KoSIT."""
+        """Why this file is invalid before KoSIT runs, or None. None alone does not mean "sent":
+        a BASIC or EXTENDED file is not sent either (`profile_covered`)."""
         if self.problem == "unsafe_xml" or self.problem == "unreadable_pdf" or self.problem == "no_embedded_xml":
             return self.problem
         if not self.profile_allowed:

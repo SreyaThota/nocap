@@ -3,7 +3,8 @@
 1. With the API off, every result example in contracts/examples is exactly what check_file() +
    result_document() build from its real file (KoSIT's recorded report stands in for the
    validator), except that every explanation is `unavailable`. Each one validates against the schema.
-2. Files decided before KoSIT never reach the validator.
+2. Files decided before KoSIT never reach the validator, including all 28 official ZUGFeRD BASIC and
+   EXTENDED PDFs (outcome not_covered, Proposal 7).
 3. Explanations: only errors get one; a failing explainer gives `unavailable`, not a failed check;
    a ready explanation is shown as is; and no explanation changes the verdict.
 3b. Sanity hints: built on the day of the check, never change the colour, never for a file that
@@ -16,6 +17,7 @@ import json
 import os
 import sys
 import unittest
+from collections import Counter
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -29,8 +31,10 @@ from test_example_sources import REPORTS, checked_on  # noqa: E402
 from test_example_sources import SOURCES as KOSIT_SOURCES  # noqa: E402
 from test_openapi import EXAMPLES, load_spec, validator_for  # noqa: E402
 from test_pre_kosit import SOURCES as PRE_KOSIT_SOURCES  # noqa: E402
+from test_pre_kosit import ZUGFERD  # noqa: E402
 
 from nocap.explanation import Explanation, ExplanationText  # noqa: E402
+from nocap.formats import detect  # noqa: E402
 from nocap.hints import PreviousCheck  # noqa: E402
 from nocap.kosit import Finding, KositRun, parse_report  # noqa: E402
 from nocap.result import ApiOff, Checked, check_file, result_document  # noqa: E402
@@ -39,6 +43,7 @@ from nocap.ubl import parse_ubl  # noqa: E402
 UNAVAILABLE = Explanation.unavailable().model_dump(mode="json")
 BROKEN = ROOT / "data" / "broken"
 DAY = date(2026, 11, 29)
+NOW = datetime(2026, 11, 29, 10, 21, 30, tzinfo=UTC)
 
 
 def load(name: str) -> dict[str, Any]:
@@ -223,6 +228,35 @@ class HintsTest(unittest.TestCase):
         body = check_file(path.name, path.read_bytes(), checked_on=date(2099, 1, 1), validate=never_called).body
         self.assertIsNotNone(body["invoice"])
         self.assertEqual(body["hints"], [])
+
+
+class NotCoveredTest(unittest.TestCase):
+    """Proposal 7: every official BASIC and EXTENDED PDF is decided before KoSIT, as not_covered."""
+
+    def test_all_28_basic_and_extended_samples(self) -> None:
+        ferd = ZUGFERD / "ferd-2.5.2"
+        if not present(ferd, self):
+            self.skipTest("ZUGFeRD samples not downloaded (python data/samples/zugferd/fetch.py)")
+        schema = validator_for(load_spec(), "/components/schemas/CheckResult")
+        profiles: Counter[str] = Counter()
+        for path in sorted(ferd.rglob("*.pdf")):
+            data = path.read_bytes()
+            profile = detect(data).profile
+            if profile not in ("BASIC", "EXTENDED"):
+                continue
+            with self.subTest(path.name):
+                # 2099: a due-date hint would fire if hints were built; they must not be.
+                checked = check_file(path.name, data, checked_on=date(2099, 1, 1), validate=never_called)
+                self.assertIsNone(checked.kosit)
+                document = result_document("5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51", NOW, NOW, NOW, checked)
+                schema.validate(document)
+                v = document["validation"]
+                self.assertEqual((v["assessment"], v["outcome"], v["invalid_reason"]), (None, "not_covered", None))
+                self.assertEqual(document["summary"]["code"], "profile_not_covered")
+                self.assertEqual((document["findings"], document["hints"]), ([], []))
+                self.assertIsNotNone(document["invoice"])  # the XML is read, never the picture
+                profiles[profile] += 1
+        self.assertEqual(profiles, {"BASIC": 3, "EXTENDED": 25})
 
 
 @unittest.skipUnless(docker_available(), "Docker is not available")

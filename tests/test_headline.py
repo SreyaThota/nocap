@@ -1,7 +1,8 @@
 """The result headline (backend/nocap/headline.py): a fixed template, never the model.
 
 1. Complete: every outcome and every invalid_reason has a headline and a detail in both languages,
-   and the code is the outcome, or the invalid_reason when the outcome is invalid.
+   and the code is the outcome, or the invalid_reason when the outcome is invalid, or
+   profile_not_covered when it is not_covered (BASIC / EXTENDED, contract Proposal 7).
 2. Legal wording only from docs/PROBLEM.md: the three kinds of rule error use the same fixed
    sentences as the explanations (point 4, word for word), green/yellow say "passes the official
    format and business rules" (point 5) and nothing stronger; every German string is marked
@@ -24,7 +25,7 @@ from typing import get_args
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from nocap.headline import _TEXT, Reason, code, count_line, summary  # noqa: E402
+from nocap.headline import _TEXT, Reason, ResultOutcome, code, count_line, summary  # noqa: E402
 from nocap.kosit import InvalidReason, Outcome  # noqa: E402
 from nocap.prompt import CATEGORY_STATEMENTS  # noqa: E402
 
@@ -35,22 +36,28 @@ NONE = {"error": 0, "warning": 0, "information": 0}
 PRE_KOSIT: tuple[Reason, ...] = ("no_embedded_xml", "profile_not_allowed", "unsafe_xml", "unreadable_pdf")
 
 
-def every_case() -> list[tuple[Outcome, Reason | None]]:
-    cases: list[tuple[Outcome, Reason | None]] = [("valid", None), ("valid_with_notes", None)]
-    return cases + [("invalid", reason) for reason in (*get_args(InvalidReason), *PRE_KOSIT)]
+def every_case() -> list[tuple[ResultOutcome, Reason | None]]:
+    cases: list[tuple[ResultOutcome, Reason | None]] = [("valid", None), ("valid_with_notes", None)]
+    cases += [("invalid", reason) for reason in (*get_args(InvalidReason), *PRE_KOSIT)]
+    return cases + [("not_covered", None)]
 
 
-def en_headline(outcome: Outcome, reason: Reason | None) -> str:
+def expected_code(outcome: str, reason: str | None) -> str:
+    return "profile_not_covered" if outcome == "not_covered" else reason or outcome
+
+
+def en_headline(outcome: ResultOutcome, reason: Reason | None) -> str:
     return summary(outcome, reason, NONE)["en"]["headline"]
 
 
 class CompleteTest(unittest.TestCase):
     def test_every_state_has_both_languages(self) -> None:
-        self.assertEqual(set(_TEXT), {*get_args(Outcome), *get_args(InvalidReason), *PRE_KOSIT} - {"invalid"})
+        expected = {*get_args(Outcome), *get_args(InvalidReason), *PRE_KOSIT, "profile_not_covered"} - {"invalid"}
+        self.assertEqual(set(_TEXT), expected)
         for outcome, reason in every_case():
             with self.subTest(outcome=outcome, reason=reason):
                 result = summary(outcome, reason, {"error": 1, "warning": 0, "information": 0})
-                self.assertEqual(result["code"], reason or outcome)
+                self.assertEqual(result["code"], expected_code(outcome, reason))
                 for text in (result["de"], result["en"]):
                     self.assertTrue(text["headline"].strip())
                     self.assertTrue(text["detail"].strip())
@@ -59,6 +66,18 @@ class CompleteTest(unittest.TestCase):
     def test_invalid_without_a_reason_is_a_bug(self) -> None:
         with self.assertRaises(ValueError):
             code("invalid", None)
+
+    def test_not_covered_says_only_what_we_know(self) -> None:
+        # Proposal 7 (c): the rule set doesn't cover the profile, and that says nothing about validity.
+        # Not red, not green: no "invalid", no "not an e-invoice", no "passes".
+        result = summary("not_covered", None, NONE)
+        self.assertEqual(result["code"], "profile_not_covered")
+        self.assertEqual(result["en"]["headline"], "NoCap cannot check this ZUGFeRD profile (BASIC or EXTENDED) yet.")
+        self.assertIn("This says nothing about whether the invoice is valid.", result["en"]["detail"])
+        self.assertIn("Das sagt nichts darüber aus, ob die Rechnung gültig ist.", result["de"]["detail"])
+        english = " ".join(result["en"].values()).lower()
+        for word in ("invalid", "not an e-invoice", "passes", "rejects"):
+            self.assertNotIn(word, english)
 
     def test_headlines_differ_except_the_two_not_checked(self) -> None:
         headlines = [en_headline(o, r) for o, r in every_case()]
@@ -164,10 +183,12 @@ class ExamplesTest(unittest.TestCase):
             validation = json.loads(path.read_text(encoding="utf-8"))["validation"]
             with self.subTest(example=path.name):
                 result = summary(validation["outcome"], validation["invalid_reason"], validation["counts"])
-                self.assertEqual(result["code"], validation["invalid_reason"] or validation["outcome"])
+                self.assertEqual(result["code"], expected_code(validation["outcome"], validation["invalid_reason"]))
                 self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["summary"], result)
                 seen.add(result["code"])
-        self.assertLessEqual({"valid", "valid_with_notes", "vat_relevant_rule_error", *PRE_KOSIT}, seen)
+        self.assertLessEqual(
+            {"valid", "valid_with_notes", "vat_relevant_rule_error", *PRE_KOSIT, "profile_not_covered"}, seen
+        )
 
 
 if __name__ == "__main__":

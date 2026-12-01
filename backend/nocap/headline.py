@@ -11,19 +11,21 @@ docs/PROBLEM.md ("What this means for NoCap"):
 - MINIMUM / BASIC-WL: point 3. A PDF without invoice XML: point 2 ("not an e-invoice"). A file NoCap
   refused or could not read: "We could not check this file", never "invalid", because nothing was
   checked.
+- BASIC / EXTENDED (outcome not_covered): only what we know, that NoCap's official rule set does not
+  cover the profile, and that this says nothing about validity. No legal claim (contract Proposal 7).
 
-`code` is the outcome, or the invalid_reason when the outcome is invalid, so a reader of the result
-can branch on one value. `detail` counts KoSIT's messages when KoSIT was asked, and otherwise says
-why the file was not checked.
+`code` is the outcome, or the invalid_reason when the outcome is invalid, or profile_not_covered when
+it is not_covered, so a reader of the result can branch on one value. `detail` counts KoSIT's
+messages when KoSIT was asked, and otherwise says why the file was not checked.
 
-Contract: `summary` in CheckResult (contracts/openapi.yaml 0.1.3, schema ResultSummary), filled by
+Contract: `summary` in CheckResult (contracts/openapi.yaml 0.1.4, schema ResultSummary), filled by
 nocap.result.check_file; the PDF export (Phase 4) uses the same sentences.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from nocap.formats import PreKositReason
 from nocap.kosit import InvalidReason, Outcome
@@ -31,7 +33,9 @@ from nocap.prompt import CATEGORY_STATEMENTS
 
 # Every invalid_reason in the contract: KoSIT's (nocap.kosit) and the four decided before KoSIT.
 Reason = InvalidReason | PreKositReason
-SummaryCode = Outcome | Reason
+# The result's outcome: KoSIT's three, plus not_covered when KoSIT has no scenario for the profile.
+ResultOutcome = Outcome | Literal["not_covered"]
+SummaryCode = Outcome | Reason | Literal["profile_not_covered"]
 
 _PASSES = (
     "Passes the official format and business rules.",
@@ -52,7 +56,7 @@ def _join(*sentences: tuple[str, str]) -> tuple[str, str]:
 
 
 # (headline, detail) per code, each as (en, de). A detail of None means "use the count line": that is
-# every code where KoSIT was asked. The four decided before KoSIT (contract Proposal 3) say why instead.
+# every code where KoSIT was asked. The ones decided before KoSIT (contract Proposals 3 and 7) say why instead.
 _TEXT: dict[SummaryCode, tuple[tuple[str, str], tuple[str, str] | None]] = {
     "valid": (_PASSES, None),
     "valid_with_notes": (
@@ -110,6 +114,18 @@ _TEXT: dict[SummaryCode, tuple[tuple[str, str], tuple[str, str] | None]] = {
             "Das PDF lässt sich nicht lesen.",  # TODO(de-review)
         ),
     ),
+    "profile_not_covered": (
+        (
+            "NoCap cannot check this ZUGFeRD profile (BASIC or EXTENDED) yet.",
+            "NoCap kann dieses ZUGFeRD-Profil (BASIC oder EXTENDED) noch nicht prüfen.",  # TODO(de-review)
+        ),
+        (
+            "The official XRechnung rule set NoCap uses does not cover this profile. "
+            "This says nothing about whether the invoice is valid.",
+            "Das offizielle XRechnung-Regelwerk, das NoCap nutzt, deckt dieses Profil nicht ab. "  # TODO(de-review)
+            "Das sagt nichts darüber aus, ob die Rechnung gültig ist.",  # TODO(de-review)
+        ),
+    ),
 }
 
 # (singular, plural) per severity, (en, de).
@@ -138,7 +154,9 @@ class Summary(TypedDict):
     en: SummaryText
 
 
-def code(outcome: Outcome, invalid_reason: Reason | None) -> SummaryCode:
+def code(outcome: ResultOutcome, invalid_reason: Reason | None) -> SummaryCode:
+    if outcome == "not_covered":
+        return "profile_not_covered"
     if outcome != "invalid":
         return outcome
     if invalid_reason is None:
@@ -157,7 +175,7 @@ def count_line(counts: Mapping[str, int], language: str) -> str:
     return ", ".join(parts) + "." if parts else _NOTHING[pick]
 
 
-def summary(outcome: Outcome, invalid_reason: Reason | None, counts: Mapping[str, int]) -> Summary:
+def summary(outcome: ResultOutcome, invalid_reason: Reason | None, counts: Mapping[str, int]) -> Summary:
     """The headline + detail in both languages. Takes no invoice data, so it can hold none."""
     the_code = code(outcome, invalid_reason)
     headline, detail = _TEXT[the_code]
