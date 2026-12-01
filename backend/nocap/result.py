@@ -20,6 +20,8 @@ and the retention period behind `delete_after` (Sreya's decision).
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
 import os
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
@@ -37,6 +39,8 @@ from nocap.model import Invoice
 from nocap.summary import invoice_summary, specification
 from nocap.ubl import parse_ubl
 
+logger = logging.getLogger("nocap.result")
+
 
 class Explainer(Protocol):
     def explain(self, finding: Finding) -> Explanation: ...
@@ -53,16 +57,18 @@ def explainer_from_env(env: Mapping[str, str] = os.environ) -> Explainer:
     """ANTHROPIC_API_KEY set → Claude (model from NOCAP_MODEL); not set → ApiOff. Nothing else turns it on.
 
     The SDK is imported only here, after the key check, so a NoCap without a key never loads it.
-    Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache).
+    Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache) and
+    logs one cost line per request (nocap.costs).
     """
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return ApiOff()
     from nocap.cache import ExplanationCache
     from nocap.claude import DEFAULT_MODEL, ClaudeExplainer
+    from nocap.costs import log_call
 
     model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-    return ClaudeExplainer.from_key(key, model=model, cache=ExplanationCache.from_env(env))
+    return ClaudeExplainer.from_key(key, model=model, cache=ExplanationCache.from_env(env), on_call=log_call)
 
 
 Validate = Callable[[bytes], KositRun]
@@ -179,7 +185,10 @@ def _explain(explainer: Explainer, finding: Finding) -> dict[str, Any] | None:
         return None  # the contract explains errors only
     try:
         explanation = explainer.explain(finding)
-    except Exception:  # noqa: BLE001 - whatever went wrong, the user still gets KoSIT's message
+    except Exception as exc:  # noqa: BLE001 - whatever went wrong, the user still gets KoSIT's message
+        # Logged, not swallowed: class name only, never the message (it may hold request data).
+        line = {"event": "explainer_failed", "rule_id": finding.rule_id, "error": type(exc).__name__}
+        logger.warning(json.dumps(line, sort_keys=True))
         explanation = Explanation.unavailable()
     return explanation.model_dump(mode="json")
 

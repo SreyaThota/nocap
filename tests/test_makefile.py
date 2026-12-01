@@ -42,6 +42,16 @@ class RootMakefileTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("usage: make validate FILE=", proc.stdout)
 
+    def test_cost_report_reads_the_log_by_absolute_path(self) -> None:
+        proc = make("-n", "cost-report", "LOG=logs/app.log")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(f'-m nocap.cost_report "{(ROOT / "logs" / "app.log").as_posix()}"', proc.stdout)
+
+    def test_cost_report_without_a_log_fails_with_usage(self) -> None:
+        proc = make("cost-report")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("usage: make cost-report LOG=", proc.stdout)
+
 
 @unittest.skipUnless(shutil.which("make") and docker_available(), "make or Docker is not available")
 class RootMakefileRealRunTest(unittest.TestCase):
