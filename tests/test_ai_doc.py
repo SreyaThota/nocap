@@ -62,6 +62,20 @@ class AiDocTest(unittest.TestCase):
             with self.subTest(value):
                 self.assertIn(value, flat)
 
+    def test_leak_test_counts_match_the_tests(self) -> None:
+        broken = sorted((ROOT / "data" / "broken").glob("*.xml"))
+        official = (ROOT / "tests" / "test_prompt_official.py").read_text(encoding="utf-8")
+        references = json.loads((ROOT / "data" / "eval" / "references.json").read_text(encoding="utf-8"))
+        self.assertIn("self.assertEqual(len(self.invoices), 86 + 57)", official)
+        flat = " ".join(TEXT.split())
+        for value in [
+            f"for the {len(broken)} broken files",
+            "for the 143 official invoices (86 XRechnung + 57 ZUGFeRD)",
+            f"({len(references['cases'])} hand-checked reference explanations",
+        ]:
+            with self.subTest(value):
+                self.assertIn(value, flat)
+
     def test_says_no_real_call_yet(self) -> None:
         self.assertIn("No real API call has been made", TEXT)
 
