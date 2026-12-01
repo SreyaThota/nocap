@@ -1,0 +1,68 @@
+{
+  "id": "5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51",
+  "status": "done",
+  "created_at": "2026-11-29T10:21:30Z",
+  "completed_at": "2026-11-29T10:21:31Z",
+  "delete_after": "2026-11-30T10:21:30Z",
+  "file": {
+    "name": "BASIC_Einfach_fx.pdf",
+    "size_bytes": 44943,
+    "sha256": "7d1ce246e6ecbb96bdab476da0a9a0cd4c38c7b67045f42380726e8ea4d79992",
+    "media_type": "application/pdf"
+  },
+  "format": {
+    "syntax": "cii",
+    "container": "pdf",
+    "specification": null,
+    "profile": "BASIC",
+    "customization_id": "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic"
+  },
+  "invoice": {
+    "number": "471102",
+    "issue_date": "2026-03-05",
+    "due_date": "2026-04-04",
+    "currency": "EUR",
+    "seller_name": "Lieferant GmbH",
+    "buyer_name": "Kunden AG Mitte",
+    "buyer_reference": null,
+    "total_net": "198.00",
+    "total_vat": "37.62",
+    "total_gross": "235.62",
+    "amount_due": "235.62",
+    "line_count": 1
+  },
+  "validation": {
+    "engine": null,
+    "configuration": null,
+    "scenario": null,
+    "assessment": null,
+    "outcome": "not_covered",
+    "invalid_reason": null,
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "information": 0
+    }
+  },
+  "summary": {
+    "code": "profile_not_covered",
+    "en": {
+      "headline": "NoCap cannot check this ZUGFeRD profile (BASIC or EXTENDED) yet.",
+      "detail": "The official XRechnung rule set NoCap uses does not cover this profile. This says nothing about whether the invoice is valid."
+    },
+    "de": {
+      "headline": "NoCap kann dieses ZUGFeRD-Profil (BASIC oder EXTENDED) noch nicht prüfen.",
+      "detail": "Das offizielle XRechnung-Regelwerk, das NoCap nutzt, deckt dieses Profil nicht ab. Das sagt nichts darüber aus, ob die Rechnung gültig ist."
+    }
+  },
+  "findings": [],
+  "hints": [],
+  "links": {
+    "self": "/v1/checks/5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51",
+    "result": "/v1/checks/5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51/result",
+    "report_xml": null,
+    "report_html": null,
+    "export_csv": "/v1/checks/5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51/export?format=csv",
+    "export_pdf": "/v1/checks/5e1f7a2c-3b4d-4e6f-8a9b-0c1d2e3f4a51/export?format=pdf"
+  }
+}

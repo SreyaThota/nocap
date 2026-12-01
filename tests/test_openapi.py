@@ -116,7 +116,7 @@ class OpenApiDocumentTest(unittest.TestCase):
 
     def test_version_and_operations(self) -> None:
         self.assertEqual(self.spec["openapi"], "3.1.0")
-        self.assertEqual(self.spec["info"]["version"], "0.1.3")
+        self.assertEqual(self.spec["info"]["version"], "0.1.4")
         operations = {
             (method, path) for path, item in self.spec["paths"].items() for method in item if method in HTTP_METHODS
         }
@@ -239,6 +239,39 @@ class SchemaIsStrictTest(unittest.TestCase):
                 else:
                     r["validation"]["outcome"], r["validation"]["invalid_reason"] = "valid", None
                 self.assert_rejected(self.result, r)
+
+    def test_rejects_a_not_covered_result_that_claims_more(self) -> None:
+        # Proposal 7: not_covered means KoSIT was not asked and nothing is wrong or right; the code says why.
+        rejected = {
+            "a KoSIT verdict": lambda r: r["validation"].update(assessment="accept"),
+            "a reject": lambda r: r["validation"].update(assessment="reject"),
+            "an invalid_reason": lambda r: r["validation"].update(invalid_reason="unknown_document_type"),
+            "an engine": lambda r: r["validation"].update(engine="KoSIT Validator 1.6.3"),
+            "an error count": lambda r: r["validation"]["counts"].update(error=1),
+            "a finding": lambda r: r.update(findings=load_example("result-invalid.json")["findings"]),
+            "a report link": lambda r: r["links"].update(report_xml=r["links"]["self"] + "/report?format=xml"),
+            "a green code": lambda r: r["summary"].update(code="valid"),
+            "a red code": lambda r: r["summary"].update(code="unknown_document_type"),
+        }
+        for name in ("result-profile-not-covered-basic.json", "result-profile-not-covered-extended.json"):
+            self.assertTrue(self.result.is_valid(load_example(name)))
+            for what, change in rejected.items():
+                with self.subTest(f"{name}: {what}"):
+                    r = load_example(name)
+                    change(r)
+                    self.assert_rejected(self.result, r)
+
+    def test_rejects_the_not_covered_code_on_a_kosit_result(self) -> None:
+        for name in ("result-valid.json", "result-invalid.json", "result-profile-not-allowed.json"):
+            with self.subTest(name):
+                r = load_example(name)
+                r["summary"]["code"] = "profile_not_covered"
+                self.assert_rejected(self.result, r)
+        r = load_example("result-valid.json")
+        r["validation"]["outcome"] = "not_covered"  # KoSIT accepted, so it was asked
+        self.assert_rejected(self.result, r)
+        r["summary"]["code"] = "profile_not_covered"  # even with a matching code: KoSIT ran
+        self.assert_rejected(self.result, r)
 
     def test_rejects_a_missing_report_link_when_kosit_ran(self) -> None:
         r = load_example("result-invalid.json")

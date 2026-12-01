@@ -1,6 +1,7 @@
 """Files that never reach KoSIT (contract Proposal 3): detection on real files ↔ contract examples.
 
-For each of the four reasons decided before KoSIT runs, the contract example describes one real
+For each of the four reasons decided before KoSIT runs, and for the two profiles KoSIT's rule set does
+not cover (BASIC, EXTENDED: outcome not_covered, Proposal 7), the contract example describes one real
 file (name, size, SHA-256), and `detect()` on that file gives exactly the example's `format` block and
 `invalid_reason`. So the examples the frontend builds on are what the backend really produces.
 
@@ -17,6 +18,7 @@ import json
 import os
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +38,9 @@ SOURCES = {
     "result-profile-not-allowed.json": ZUGFERD / "corpus/MINIMUM/zugferd_2p1_MINIMUM_Rechnung.pdf",
     "result-unsafe-xml.json": FIXTURES / "entity-01.01a_ubl.xml",
     "result-unreadable-pdf.json": FIXTURES / "truncated.pdf",
+    "result-profile-not-covered-basic.json": ZUGFERD / "ferd-2.5.2/BASIC/B01_Einfach/BASIC_Einfach_fx.pdf",
+    "result-profile-not-covered-extended.json": ZUGFERD
+    / "ferd-2.5.2/EXTENDED/X19_Warenrechnung/X19_01_Warenrechnung_fx.pdf",
 }
 
 
@@ -77,7 +82,8 @@ class PreKositExamplesTest(unittest.TestCase):
                         "customization_id": d.customization_id,
                     },
                 )
-                self.assertIsNotNone(d.pre_kosit_reason)
+                self.assertEqual(d.pre_kosit_reason, r["validation"]["invalid_reason"])
+                self.assertEqual(d.profile_covered, r["validation"]["outcome"] != "not_covered")
                 self.assertEqual(r["validation"]["invalid_reason"], d.pre_kosit_reason)
 
 
@@ -117,12 +123,16 @@ class PreKositZugferdTest(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertEqual(detect(path.read_bytes()).pre_kosit_reason, "profile_not_allowed")
 
-    def test_ferd_invoices_go_to_kosit_and_their_reports_do_not(self) -> None:
-        pdfs = sorted((ZUGFERD / "ferd-2.5.2").rglob("*.pdf"))
-        sent = [p for p in pdfs if detect(p.read_bytes()).pre_kosit_reason is None]
-        not_sent = {detect(p.read_bytes()).pre_kosit_reason for p in pdfs if p not in sent}
-        self.assertEqual(len(sent), 53)  # BASIC 3 + EN16931 25 + EXTENDED 25 (P0-07)
-        self.assertEqual(not_sent, {"no_embedded_xml"})
+    def test_only_en16931_ferd_invoices_go_to_kosit(self) -> None:
+        detected = {p: detect(p.read_bytes()) for p in sorted((ZUGFERD / "ferd-2.5.2").rglob("*.pdf"))}
+        sent = [p for p, d in detected.items() if d.pre_kosit_reason is None and d.profile_covered]
+        not_covered = [p for p, d in detected.items() if d.pre_kosit_reason is None and not d.profile_covered]
+        reasons = {d.pre_kosit_reason for d in detected.values() if d.pre_kosit_reason is not None}
+        self.assertEqual({detected[p].profile for p in sent}, {"EN16931"})
+        self.assertEqual(len(sent), 25)
+        # BASIC 3 + EXTENDED 25: allowed profiles, but KoSIT's XRechnung configuration has no scenario.
+        self.assertEqual(Counter(detected[p].profile for p in not_covered), {"BASIC": 3, "EXTENDED": 25})
+        self.assertEqual(reasons, {"no_embedded_xml"})  # the validation-report PDFs and attachments
 
 
 if __name__ == "__main__":
