@@ -8,7 +8,8 @@ the file name, and never decides validity: that stays KoSIT's job. It only answe
 - syntax: ubl, cii, or None when the XML is not an invoice syntax we know
 - xml: the bytes to hand to KoSIT (for a PDF: the embedded invoice XML, unchanged)
 - customization_id: BT-24 exactly as written in the XML
-- profile: for a PDF, the ZUGFeRD / Factur-X profile its BT-24 names
+- profile: for CII, the ZUGFeRD / Factur-X profile its BT-24 names: inside a PDF, and also when the
+  invoice XML was uploaded on its own (bare), since that XML is the invoice, not the picture around it
 
 and, when something stops us before KoSIT, a `problem`:
 
@@ -140,6 +141,7 @@ def detect(data: bytes) -> Detected:
         syntax=info.syntax,
         xml=None if info.problem == "unsafe_xml" else data,
         customization_id=info.customization_id,
+        profile=_profile(info),
         problem=info.problem,
     )
 
@@ -155,14 +157,13 @@ def _detect_pdf(data: bytes) -> Detected:
     name, xml = found
 
     info = _inspect_xml(xml)
-    profile = _profile(info.customization_id) if info.syntax == "cii" else None
     return Detected(
         container="pdf",
         syntax=info.syntax,
         xml=None if info.problem == "unsafe_xml" else xml,
         embedded_name=name,
         customization_id=info.customization_id,
-        profile=profile,
+        profile=_profile(info),
         problem=info.problem,
     )
 
@@ -195,8 +196,11 @@ def _inspect_xml(data: bytes) -> _XmlInfo:
     return _XmlInfo(None, None, None)
 
 
-def _profile(customization_id: str | None) -> Profile | None:
-    return PROFILE_BY_GUIDELINE.get(customization_id) if customization_id else None
+def _profile(info: _XmlInfo) -> Profile | None:
+    """ZUGFeRD / Factur-X is always CII, so a UBL file never has a profile, whatever its BT-24 says."""
+    if info.syntax != "cii" or info.customization_id is None:
+        return None
+    return PROFILE_BY_GUIDELINE.get(info.customization_id)
 
 
 def _text(element: ET.Element | None) -> str | None:
