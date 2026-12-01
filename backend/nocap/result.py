@@ -1,8 +1,8 @@
 """One uploaded file → the check result of the contract (contracts/openapi.yaml, schema CheckResult).
 
 The steps, in order: detect the format → ask KoSIT, unless the file was already decided before it
-(pre-KoSIT reasons, Proposal 3) → read the invoice summary from the XML → explain each error →
-sanity hints → JSON.
+(pre-KoSIT reasons, Proposal 3) → read the invoice summary from the XML → headline from the verdict
+(nocap.headline, Proposal 6; a fixed template, no model) → explain each error → sanity hints → JSON.
 
 KoSIT decides validity; this module only copies its verdict. Explanations come from an Explainer.
 With the API off (ApiOff, the default) every error's explanation is `unavailable` and the UI shows
@@ -30,6 +30,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from nocap import headline
 from nocap.cii import parse_cii
 from nocap.explanation import Explanation
 from nocap.formats import Detected, PreKositReason, detect
@@ -86,7 +87,7 @@ def validate_with_kosit(xml: bytes) -> KositRun:
 class Checked:
     """Everything a check produced: the result body, and KoSIT's report files if it was asked."""
 
-    body: dict[str, Any]  # file, format, invoice, validation, findings, hints
+    body: dict[str, Any]  # file, format, invoice, validation, summary, findings, hints
     kosit: KositRun | None
 
 
@@ -128,6 +129,7 @@ def check_file(
             "invalid_reason": report.invalid_reason,
             "counts": report.counts,
         },
+        "summary": headline.summary(report.outcome, report.invalid_reason, report.counts),
         "findings": [{**asdict(f), "explanation": _explain(explainer, f)} for f in report.findings],
         "hints": [h.model_dump(mode="json") for h in hints],
     }
@@ -175,6 +177,7 @@ def _not_checked(name: str, data: bytes, detected: Detected, reason: PreKositRea
             "invalid_reason": reason,
             "counts": {"error": 0, "warning": 0, "information": 0},
         },
+        "summary": headline.summary("invalid", reason, {}),
         "findings": [],
         "hints": [],
     }

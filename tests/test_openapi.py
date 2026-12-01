@@ -116,7 +116,7 @@ class OpenApiDocumentTest(unittest.TestCase):
 
     def test_version_and_operations(self) -> None:
         self.assertEqual(self.spec["openapi"], "3.1.0")
-        self.assertEqual(self.spec["info"]["version"], "0.1.2")
+        self.assertEqual(self.spec["info"]["version"], "0.1.3")
         operations = {
             (method, path) for path, item in self.spec["paths"].items() for method in item if method in HTTP_METHODS
         }
@@ -296,6 +296,41 @@ class SchemaIsStrictTest(unittest.TestCase):
         for what, change in rejected.items():
             with self.subTest(what):
                 self.assert_rejected(self.result, with_hint(change))
+
+    def test_rejects_a_summary_that_is_not_the_fixed_template_shape(self) -> None:
+        # Proposal 6: one headline + detail per language, nothing else (no score, no free verdict).
+        rejected = {
+            "missing": lambda r: r.pop("summary"),
+            "an invented field": lambda r: r["summary"].update(verdict="ok"),
+            "an invented text field": lambda r: r["summary"]["en"].update(tip="Ask the sender."),
+            "one language only": lambda r: r["summary"].pop("de"),
+            "an empty headline": lambda r: r["summary"]["de"].update(headline=""),
+            "a null detail": lambda r: r["summary"]["en"].update(detail=None),
+            "no detail": lambda r: r["summary"]["en"].pop("detail"),
+            "an unknown code": lambda r: r["summary"].update(code="invalid"),
+        }
+        for what, change in rejected.items():
+            with self.subTest(what):
+                r = load_example("result-valid.json")
+                change(r)
+                self.assert_rejected(self.result, r)
+
+    def test_rejects_a_summary_code_that_contradicts_the_verdict(self) -> None:
+        # The headline follows the verdict: code = outcome, or invalid_reason when invalid.
+        for name, code in [
+            ("result-valid.json", "valid_with_notes"),
+            ("result-valid-with-notes.json", "valid"),
+            ("result-valid.json", "vat_relevant_rule_error"),
+            ("result-invalid.json", "valid"),
+            ("result-invalid.json", "vat_relevant_rule_error"),
+            ("result-no-embedded-xml.json", "profile_not_allowed"),
+            ("result-unsafe-xml.json", "unreadable_pdf"),
+        ]:
+            with self.subTest(f"{name} as {code}"):
+                r = load_example(name)
+                self.assertTrue(self.result.is_valid(r))
+                r["summary"]["code"] = code
+                self.assert_rejected(self.result, r)
 
     def test_rejects_steps_out_of_order(self) -> None:
         s = load_example("check-status-validating.json")

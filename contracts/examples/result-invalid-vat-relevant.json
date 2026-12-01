@@ -44,6 +44,17 @@
       "information": 1
     }
   },
+  "summary": {
+    "code": "vat_relevant_rule_error",
+    "en": {
+      "headline": "The invoice is missing something the law requires.",
+      "detail": "3 errors, 1 information message."
+    },
+    "de": {
+      "headline": "Der Rechnung fehlt etwas, das das Gesetz verlangt.",
+      "detail": "3 Fehler, 1 Information."
+    }
+  },
   "findings": [
     {
       "id": "f1",

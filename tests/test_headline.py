@@ -165,6 +165,7 @@ class ExamplesTest(unittest.TestCase):
             with self.subTest(example=path.name):
                 result = summary(validation["outcome"], validation["invalid_reason"], validation["counts"])
                 self.assertEqual(result["code"], validation["invalid_reason"] or validation["outcome"])
+                self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["summary"], result)
                 seen.add(result["code"])
         self.assertLessEqual({"valid", "valid_with_notes", "vat_relevant_rule_error", *PRE_KOSIT}, seen)
 

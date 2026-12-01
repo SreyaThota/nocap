@@ -44,6 +44,17 @@
       "information": 1
     }
   },
+  "summary": {
+    "code": "other_rule_error_only",
+    "en": {
+      "headline": "Technically invalid, but this point is not relevant for VAT.",
+      "detail": "1 error, 1 information message."
+    },
+    "de": {
+      "headline": "Technisch fehlerhaft, aber dieser Punkt ist für die Umsatzsteuer nicht relevant.",
+      "detail": "1 Fehler, 1 Information."
+    }
+  },
   "findings": [
     {
       "id": "f1",

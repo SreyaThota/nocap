@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.2
+  version: 0.1.3
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -17,6 +17,10 @@ info:
     `assessment` is null only when KoSIT was never asked (a PDF without invoice XML, a ZUGFeRD MINIMUM or
     BASIC-WL file, XML refused for security, an unreadable PDF); `invalid_reason` then says which. NoCap
     never invents a KoSIT verdict.
+
+    - `summary` is the result's headline in German and English from a fixed template, never from an AI
+    model; its `code` is `validation.outcome`, or `validation.invalid_reason` when the outcome is invalid.
+    Show the sentences as sent.
 
     - `findings` are KoSIT messages only. `hints` are NoCap's own sanity hints, kept separate so a hint
     can never look like an official rule. Hints never change the colour.
@@ -528,7 +532,19 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, status, created_at, completed_at, delete_after, file, format, invoice, validation, findings, hints, links]
+        - id
+        - status
+        - created_at
+        - completed_at
+        - delete_after
+        - file
+        - format
+        - invoice
+        - validation
+        - summary
+        - findings
+        - hints
+        - links
       properties:
         id:
           type: string
@@ -568,6 +584,8 @@ components:
             - $ref: "#/components/schemas/InvoiceSummary"
         validation:
           $ref: "#/components/schemas/Validation"
+        summary:
+          $ref: "#/components/schemas/ResultSummary"
         findings:
           type: array
           description: KoSIT messages only, in report order. Repeated rules stay repeated.
@@ -628,6 +646,76 @@ components:
                 type: string
               report_html:
                 type: string
+      allOf:
+        # summary.code is validation.outcome, or validation.invalid_reason when invalid: the headline
+        # follows the verdict and can never say something else. One rule per code.
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: valid } } } } }
+          then: { properties: { validation: { properties: { outcome: { const: valid } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: valid_with_notes } } } } }
+          then: { properties: { validation: { properties: { outcome: { const: valid_with_notes } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: format_error } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: format_error } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: unknown_document_type } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: unknown_document_type } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: vat_relevant_rule_error } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: vat_relevant_rule_error } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: unclassified_rule_error } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: unclassified_rule_error } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: other_rule_error_only } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: other_rule_error_only } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: no_embedded_xml } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: no_embedded_xml } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: profile_not_allowed } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: profile_not_allowed } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: unsafe_xml } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: unsafe_xml } } } } }
+        - if: { required: [summary], properties: { summary: { properties: { code: { const: unreadable_pdf } } } } }
+          then: { properties: { validation: { properties: { invalid_reason: { const: unreadable_pdf } } } } }
+
+    ResultSummary:
+      type: object
+      additionalProperties: false
+      description: >
+        The result's headline in German and English, from a fixed template (backend/nocap/headline.py), never
+        from an AI model and never with invoice data. Legal wording is taken from docs/PROBLEM.md. The same
+        sentences go into the PDF export, so the card and the PDF can't say different things.
+      required: [code, de, en]
+      properties:
+        code:
+          type: string
+          description: validation.outcome, or validation.invalid_reason when the outcome is invalid.
+          enum:
+            - valid
+            - valid_with_notes
+            - format_error
+            - unknown_document_type
+            - vat_relevant_rule_error
+            - unclassified_rule_error
+            - other_rule_error_only
+            - no_embedded_xml
+            - profile_not_allowed
+            - unsafe_xml
+            - unreadable_pdf
+        de:
+          $ref: "#/components/schemas/ResultSummaryText"
+        en:
+          $ref: "#/components/schemas/ResultSummaryText"
+
+    ResultSummaryText:
+      type: object
+      additionalProperties: false
+      required: [headline, detail]
+      properties:
+        headline:
+          type: string
+          minLength: 1
+          description: One fixed sentence per code.
+        detail:
+          type: string
+          minLength: 1
+          description: >
+            When KoSIT was asked, a count of its messages ("2 errors, 1 warning." / "2 Fehler, 1 Warnung.");
+            otherwise why the file was not checked.
 
     Format:
       type: object

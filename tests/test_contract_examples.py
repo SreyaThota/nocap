@@ -187,6 +187,19 @@ class ResultExamplesTest(unittest.TestCase):
         )
         self.assertLessEqual(PRE_KOSIT_REASONS, reasons)
 
+    def test_summary_follows_the_verdict(self) -> None:
+        # Proposal 6: the headline's code is the outcome, or the invalid_reason when invalid, and both
+        # languages carry a headline and a detail. The sentences come from the backend (nocap.headline).
+        for name in names("result-"):
+            with self.subTest(name):
+                r = load(name)
+                v, s = r["validation"], r["summary"]
+                self.assertEqual(s["code"], v["invalid_reason"] if v["outcome"] == "invalid" else v["outcome"])
+                for language in ("de", "en"):
+                    self.assertEqual(set(s[language]), {"headline", "detail"})
+                    self.assertTrue(s[language]["headline"] and s[language]["detail"])
+                self.assertNotEqual(s["de"]["headline"], s["en"]["headline"])
+
     def test_unknown_document_type_has_no_scenario_and_no_findings(self) -> None:
         for name in names("result-"):
             r = load(name)

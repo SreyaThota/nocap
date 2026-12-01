@@ -31,6 +31,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "unsafe_xml",
+    "en": {
+      "headline": "We could not check this file.",
+      "detail": "The XML contains a DTD or entities, which NoCap refuses for safety."
+    },
+    "de": {
+      "headline": "Wir konnten diese Datei nicht prüfen.",
+      "detail": "Das XML enthält eine DTD oder Entities; NoCap lehnt das aus Sicherheitsgründen ab."
+    }
+  },
   "findings": [],
   "hints": [],
   "links": {

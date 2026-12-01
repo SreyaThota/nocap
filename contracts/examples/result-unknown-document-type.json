@@ -31,6 +31,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "unknown_document_type",
+    "en": {
+      "headline": "No official XRechnung rule set matches this file.",
+      "detail": "The validator reported no errors or warnings."
+    },
+    "de": {
+      "headline": "Zu dieser Datei passt kein offizielles XRechnung-Regelwerk.",
+      "detail": "Der Validator hat keine Fehler oder Warnungen gemeldet."
+    }
+  },
   "findings": [],
   "hints": [],
   "links": {

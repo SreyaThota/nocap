@@ -44,6 +44,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "valid",
+    "en": {
+      "headline": "Passes the official format and business rules.",
+      "detail": "The validator reported no errors or warnings."
+    },
+    "de": {
+      "headline": "Entspricht den offiziellen Format- und Geschäftsregeln.",
+      "detail": "Der Validator hat keine Fehler oder Warnungen gemeldet."
+    }
+  },
   "findings": [],
   "hints": [
     {
