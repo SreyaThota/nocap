@@ -186,3 +186,15 @@ a usable fallback. A slow or failing AI service must not stop anyone from seeing
 call is recorded with tokens, cache use and time, but only the class of an error, never its text,
 because an error message can repeat parts of the request.
 Revisit when: real latency numbers exist.
+
+## 2026-11-30 — Cache explanations per rule, keyed on everything the model sees
+Chose: one cached explanation per (prompt version, model, full model input), stored only after it
+passed the answer checks, in a plain SQLite file, over asking the model for every upload or keying
+the cache on the rule id alone
+Because: the same few rules fail again and again, and an answer we already have and already checked
+doesn't need to be paid for twice. Keying on the full input means a changed rule text, prompt or
+model can never get an old answer. The input holds no invoice values, so neither does the cache, and
+one person's upload can't show up in someone else's result. Failures are never cached, so a timeout
+doesn't mean "no explanation" for that rule forever.
+Revisit when: the database arrives (the cache moves into Postgres), or when the answer checks change
+(answers already in the cache were checked by the old rules).
