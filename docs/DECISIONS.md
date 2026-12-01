@@ -260,3 +260,12 @@ rule set doesn't cover it. Adding another validator means a new dependency with 
 pin, which is a bigger step than v0.1 needs.
 Revisit when: a validator for Factur-X/ZUGFeRD BASIC and EXTENDED has been evaluated (source, licence,
 pinned version).
+
+## 2026-12-01 — "Not checked" is its own result state
+Chose: a fourth outcome, `not_covered` (shown in a neutral colour), for ZUGFeRD BASIC and EXTENDED,
+over calling them invalid with a new reason, or leaving the outcome empty
+Because: the colour of a result comes from its outcome. "Invalid" would be red, which is exactly
+what I decided not to say. An empty outcome already means "not finished yet" in the list of
+checks, so it would mean two things. The same profile is read from a bare XML file too, so the same
+invoice never gets grey as a PDF and red as XML.
+Revisit when: a validator for these profiles is added; then they get a real verdict.
