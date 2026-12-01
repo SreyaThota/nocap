@@ -85,7 +85,9 @@ class ContentTest(unittest.TestCase):
                 self.assertIsNotNone(g)
                 # rule_map.json says "en16931_syntax" for syntax-binding rules (CII-DT-097); same schematron.
                 self.assertEqual(g.layer, entry["layer"].removesuffix("_syntax"))
-                self.assertEqual(sorted(g.business_terms), sorted(entry["rule_terms"]))
+                # As sets: a text may name a term twice (BR-S-08 names BT-119 twice); rule_terms lists
+                # each term once, like kosit._business_terms.
+                self.assertEqual(sorted(set(g.business_terms)), sorted(entry["rule_terms"]))
 
     def test_unknown_rule_has_no_text(self) -> None:
         self.assertIsNone(grounding("BR-NOCAP-1"))
