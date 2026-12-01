@@ -140,3 +140,17 @@ Fixed by: hashing the tokens by name, without comments, blank lines and docstrin
 fingerprint now comes out on 3.12 and 3.13. Lesson: anything pinned in a test has to be checked on
 the Python version CI runs, not only the one on my machine.
 
+
+## 2026-12-01 — Five invoices got no validator report because of their file names
+Error: running all 143 official invoices through the validator container in one go, 5 ZUGFeRD files
+came back without a report. Their names have spaces and an umlaut (`X16_02_Rechnung_für_Storno…`).
+Tried: nothing clever; the missing reports were the clue.
+Fixed by: giving the container numbered names (official-000.xml …) and keeping the real name only
+on my side. Lesson: never pass a file name I didn't choose into another program.
+
+## 2026-12-01 — A schema test that passed for the wrong reason
+Error: a deliberate bug ("the headline is not required") should have made a test fail, but it passed.
+Without the field, every "if the headline code is X" rule in the schema matched at once, their
+conditions contradicted each other, and the document was rejected by accident.
+Fixed by: making each rule apply only when the field is there, and checking that the field is
+required on its own. Lesson: a test that fails is only useful if it fails for the reason I think.

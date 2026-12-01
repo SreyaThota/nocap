@@ -147,7 +147,17 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   stricter check is never handed an old answer it never saw. And the headline of a result is now a
   fixed sentence per result type in German and English, with a count line ("2 errors, 1 warning"),
   written from the validator's verdict only; no model writes it.
-- Number: 329 tests pass on main. Still no real API call.
+- Afternoon: the headline is now part of every result (API 0.1.3, field `summary`), and the schema
+  ties its code to the verdict so the two can't disagree. The privacy test now covers all 143
+  official invoices (86 XRechnung + 57 ZUGFeRD): 11,215 values collected, every one of the 53
+  validator messages turned into a model input, and no invoice value was in any of them. An offline
+  eval for explanations: 22 reference explanations, one per distinct input our test files produce,
+  scored on four plain checks and run in CI. And docs/AI.md, one page on how an explanation is made.
+- Found: the official XRechnung rule set has no scenario for ZUGFeRD BASIC and EXTENDED, so 28
+  official samples of allowed formats would come back as "no rule set matches". Decided to say
+  "not checked" for these instead of showing red; not built yet.
+- Number: 365 tests pass on main. The eval's only number is 22/22 on its self-check, which tests
+  the eval, not a model. Still no real API call.
 - Screenshot: TODO
 - Open question: the API key, spending cap and what may be sent to Anthropic are still my decisions
   to make before the first real explanation.

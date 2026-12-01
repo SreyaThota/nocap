@@ -239,3 +239,24 @@ One tested source means the result card and the PDF can't say different things. 
 overdue") stay codes that the frontend turns into a sentence, because they are observations built
 from values, not legal wording.
 Revisit when: a native German speaker reviews the strings (all German text is still marked for review).
+
+## 2026-12-01 — 22 reference explanations, not 30, and no similarity score
+Chose: one reference explanation per distinct model input that the test files really produce (22),
+scored on four plain checks (answered, passes the answer checks, right "who should fix it", names
+the rule's subject in both languages), over padding the set to ~30 or scoring with BLEU/embeddings
+Because: an invented input would test a prompt the product never sends, and a test pins the set to
+what the validator really reports. A word list and the real answer checks say *what* failed; a
+similarity score only says "less similar". The first answer is recorded raw, without the product's
+one retry, so the eval measures the model and not the retry.
+Revisit when: new broken files add new rules, or the first real model run shows the checks miss
+something a person reading the answers would catch.
+
+## 2026-12-01 — ZUGFeRD BASIC and EXTENDED: say "not checked", not red
+Chose: telling the user plainly that NoCap can't check these two profiles yet, over showing them
+red as "no official rule set matches", or adding a second validator configuration now
+Because: these are allowed formats (docs/PROBLEM.md, L-09), but the XRechnung configuration only has
+EN 16931 / XRechnung scenarios. Red would suggest the invoice is wrong when the truth is that our
+rule set doesn't cover it. Adding another validator means a new dependency with its own source and
+pin, which is a bigger step than v0.1 needs.
+Revisit when: a validator for Factur-X/ZUGFeRD BASIC and EXTENDED has been evaluated (source, licence,
+pinned version).
