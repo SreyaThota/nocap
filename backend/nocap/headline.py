@@ -16,8 +16,8 @@ docs/PROBLEM.md ("What this means for NoCap"):
 can branch on one value. `detail` counts KoSIT's messages when KoSIT was asked, and otherwise says
 why the file was not checked.
 
-Contract: proposed as `summary` in the result (COORDINATION Proposal 6); until it is accepted this
-module is not wired into check_file or the examples.
+Contract: `summary` in CheckResult (contracts/openapi.yaml 0.1.3, schema ResultSummary), filled by
+nocap.result.check_file; the PDF export (Phase 4) uses the same sentences.
 """
 
 from __future__ import annotations

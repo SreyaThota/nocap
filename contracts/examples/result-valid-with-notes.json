@@ -44,6 +44,17 @@
       "information": 1
     }
   },
+  "summary": {
+    "code": "valid_with_notes",
+    "en": {
+      "headline": "Passes the official format and business rules. The validator noted something you should look at.",
+      "detail": "1 error, 1 warning, 1 information message."
+    },
+    "de": {
+      "headline": "Entspricht den offiziellen Format- und Geschäftsregeln. Der Validator hat etwas angemerkt, das Sie ansehen sollten.",
+      "detail": "1 Fehler, 1 Warnung, 1 Information."
+    }
+  },
   "findings": [
     {
       "id": "f1",

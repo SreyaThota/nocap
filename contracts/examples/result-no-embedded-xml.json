@@ -31,6 +31,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "no_embedded_xml",
+    "en": {
+      "headline": "This is not an e-invoice: the PDF contains no invoice data (XML).",
+      "detail": "NoCap only reads the invoice XML, never the picture of the PDF."
+    },
+    "de": {
+      "headline": "Das ist keine E-Rechnung: Das PDF enthält keine Rechnungsdaten (XML).",
+      "detail": "NoCap liest nur das Rechnungs-XML, nie das Bild des PDFs."
+    }
+  },
   "findings": [],
   "hints": [],
   "links": {

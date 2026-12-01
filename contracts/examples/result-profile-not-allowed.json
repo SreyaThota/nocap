@@ -44,6 +44,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "profile_not_allowed",
+    "en": {
+      "headline": "This ZUGFeRD profile (MINIMUM or BASIC-WL) is not a valid e-invoice.",
+      "detail": "The file contains XML, but this profile does not carry all the data an e-invoice needs."
+    },
+    "de": {
+      "headline": "Dieses ZUGFeRD-Profil (MINIMUM oder BASIC-WL) ist keine gültige E-Rechnung.",
+      "detail": "Die Datei enthält XML, aber dieses Profil enthält nicht alle Angaben einer E-Rechnung."
+    }
+  },
   "findings": [],
   "hints": [],
   "links": {

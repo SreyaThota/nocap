@@ -44,6 +44,17 @@
       "information": 1
     }
   },
+  "summary": {
+    "code": "valid",
+    "en": {
+      "headline": "Passes the official format and business rules.",
+      "detail": "1 information message."
+    },
+    "de": {
+      "headline": "Entspricht den offiziellen Format- und Geschäftsregeln.",
+      "detail": "1 Information."
+    }
+  },
   "findings": [
     {
       "id": "f1",

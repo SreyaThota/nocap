@@ -31,6 +31,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "unreadable_pdf",
+    "en": {
+      "headline": "We could not check this file.",
+      "detail": "The PDF cannot be read."
+    },
+    "de": {
+      "headline": "Wir konnten diese Datei nicht prüfen.",
+      "detail": "Das PDF lässt sich nicht lesen."
+    }
+  },
   "findings": [],
   "hints": [],
   "links": {

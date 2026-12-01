@@ -44,6 +44,17 @@
       "information": 0
     }
   },
+  "summary": {
+    "code": "format_error",
+    "en": {
+      "headline": "This is not an e-invoice in the legal sense.",
+      "detail": "2 errors."
+    },
+    "de": {
+      "headline": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn.",
+      "detail": "2 Fehler."
+    }
+  },
   "findings": [
     {
       "id": "f1",
