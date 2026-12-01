@@ -7,7 +7,9 @@
    error → `unavailable` at once (no retry).
    Every call leaves one CallRecord with tokens, and never an error message (only its class name).
 3. The real SDK, on a mock HTTP transport: 429 and 5xx are retried by the SDK (MAX_RETRIES), a 400 is
-   not; the key goes in the header and nowhere else; what reaches the wire is our request.
+   not; the key goes in the header and nowhere else (not in the body, not in any log line, even at
+   DEBUG); what reaches the wire is our request; one error costs at most ATTEMPTS × (MAX_RETRIES + 1)
+   requests.
 4. Switching on: no ANTHROPIC_API_KEY → ApiOff, and NoCap without a key never imports the SDK.
    With a key, NOCAP_MODEL picks the model (default claude-haiku-5-5).
 5. End to end with a fake API: a real file's errors get ready explanations that fit the contract.
@@ -43,6 +45,7 @@ from nocap.claude import (  # noqa: E402
     CallRecord,
     ClaudeExplainer,
 )
+from nocap.costs import log_call  # noqa: E402
 from nocap.explanation import MAX_TEXT, Explanation, output_schema  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
 from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_input, user_message  # noqa: E402
@@ -263,6 +266,31 @@ class RealSdkTest(unittest.TestCase):
         wire = Wire((400, ERROR), OK)
         self.assertEqual(wire.claude().explain(FINDING), UNAVAILABLE)
         self.assertEqual(len(wire.sent), 1)
+
+    def test_worst_case_requests_per_error(self) -> None:
+        # The cost ceiling of one error: each of ATTEMPTS answers may need the SDK's full retries.
+        verdict = {**DRAFT, "en": {**DRAFT["en"], "what_to_do": "The invoice is invalid."}}
+        rejected = (200, message(json.dumps(verdict)).model_dump(mode="json"))
+        attempt = [(529, ERROR)] * MAX_RETRIES + [rejected]
+        wire = Wire(*attempt * ATTEMPTS, OK)  # one good answer left over: it must never be asked for
+        self.assertEqual(wire.claude().explain(FINDING), UNAVAILABLE)
+        self.assertEqual(len(wire.sent), ATTEMPTS * (MAX_RETRIES + 1))
+        self.assertEqual(len(wire.sent), 6)
+
+    def test_the_key_is_in_no_log_line_even_at_debug(self) -> None:
+        # Success, SDK retries, a rejected answer and a refused key: everything NoCap and the SDK log.
+        verdict = {**DRAFT, "en": {**DRAFT["en"], "what_to_do": "The invoice is invalid."}}
+        wire = Wire((500, ERROR), (200, message(json.dumps(verdict)).model_dump(mode="json")), OK, (401, ERROR))
+        with self.assertLogs(level="DEBUG") as logs:  # the root logger: every library's lines too
+            claude = wire.claude()
+            claude._on_call = log_call  # noqa: SLF001 - the real cost log
+            self.assertEqual(claude.explain(FINDING), READY)
+            self.assertEqual(claude.explain(FINDING), UNAVAILABLE)
+        self.assertEqual(len(wire.sent), 4)
+        self.assertIn("nocap.calls", {r.name for r in logs.records})
+        self.assertIn("anthropic._base_client", {r.name for r in logs.records})
+        self.assertNotIn("sk-test-key", "\n".join(logs.output))
+        self.assertNotIn("sk-test-key", repr([r.__dict__ for r in logs.records]))
 
 
 class SwitchTest(unittest.TestCase):
