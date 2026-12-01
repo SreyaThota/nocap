@@ -1,6 +1,6 @@
 """Blind to the invoice, on every official sample: no value of an official invoice reaches the model.
 
-tests/test_prompt.py proves this for the 24 broken files. This test does the same for the 143 official
+tests/test_prompt.py proves this for the 26 broken files. This test does the same for the 143 official
 invoices (86 KoSIT XRechnung + 57 XMLs embedded in the ZUGFeRD PDFs), which carry real-looking names,
 addresses, IBANs, amounts and dates:
 

@@ -3,7 +3,7 @@
 What it measures, and why this way:
 
 - The test set is data/eval/references.json: one case per distinct prompt input that the broken
-  files (data/broken) and the official samples with tolerated errors produce (30 today). Each case
+  files (data/broken) and the official samples with tolerated errors produce (32 today). Each case
   holds the exact PromptInput, a reference explanation written from that input alone, and the words
   a correct what_is_wrong must contain. tests/test_evaluation.py proves the inputs are the ones
   KoSIT really produces (Docker), so the eval can't drift away from production.
@@ -18,7 +18,7 @@ What it measures, and why this way:
      one word of each must_mention group).
   A case passes when all four pass. No similarity score: a number like "0.83 BLEU" can't be
   explained to a user, and a word list can.
-- With no arguments it scores the references themselves (must be 30/30: proves references, checks
+- With no arguments it scores the references themselves (must be 32/32: proves references, checks
   and guards agree) and every recording in data/eval/recorded/. A recording made for another
   PROMPT_VERSION is reported and skipped: it says nothing about the prompt we ship now.
 

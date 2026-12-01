@@ -967,6 +967,99 @@
       }
     },
     {
+      "id": "BR-DE-8",
+      "sources": [
+        "ubl-no-buyer-city"
+      ],
+      "input": {
+        "rule_id": "BR-DE-8",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-52"
+        ],
+        "rule_texts": [
+          "[BR-DE-8] Das Element \"Buyer city\" (BT-52) muss übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt der Ort des Käufers (BT-52).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel verlangt, dass dieses Feld immer übermittelt wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die den Ort in der Anschrift des Käufers enthält."
+        },
+        "en": {
+          "what_is_wrong": "The buyer's city (BT-52) is missing from the invoice.",
+          "why_it_matters": "The invoice is missing something the law requires. The rule says this field must always be sent.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the city in the buyer's address."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Ort",
+            "Stadt",
+            "Buyer city"
+          ]
+        ],
+        "en": [
+          [
+            "city"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-DE-9",
+      "sources": [
+        "cii-no-buyer-postcode"
+      ],
+      "input": {
+        "rule_id": "BR-DE-9",
+        "step": "business_rules",
+        "category": "vat_relevant",
+        "tolerated": false,
+        "business_terms": [
+          "BT-53"
+        ],
+        "rule_texts": [
+          "[BR-DE-9] Das Element \"Buyer post code\" (BT-53) muss übermittelt werden."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt die Postleitzahl des Käufers (BT-53).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Die Regel verlangt, dass dieses Feld immer übermittelt wird.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die die Postleitzahl in der Anschrift des Käufers enthält."
+        },
+        "en": {
+          "what_is_wrong": "The buyer's post code (BT-53) is missing from the invoice.",
+          "why_it_matters": "The invoice is missing something the law requires. The rule says this field must always be sent.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the post code in the buyer's address."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Postleitzahl",
+            "PLZ"
+          ]
+        ],
+        "en": [
+          [
+            "post code",
+            "postcode",
+            "postal code"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-S-02",
       "sources": [
         "cii-no-seller-vat-id",
