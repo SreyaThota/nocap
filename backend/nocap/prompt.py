@@ -24,6 +24,8 @@ import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass, fields
+from functools import cache
+from pathlib import Path
 
 from nocap.explanation import MAX_TEXT, output_schema
 from nocap.grounding import grounding, matches
@@ -132,16 +134,45 @@ class PromptInput:
 
 
 # A quoted part of a validator message is kept only if it is clearly from the schema, never from
-# the invoice: an XML element name with a namespace prefix or {namespace}, or an XML Schema type.
-# Everything else in quotes (dates, numbers, codes, names) is masked. Default: mask.
+# the invoice. "From the schema" means: in schema_names.json, which validator/schema_names.py reads
+# from the XSDs of the pinned configuration (a pattern like "ends in Type" would also keep an invoice
+# value that happens to end in "Type"). Kept are
+# - an element name with a namespace prefix or {namespace} ('cbc:IssueDate', '</cbc:ID>',
+#   '{"urn:...":Note, "urn:...":ID}'), if every local name is a schema name;
+# - a bare type or attribute name ('TextType', 'currencyID') or an XML Schema built-in type ('date').
+# A bare element name is masked: the schemas have elements called 'G', 'Name' or 'City', and a
+# value like that ('G' is also a VAT category code) must not slip through. Default: mask.
 _PREFIXES = ("cac", "cbc", "ext", "ubl", "ram", "rsm", "udt", "qdt", "xs", "xsd")
 _NAME = r"[A-Za-z_][\w.\-]*"
-_SCHEMA_TOKEN = re.compile(
-    rf"(?:</?)?(?:(?:{'|'.join(_PREFIXES)}):{_NAME}|\{{[^{{}}]*\}}{_NAME})/?>?"
-    rf"|\{{\"[^\"]*\":{_NAME}(?:,\s*\"[^\"]*\":{_NAME})*\}}"
-    rf"|[A-Z][A-Za-z]*Type"
-    r"|string|normalizedString|token|date|dateTime|time|decimal|integer|boolean|base64Binary|anyURI"
+_QUALIFIED = re.compile(rf"(?:</?)?(?:(?:{'|'.join(_PREFIXES)}):({_NAME})|\{{[^{{}}]*\}}({_NAME}))/?>?")
+_NAME_LIST = re.compile(rf"\{{\"[^\"]*\":{_NAME}(?:,\s*\"[^\"]*\":{_NAME})*\}}")
+_LISTED_NAME = re.compile(rf"\"[^\"]*\":({_NAME})")
+# Built into XML Schema itself, so not declared in any of the configuration's XSDs.
+_BUILTIN_TYPES = frozenset(
+    {"string", "normalizedString", "token", "date", "dateTime", "time"}
+    | {"decimal", "integer", "boolean", "base64Binary", "anyURI"}
 )
+
+
+@cache
+def _schema_names() -> tuple[frozenset[str], frozenset[str]]:
+    """(names a qualified name may have, names a bare word may be), from schema_names.json."""
+    data = json.loads(Path(__file__).with_name("schema_names.json").read_text(encoding="utf-8"))
+    bare = frozenset(data["types"]) | frozenset(data["attributes"]) | _BUILTIN_TYPES
+    return bare | frozenset(data["elements"]), bare
+
+
+def _is_schema_token(text: str) -> bool:
+    qualified, bare = _schema_names()
+    if text in bare:
+        return True
+    if m := _QUALIFIED.fullmatch(text):
+        return (m.group(1) or m.group(2)) in qualified
+    if _NAME_LIST.fullmatch(text):
+        return all(name in qualified for name in _LISTED_NAME.findall(text))
+    return False
+
+
 _QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
 # The upload as the validator sees it inside its container. Its name may say whose invoice it is.
 _UPLOAD_PATH = re.compile(r"/in/[^\s:;,]+")
@@ -154,7 +185,7 @@ def mask_message(message: str) -> str:
     def keep_or_mask(m: re.Match[str]) -> str:
         quote = m.group(0)[0]
         inner = m.group(1) if quote == "'" else m.group(2)
-        return m.group(0) if _SCHEMA_TOKEN.fullmatch(inner) else f"{quote}{MASK}{quote}"
+        return m.group(0) if _is_schema_token(inner) else f"{quote}{MASK}{quote}"
 
     return _UPLOAD_PATH.sub(f"/in/{MASK}", _QUOTED.sub(keep_or_mask, message))
 
