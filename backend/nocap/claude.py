@@ -21,8 +21,9 @@ What happens per error, and why:
 4. The model writes text; it never decides anything. `status` is set here, after the checks, and
    the verdict is KoSIT's (nocap.result copies it before any explanation exists).
 
-Model: env NOCAP_MODEL, default claude-haiku-5-5 (Lead 2026-11-29 22:45: cheapest; the P2-08 eval
-decides between models once a key exists). No key = no client: see nocap.result.explainer_from_env.
+Model: env NOCAP_MODEL, default claude-haiku-5-5: the cheapest, until the P2-08 eval decides between
+models once a key exists (Decision 2026-11-29 in docs/DECISIONS.md, "Which Claude model").
+No key = no client: see nocap.result.explainer_from_env.
 """
 
 from __future__ import annotations

@@ -6,7 +6,7 @@
    sentences as the explanations (point 4, word for word), green/yellow say "passes the official
    format and business rules" (point 5) and nothing stronger; every German string is marked
    TODO(de-review).
-3. The Lead's wording rule (2026-11-28 00:45): a file NoCap refused or could not read says "We could
+3. Nothing checked, nothing called invalid: a file NoCap refused or could not read says "We could
    not check this file", never "invalid" or "e-invoice"; only a PDF without XML, MINIMUM/BASIC-WL and
    a format error say "not ... e-invoice".
 4. Counts: one line from KoSIT's counts, singular/plural, zero counts left out.

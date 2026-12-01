@@ -119,7 +119,7 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
   or an error message (only the error's class name). [`backend/nocap/costs.py`](../backend/nocap/costs.py)
 - `make cost-report LOG=<file>` sums a log per model: requests, cache hits, tokens, USD, latency
   median and 95th percentile. [`backend/nocap/cost_report.py`](../backend/nocap/cost_report.py)
-- USD, because Anthropic prices and bills in USD (Lead decision, 2026-12-01).
+- USD, because Anthropic prices and bills in USD ([decision of 2026-12-01](DECISIONS.md)).
 
 ## 8. Fallback: the result never depends on the model
 

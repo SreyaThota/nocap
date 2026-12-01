@@ -1,7 +1,7 @@
 """Rule id → VAT relevance (backend/nocap/rule_map.json, PROBLEM.md point 4).
 
-The method (approved by the Lead, 28 Nov 2026) is written down here as tests, so the data file
-cannot quietly drift from it:
+The method (docs/DECISIONS.md, 2026-11-28, "VAT-relevant only when the official table says so") is
+written down here as tests, so the data file cannot quietly drift from it:
 - vat_relevant: a failure of the rule necessarily means a business term that the KoSIT/FeRD table
   (L-19) assigns to an unconditional mandatory VAT detail is missing or inconsistent.
 - other_business_rule: only with an explicit official example (L-13: BT-10), or an EN 16931 core

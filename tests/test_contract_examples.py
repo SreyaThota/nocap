@@ -106,7 +106,7 @@ class ResultExamplesTest(unittest.TestCase):
                 self.assertEqual(v["counts"], {"error": 0, "warning": 0, "information": 0})
                 self.assertEqual(r["findings"], [])
                 self.assertEqual((r["links"]["report_xml"], r["links"]["report_html"]), (None, None))
-                # Lead 2026-11-29: only a MINIMUM/BASIC-WL PDF has readable invoice XML to summarise.
+                # Only a MINIMUM/BASIC-WL PDF has readable invoice XML to summarise.
                 if v["invalid_reason"] == "profile_not_allowed":
                     self.assertIsNotNone(r["invoice"])
                 else:
@@ -238,7 +238,7 @@ class StatusExamplesTest(unittest.TestCase):
                 self.assertEqual((s["created_at"], s["updated_at"]), (r["created_at"], r["completed_at"]))
                 states = {step["key"]: step["state"] for step in s["steps"]}
                 kosit_asked = r["validation"]["assessment"] is not None
-                # Lead 2026-11-29: KoSIT not asked → validate skipped ("done" would claim the official check ran).
+                # KoSIT not asked → validate skipped ("done" would claim the official check ran).
                 self.assertEqual(states["validate"], "done" if kosit_asked else "skipped")
                 has_errors = any(f["severity"] == "error" for f in r["findings"])
                 self.assertEqual(states["explain"], "done" if has_errors else "skipped")
