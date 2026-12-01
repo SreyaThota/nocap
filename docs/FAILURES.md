@@ -154,3 +154,11 @@ Without the field, every "if the headline code is X" rule in the schema matched 
 conditions contradicted each other, and the document was rejected by accident.
 Fixed by: making each rule apply only when the field is there, and checking that the field is
 required on its own. Lesson: a test that fails is only useful if it fails for the reason I think.
+
+## 2026-12-01 — CI went red twice without a real failure
+Error: building the validator image in CI stopped with `ERROR: digest mismatch sha256:…` while
+downloading a base layer, once on 1 Dec morning and once in the afternoon. The same commit passed in
+the other CI run, and passed again when re-run.
+Tried: re-running by hand, both times green.
+Fixed by: not yet. Next step: retry only the image download a few times, keeping the pinned digests
+exactly as they are. Lesson: a red build that isn't a real failure teaches people to ignore red.

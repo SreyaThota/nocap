@@ -158,6 +158,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   "not checked" for these instead of showing red; not built yet.
 - Number: 365 tests pass on main. The eval's only number is 22/22 on its self-check, which tests
   the eval, not a model. Still no real API call.
+- Evening: a test now runs every file I have (86 XRechnung, 116 ZUGFeRD PDFs, 18 broken files)
+  through the whole check with no API key: all 220 results are complete and match the API schema,
+  and all 32 errors fall back to the validator's own message. That is the "works with the API off"
+  half of Phase 2, with a number. Also: code comments now give the reason for a decision (or point
+  to its entry in DECISIONS.md) instead of a date, and a test keeps it that way. 372 tests pass
+  on main.
+- Decided how "not checked" looks for ZUGFeRD BASIC/EXTENDED: its own grey result state, not red
+  and not green, and the same rule for a bare XML file of those profiles as for the PDF.
 - Screenshot: TODO
 - Open question: the API key, spending cap and what may be sent to Anthropic are still my decisions
   to make before the first real explanation.
