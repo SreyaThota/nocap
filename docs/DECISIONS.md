@@ -351,3 +351,19 @@ Because: the Haiku 5.5 run is bounded at 0.29 USD, the Opus 5.5 run at 11.30 USD
 the €10 monthly cap I'm considering. One cheap run answers the open questions first (real cost,
 whether caching happens, how the answers score).
 Revisit when: the Haiku recording is scored and the cap is set.
+
+## 2026-12-03 — Locally, a short named list of tests may skip; in CI none may
+Chose: the test runner allows exactly 7 known skips outside CI (by test id and exact reason) and
+fails on any other skip, failure or unexpected success; in CI every skip fails, over either
+"skips are always fine" or "skips always fail everywhere"
+Because: a CI skip would hide a broken setup (the official validator tests would just not run).
+But on a laptop without `make`, "always fail" made every run red, so the exit code meant nothing.
+Matching the reason text too means a test can't start skipping for a new reason unnoticed.
+Revisit when: the laptop gets `make` or a time zone database, or a new platform-only test appears.
+
+## 2026-12-03 — The local test environment uses Python 3.12, the same as CI
+Chose: rebuild the laptop's environment on Python 3.12 from the hashed lock, over accepting
+"local 3.13, CI 3.12"
+Because: the lock file is compiled for 3.12, and a test result is only worth something if it ran
+on the version that ships. It is a local change only: no new dependency, about 3 minutes.
+Revisit when: the project moves to a newer Python in pyproject, the lock and CI together.
