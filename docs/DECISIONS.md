@@ -297,3 +297,12 @@ attempts × 3 tries), a ceiling a test enforces. The real limit on cost is how m
 person can make, which is a Phase 4 feature. Caching failures now would add a second cache rule
 to explain for a problem that cannot happen yet. docs/SECURITY.md lists it under "not stopped yet".
 Revisit when: Phase 4 adds rate limits, or the cost log shows the same rule failing repeatedly.
+
+## 2026-12-02 — The first model run records all 32 eval cases, not a subset
+Chose: record every eval case (32) for each model, over keeping the older plan of 22 calls and
+picking a subset
+Because: the eval grew from 22 to 32 cases as new broken invoices were added. A subset would need
+an extra option and its score couldn't be compared with the 32/32 self-check. The cost is known in
+advance as an upper bound (at most 0.29 USD on Haiku 5.5, 11.30 USD on Opus 5.5), small next to a
+monthly spending cap.
+Revisit when: the eval grows a lot more, or the spending cap is set lower than the bound.

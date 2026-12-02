@@ -178,3 +178,13 @@ Fixed by: restoring both files and re-applying only the real edit, with the form
 as the Makefile and CI run it, and the JSON written back with its own line endings. Lesson: run
 lint the way CI runs it, and check `git diff --stat` before committing: a huge diff for a small
 change means a tool changed something I didn't ask for.
+
+## 2026-12-02 — A test that copied the code agreed with its bug
+Error: the generated rule texts listed some fields twice (BR-S-08 names BT-119 twice; 8 of 1646
+rules), and another test had to compare as sets to get around it. The test that should have caught
+it built its expected list with the exact same one-line comprehension as the generator: it checked
+each field against the list built so far, but not against fields found earlier in the same text.
+Fixed by: adding fields one at a time in the generator, regenerating the file from the pinned
+validator image, and writing the test a different way (`dict.fromkeys`) plus a separate "no
+repeats" test. Lesson: a test that repeats the code it tests can only prove the code agrees with
+itself.

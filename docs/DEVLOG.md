@@ -193,7 +193,17 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Re-read the official KoSIT/FeRD mapping table: the buyer's full address is on its own always-
   required row, so a missing buyer city or post code now counts as VAT-relevant. Two new broken
   invoices for it; the eval has 32 cases.
-- Number: 393 tests pass on main; eval self-check 32/32 (tests the eval, not a model).
+- Later the same day: docs/REQUEST_PREVIEW.md shows, word for word, what one explanation request
+  would send to Anthropic (settings, system prompt, three real user messages), generated from the
+  code; a command writes all 32 eval requests without a key. A test fails if the file and the code
+  drift apart. So the privacy decision can be made on the real bytes, not on a description.
+- Worked out the most the first model run can cost before any key exists: recording the 32 eval
+  cases costs at most 0.29 USD on Haiku 5.5 and 11.30 USD on Opus 5.5. It's an upper bound, not a
+  measurement: every step rounds up (bytes instead of tokens, the dearest input price, full output,
+  every retry billed).
+- Fixed the official rule texts file listing the same field twice for 8 of 1646 rules.
+- Number: 393 tests pass on main after the morning merges; eval self-check 32/32 (tests the eval,
+  not a model).
 - Screenshot: TODO
 - Open question: still the API key, spending cap and what may be sent to Anthropic, my decisions
   before the first real explanation.
