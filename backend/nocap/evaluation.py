@@ -29,6 +29,9 @@ What it measures, and why this way:
 - `record --max-usd N` (required with a key) is a hard spend stop: before each request it adds the
   upper bound of that request to what the recording has cost so far, and stops if that could pass N.
   The stop comes before the money; the .partial keeps what was paid and --resume continues.
+- After `record` (finished, resumed or stopped by --max-usd) it prints one screen from the logged
+  calls only (record_summary): outcomes, USD, cache tokens and "prompt cache: seen / not seen",
+  so the first real run answers the cost and the caching question (docs/AI.md section 8) at once.
 - `preview OUT.json` writes the exact request bodies `record` would send, without a key and without
   sending anything, so what goes to Anthropic can be read as bytes before anyone decides to send it.
   `preview --excerpt OUT.md` writes the short version kept in docs/REQUEST_PREVIEW.md.
@@ -44,6 +47,7 @@ import os
 import statistics
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -310,6 +314,56 @@ def record(
     return document()
 
 
+# Outcome → how the summary says it, in the order it says it.
+OUTCOMES = {
+    "ready": "ready",
+    "rejected": "rejected by a guard",
+    "invalid_output": "invalid output",
+    "refused": "refused",
+    "api_error": "API error",
+}
+
+
+def record_summary(data: Mapping[str, Any], cases_total: int, sent: int) -> str:
+    """One screen after `record`, from the logged call lines of the recording and nothing else.
+
+    USD is the sum of the logged cost_usd: an answer without one (an API error has no usage) is
+    counted apart, never guessed. "prompt cache: seen" needs at least one cache token on a logged
+    answer; 0 on every answer is "not seen" (docs/AI.md section 8 says what that means).
+    """
+    calls = [r["call"] for r in data["responses"].values() if r.get("call")]
+    outcomes = Counter(c["outcome"] for c in calls)
+    costs = [c.get("cost_usd") for c in calls]
+    total = sum((Decimal(c) for c in costs if c is not None), Decimal(0))
+    unpriced = sum(c is None for c in costs)
+    written = sum(c.get("cache_write_tokens") or 0 for c in calls)
+    read = sum(c.get("cache_read_tokens") or 0 for c in calls)
+    reported = sum(c.get("cache_read_tokens") is not None for c in calls)
+    reads = sum(bool(c.get("cache_read_tokens")) for c in calls)
+    writes = sum(bool(c.get("cache_write_tokens")) for c in calls)
+    if read:
+        cache = f"seen (read on {reads} of {len(calls)} answers)"
+    elif written:
+        cache = f"seen (written on {writes} of {len(calls)} answers, never read)"
+    elif reported:
+        cache = f"not seen (0 cache tokens on all {reported} answers that report tokens; docs/AI.md section 8)"
+    else:
+        cache = "not seen (no answer reported tokens)"
+    cost = f"cost: {total:.6f} USD logged"
+    if unpriced:
+        cost += f", {unpriced} {'answer' if unpriced == 1 else 'answers'} without a price (not counted)"
+    return "\n".join(
+        [
+            f"{len(data['responses'])} of {cases_total} cases recorded with {data['model']}"
+            f" ({sent} requested in this run)",
+            "outcomes: " + ", ".join(f"{label} {outcomes[k]}" for k, label in OUTCOMES.items()),
+            cost,
+            f"cache tokens: {written:,} written, {read:,} read",
+            f"prompt cache: {cache}",
+        ]
+    )
+
+
 def write_json(path: Path, data: Mapping[str, Any]) -> None:
     """All or nothing: written next to `path`, then swapped in, so a crash mid-write can't leave
     half a JSON file where the paid answers were."""
@@ -496,6 +550,7 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
     cases = load_references()
     model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
     previous = json.loads(partial.read_text(encoding="utf-8")) if args.resume else None
+    before = len(previous["responses"]) if previous else 0
     client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
     try:
         data = record(
@@ -508,14 +563,17 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
         )
     except SpendLimit as exc:
         print(f"{exc} They are in {partial}; to go on: {PROG} record --resume --max-usd N {out}", file=sys.stderr)
+        if partial.exists():  # not when the very first request was already over the limit
+            kept = json.loads(partial.read_text(encoding="utf-8"))
+            print(record_summary(kept, len(cases), len(kept["responses"]) - before))
         return 1
     except EvalError as exc:
         print(exc, file=sys.stderr)
         return 1
     write_json(partial, data)  # also when nothing was left to send
     os.replace(partial, out)
-    sent = len(cases) - len(previous["responses"]) if previous else len(cases)
-    print(f"recorded {len(cases)} answers from {model} to {out} ({sent} requested in this run)")
+    print(f"recorded {len(cases)} answers from {model} to {out}")
+    print(record_summary(data, len(cases), len(data["responses"]) - before))
     return 0
 
 
