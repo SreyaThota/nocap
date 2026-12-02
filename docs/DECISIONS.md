@@ -306,3 +306,20 @@ an extra option and its score couldn't be compared with the 32/32 self-check. Th
 advance as an upper bound (at most 0.29 USD on Haiku 5.5, 11.30 USD on Opus 5.5), small next to a
 monthly spending cap.
 Revisit when: the eval grows a lot more, or the spending cap is set lower than the bound.
+
+## 2026-12-02 — The day of a check comes from the EU summer-time rule, not a time zone package
+Chose: compute the Berlin date in a few lines from the EU rule (summer time from 01:00 UTC on the
+last Sunday of March to the last Sunday of October), over adding the tzdata package
+Because: Windows Python has no time zone database, so `zoneinfo("Europe/Berlin")` fails on my
+laptop, and a new dependency for one date is more to maintain than the rule itself. A CI test on
+Linux compares it with the real time zone database every half hour from 2024 to 2030.
+Revisit when: the EU changes the summer-time rule (the test will fail), or the backend needs time
+zones for anything more than the date.
+
+## 2026-12-02 — An unfinished model recording lives in a separate .partial file
+Chose: write answers to `OUT.json.partial` and rename it to `OUT.json` only when all 32 are in,
+over writing `OUT.json` directly with a "complete" flag
+Because: the scorer reads every `*.json` in the recordings folder, so a half recording can never
+be scored by accident, and the recording format stays the same. A finished recording is never
+overwritten.
+Revisit when: recordings are stored somewhere other than files.
