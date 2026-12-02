@@ -27,6 +27,8 @@ HELP = {
     "nocap.result": [["--help"], ["-h"]],
     "nocap.review_sheet": [["--help"], ["-h"]],
     "nocap.cost_report": [["--help"], ["-h"]],
+    "nocap.de_strings": [["--help"], ["-h"]],
+    "nocap.demo": [["--help"], ["-h"]],
 }
 
 USAGE_ERRORS = {
@@ -42,6 +44,8 @@ USAGE_ERRORS = {
     "nocap.result": [[], ["--nope", "x.xml"], [f"{GONE}/invoice.xml"], [f"{GONE}/i.xml", "--day", "02.12.2026"]],
     "nocap.review_sheet": [[], ["--nope", "x.md"], [f"{GONE}/sheet.md"]],
     "nocap.cost_report": [[], ["--nope", "x.log"], [f"{GONE}/app.log"]],
+    "nocap.de_strings": [[], ["--nope", "x.md"], ["a.md", "b.md"], [f"{GONE}/DE_REVIEW.md"]],
+    "nocap.demo": [[], ["--nope", "x.md"], ["a.md", "b.md"], [f"{GONE}/DEMO.md"]],
 }
 
 

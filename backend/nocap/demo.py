@@ -20,7 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from nocap.result import Validate, main, validate_with_kosit
+from nocap import result
+from nocap.cli import Parser, missing_folder, parse, refuse
+from nocap.result import Validate, validate_with_kosit
 
 ROOT = Path(__file__).resolve().parents[2]
 DAY = "2026-12-02"  # fixed, so the page doesn't change with the date (hints depend on the day)
@@ -78,7 +80,7 @@ TRIMMED = (
 def run(demo: DemoFile, validate: Validate = validate_with_kosit) -> dict[str, Any]:
     """The JSON `python -m nocap.result FILE --day DAY` prints with the API off."""
     out, err = io.StringIO(), io.StringIO()
-    code = main([str(ROOT / demo.path), "--day", DAY], {}, validate=validate, out=out, err=err)
+    code = result.main([str(ROOT / demo.path), "--day", DAY], {}, validate=validate, out=out, err=err)
     if code != 0:
         raise RuntimeError(f"{demo.path}: exit {code}: {err.getvalue().strip()}")
     body: dict[str, Any] = json.loads(out.getvalue())
@@ -150,8 +152,22 @@ def demo_page(validate: Validate = validate_with_kosit) -> str:
     return "\n".join(lines) + "\n"
 
 
+def main(argv: list[str]) -> int:
+    parser = Parser(
+        "python -m nocap.demo",
+        "Write docs/DEMO.md: three invoices through the terminal check (API off, fixed day), each with"
+        " the command, the trimmed JSON it prints and one sentence on what the screen shows. Asks the"
+        " real KoSIT validator, so Docker must be running.",
+    )
+    parser.add_argument("out", type=Path, metavar="OUT.md", help="the page to write, e.g. ../docs/DEMO.md")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_folder(args.out):
+        return refuse(parser.prog, problem)
+    args.out.write_text(demo_page(), encoding="utf-8", newline="\n")
+    return 0
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("usage: python -m nocap.demo OUT.md", file=sys.stderr)
-        sys.exit(2)
-    Path(sys.argv[1]).write_text(demo_page(), encoding="utf-8", newline="\n")
+    sys.exit(main(sys.argv[1:]))
