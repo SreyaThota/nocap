@@ -9,7 +9,8 @@
 3. The checks catch what they claim: a wrong who_should_fix_it, a missing subject word, a verdict, a
    missing language, no answer, a recording for an old prompt, answers for unknown cases.
 4. Recording uses production's request and keeps the raw first answer, with tokens and cost; it
-   needs a key and never runs without one.
+   needs a key and never runs without one. A crash loses no paid answer: after a crash at any case,
+   --resume sends exactly the rest and the file equals an uninterrupted run; nothing is overwritten.
 5. The preview is exactly what recording sends, needs no key, sends nothing, and the excerpt in
    docs/REQUEST_PREVIEW.md is what the code gives today.
 6. The cost bound in docs/EVAL.md follows from the code's constants and really is above any
@@ -311,6 +312,98 @@ class RecordTest(unittest.TestCase):
             self.assertEqual(main(["record", "out.json"], env={}), 2)
         self.assertIn("needs ANTHROPIC_API_KEY", err.getvalue())
         self.assertFalse(Path("out.json").exists())
+
+
+class PowerCut(Exception):
+    """Not an API error: record does not catch it, like a crash or Ctrl+C."""
+
+
+def answers(cases: list[evaluation.Case]) -> list[object]:
+    return [message(json.dumps(case.reference.model_dump())) for case in cases]
+
+
+@mock.patch("nocap.evaluation.time.monotonic", return_value=0.0)  # same `ms` in every run
+class ResumeTest(unittest.TestCase):
+    MODEL = "claude-haiku-5-5"
+    DAY = date(2026, 12, 2)
+    KEY = {"ANTHROPIC_API_KEY": "test-key", "NOCAP_MODEL": MODEL}
+
+    def uninterrupted(self) -> dict[str, object]:
+        return record(FakeMessages(*answers(CASES)).create, self.MODEL, CASES, today=self.DAY)
+
+    def test_crash_after_n_then_resume_sends_only_the_rest(self, _clock: object) -> None:
+        for n in (0, 1, 17, 31):
+            with self.subTest(n=n):
+                saved: list[dict[str, object]] = []
+                crashing = FakeMessages(*answers(CASES[:n]), PowerCut())
+                with self.assertRaises(PowerCut):
+                    record(crashing.create, self.MODEL, CASES, today=self.DAY, save=saved.append)
+                self.assertEqual(len(saved), n)  # one save per answer, none for the request in flight
+                partial = saved[-1] if saved else None
+                rest = FakeMessages(*answers(CASES[n:]))
+                final = record(rest.create, self.MODEL, CASES, today=date(2026, 12, 3), resume=partial)
+                self.assertEqual(rest.requests, [request_body(c.input, self.MODEL) for c in CASES[n:]])
+                if partial is None:  # nothing was saved: a fresh run on the later day
+                    continue
+                self.assertEqual(final, self.uninterrupted())  # date of the first run kept
+
+    def test_resume_refuses_another_model_prompt_or_case(self, _clock: object) -> None:
+        saved: list[dict[str, object]] = []
+        with self.assertRaises(PowerCut):
+            record(FakeMessages(*answers(CASES[:2]), PowerCut()).create, self.MODEL, CASES, save=saved.append)
+        partial = saved[-1]
+        wrong = {
+            "model": {**partial, "model": "claude-opus-5-5"},
+            "prompt": {**partial, "prompt_version": "p0"},
+            "case": {**partial, "responses": {**partial["responses"], "BR-XX-1": {"draft": None, "call": None}}},
+        }
+        for name, previous in wrong.items():
+            with self.subTest(name):
+                never = FakeMessages()
+                with self.assertRaisesRegex(EvalError, "cannot resume"):
+                    record(never.create, self.MODEL, CASES, resume=previous)
+                self.assertEqual(never.requests, [])
+
+    def test_cli_keeps_answers_on_disk_and_never_overwrites_them(self, _clock: object) -> None:
+        n = 5
+        with TemporaryDirectory() as tmp, mock.patch("anthropic.Anthropic") as client, redirect_stdout(io.StringIO()):
+            out = Path(tmp) / "haiku.json"
+            partial = Path(tmp) / "haiku.json.partial"
+            first = FakeMessages(*answers(CASES[:n]), PowerCut())
+            client.return_value.messages.create = first.create
+            with mock.patch("nocap.evaluation.date") as today:
+                today.today.return_value = self.DAY
+                with self.assertRaises(PowerCut):
+                    main(["record", str(out)], env=self.KEY)
+            self.assertFalse(out.exists())  # never a half recording under a name scoring reads
+            self.assertEqual(len(json.loads(partial.read_text(encoding="utf-8"))["responses"]), n)
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["haiku.json.partial"])  # no .tmp left
+
+            refusals = {
+                "fresh start over a .partial": ["record", str(out)],
+                "resume without a .partial": ["record", "--resume", str(Path(tmp) / "other.json")],
+                "flag after the file": ["record", str(out), "--resume"],
+            }
+            for name, argv in refusals.items():
+                with self.subTest(name), redirect_stderr(io.StringIO()):
+                    self.assertEqual(main(argv, env=self.KEY), 2)
+            with redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(main(["record", "--resume", str(out)], env={**self.KEY, "NOCAP_MODEL": "x"}), 1)
+            self.assertIn("cannot resume", err.getvalue())
+
+            rest = FakeMessages(*answers(CASES[n:]))
+            client.return_value.messages.create = rest.create
+            self.assertEqual(main(["record", "--resume", str(out)], env=self.KEY), 0)
+            self.assertEqual(len(rest.requests), len(CASES) - n)
+            self.assertFalse(partial.exists())
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
+
+            client.return_value.messages.create = FakeMessages().create  # any request would fail
+            for argv in (["record", str(out)], ["record", "--resume", str(out)]):
+                with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(main(argv, env=self.KEY), 2)
+                    self.assertIn("never overwritten", err.getvalue())
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
 
 
 class PreviewTest(unittest.TestCase):
