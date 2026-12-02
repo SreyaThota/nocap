@@ -13,7 +13,8 @@
 # make cost-report LOG=app.log   sums the Claude cost lines in a log (USD, tokens, latency; nocap.cost_report)
 # make eval      scores the explanation references (self-check) and every recording in data/eval/recorded/,
 #                offline, no API (nocap.evaluation). Recording a model is a manual, paid step:
-#                ANTHROPIC_API_KEY=... NOCAP_MODEL=... python -m nocap.evaluation record OUT.json (from backend/)
+#                ANTHROPIC_API_KEY=... NOCAP_MODEL=... python -m nocap.evaluation record --max-usd N OUT.json
+#                (from backend/; step by step in docs/FIRST_RUN.md)
 # make lock      regenerate both lock files after editing backend/pyproject.toml. Runs pip-compile
 #                inside the pinned Python 3.12 image, so the pins match CI, not the laptop's Python.
 
