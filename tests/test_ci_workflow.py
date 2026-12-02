@@ -77,5 +77,13 @@ class OnlyTheImageBuildRetriesTest(unittest.TestCase):
                 self.assertNotIn("continue-on-error", step)
 
 
+class TestStepIsStrictTest(unittest.TestCase):
+    def test_tests_run_through_ci_py_with_ci_set(self) -> None:
+        """tests/ci.py allows the known local skips unless CI is set; on the runner it must be."""
+        step = steps()["tests: Tests"]
+        self.assertIn("tests/ci.py", step["run"])
+        self.assertEqual(step["env"]["CI"], "true")
+
+
 if __name__ == "__main__":
     unittest.main()

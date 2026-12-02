@@ -82,8 +82,11 @@ jobs:
           exit 1
 
       # tests/ci.py fails on any skipped test: in CI, Docker, make and the samples must all be there.
+      # CI is already "true" on GitHub runners; set here too because it is what makes ci.py strict
+      # (without it, the known local skips like "make is not available" would be allowed).
       - name: Tests
         env:
+          CI: "true"
           NOCAP_REQUIRE_SAMPLES: "1"
         run: .venv/bin/python tests/ci.py
 

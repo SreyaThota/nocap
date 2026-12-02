@@ -238,10 +238,17 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   A test runs every command on the page through its real parser. Writing it found three gaps:
   nothing in the code reads `.env`, the recordings folder didn't exist yet, and the cost report
   can't read a recording.
+- Late: the local test run no longer "fails" on Windows just because 7 tests need tools the
+  laptop doesn't have. Those 7 are now a named list with their exact reasons; any other skip still
+  fails, and in CI every skip fails as before. The local exit code went from 1 to 0.
+- docs/FIRST_RUN.md now starts with setting up the Python environment by hand (no `make` on
+  Windows), and the line that loads the key from `.env` accepts quotes and spaces. A test runs
+  that line in a real PowerShell on tricky `.env` files.
+- Found on the way: the laptop's test environment was Python 3.13, while the project, the lock
+  file and CI use 3.12. The set-up steps were run for real with 3.12 in a clean folder, and the
+  full suite passed there too.
 - Number: 465 tests pass on main after the evening merges (446 after the afternoon, 393 after the
-  morning); eval
-  self-check 32/32 (tests the eval,
-  not a model).
+  morning), 485 after the late merges; eval self-check 32/32 (tests the eval, not a model).
 - Screenshot: TODO
 - Open question: still the API key, spending cap and what may be sent to Anthropic, my decisions
   before the first real explanation.

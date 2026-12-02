@@ -216,3 +216,24 @@ Fixed by: merging main into the fix and moving both commands to the shared parse
 failed lists every module with a `__main__` block and compares it with the commands it checks, so
 a new command can't skip the rule. Lesson: a rule like "every command" needs a test that finds the
 commands itself; a hand-written list goes stale the day someone adds one.
+
+## 2026-12-02 — Every local test run used the wrong Python
+Error: while writing the Windows set-up steps for the first real run, the local environment's
+`pyvenv.cfg` said `version = 3.13.1`. The project pins Python 3.12 (`backend/pyproject.toml`,
+the lock file, CI), so every local "all tests pass" so far was on a version nothing else uses.
+Nothing was broken by it, but nothing would have warned either.
+Fixed by: docs/FIRST_RUN.md now sets up a 3.12 environment by hand (Windows has no `make`) and its
+last check line must print `Python 3.12.`; the same commands were run for real in a clean folder
+with 3.12 (all hashes OK, full test suite green). The laptop's own environment is being rebuilt on
+3.12. Lesson: "it works on my machine" means little until you check which machine, down to the
+interpreter version.
+
+## 2026-12-02 — The local test run always "failed"
+Error: on Windows the test runner exited 1 on every run, because 7 tests skip for platform reasons
+(6 need `make`, 1 needs a time zone database) and the runner treats any skip as a failure, which
+is right in CI. So the real result had to be read from the log, and a real failure looked the
+same as a normal run.
+Fixed by: the runner now has a named list of the 7 allowed local skips, each with its exact
+reason. Outside CI only those may skip; in CI every skip still fails (PR #44). The local exit code
+went from 1 to 0, and on main the last line now says `485 run, OK, 7 known local skips`. Lesson: an exit code
+that is always red trains you to ignore it.

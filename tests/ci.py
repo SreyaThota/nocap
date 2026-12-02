@@ -1,4 +1,4 @@
-"""Runs every test in tests/ and fails if any test was skipped.
+"""Runs every test in tests/ and fails if a test was skipped that must not skip here.
 
 Locally, Docker- and make-dependent tests skip when the tool is missing, which is convenient on
 a laptop. In CI a skip would hide a broken setup (the KoSIT tests would just not run), so CI
@@ -6,22 +6,75 @@ uses this runner instead of `python -m unittest`:
 
     NOCAP_REQUIRE_SAMPLES=1 python3 tests/ci.py
 
+In CI (the CI environment variable is set) every skip is a failure. Locally, exactly the tests in
+KNOWN_LOCAL_SKIPS may skip, and only with the reason written next to them (make missing on
+Windows, no time zone database). Any other skip still fails, so a green local run exits 0 and a
+red exit code always means something is really wrong. The last line says which it was.
+
 Standard library only.
 """
 
+import os
 import sys
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
+
+# Test id -> the exact skip reason that is allowed for it, outside CI only.
+KNOWN_LOCAL_SKIPS: dict[str, str] = {
+    "test_makefile.RootMakefileTest.test_cost_report_reads_the_log_by_absolute_path": "make is not available",
+    "test_makefile.RootMakefileTest.test_cost_report_without_a_log_fails_with_usage": "make is not available",
+    "test_makefile.RootMakefileTest.test_eval_scores_offline_from_backend": "make is not available",
+    "test_makefile.RootMakefileTest.test_missing_file_argument_fails_with_usage": "make is not available",
+    "test_makefile.RootMakefileTest.test_relative_file_is_mounted_from_its_absolute_folder": "make is not available",
+    "test_makefile.RootMakefileRealRunTest.test_validate_writes_reports_into_a_new_out_folder": (
+        "make or Docker is not available"
+    ),
+    "test_result_cli.BerlinTodayTest.test_equals_the_time_zone_database_every_hour": (
+        "no time zone database on this machine (CI has one)"
+    ),
+}
+
+
+def in_ci(environ: Mapping[str, str] = os.environ) -> bool:
+    """GitHub Actions sets CI=true; ci.yml also sets it on the test step."""
+    return environ.get("CI", "").strip().lower() not in ("", "0", "false")
+
+
+def verdict(result: unittest.TestResult, ci: bool) -> tuple[int, list[str]]:
+    """The exit code and the lines to print last: one per skip that is not allowed, then the summary."""
+    lines = []
+    known = 0
+    for test, reason in result.skipped:
+        if not ci and KNOWN_LOCAL_SKIPS.get(test.id()) == reason:
+            known += 1
+        else:
+            where = "IN CI" if ci else "LOCALLY (not a known local skip)"
+            lines.append(f"NOT ALLOWED {where}, skipped: {test.id()}: {reason}")
+    not_allowed = len(lines)
+    if result.wasSuccessful() and not not_allowed:
+        lines.append(f"{result.testsRun} run, OK, {known} known local skips")
+        return 0, lines
+    problems = [
+        f"{len(result.failures)} failures",
+        f"{len(result.errors)} errors",
+        f"{not_allowed} skips not allowed",
+    ]
+    if result.unexpectedSuccesses:
+        problems.append(f"{len(result.unexpectedSuccesses)} unexpected successes")
+    lines.append(f"{result.testsRun} run, FAILED: {', '.join(problems)}")
+    return 1, lines
 
 
 def main() -> int:
     suite = unittest.defaultTestLoader.discover(str(TESTS))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    for test, reason in result.skipped:
-        print(f"NOT ALLOWED IN CI, skipped: {test.id()}: {reason}", file=sys.stderr)
-    return 0 if result.wasSuccessful() and not result.skipped else 1
+    code, lines = verdict(result, in_ci())
+    for line in lines:
+        print(line, file=sys.stderr)
+    return code
 
 
 if __name__ == "__main__":
