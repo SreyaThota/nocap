@@ -213,7 +213,20 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   It's generated from the references; regenerating keeps my ticks and notes, and drops a tick
   only where the reference changed since I checked it. Until I've ticked them, no model score
   means anything.
-- Number: 427 tests pass on main by the end of the day (393 after the morning merges); eval
+- Late afternoon: docs/DE_REVIEW.md lists all 22 German texts the backend can show, each next to
+  its English twin and a link to its line, so a native speaker can review them on one page. A test
+  fails if a German string marked for review is missing from the page.
+- docs/DEMO.md takes three files through the terminal check with the AI part off: an official
+  sample (green), the same sample without the seller's city (red, VAT-relevant, BR-DE-3) and a
+  ZUGFeRD MINIMUM PDF (red, not an e-invoice). The JSON on the page is real output, and a test
+  fails if the page drifts from what the command prints.
+- docs/AI.md now has a whiteboard diagram of the AI layer in 11 numbered boxes, with a table that
+  links each box to its code and to one test that proves it.
+- Checked whether prompt caching really happens: Anthropic only caches a prompt prefix of at least
+  512 tokens on Haiku 5.5 and Opus 5.5. Our system prompt is 3,587 bytes and 604 words, so it is
+  expected to be long enough, but tokens can't be counted without a key. The doc says "expected,
+  not yet seen" until the first real run shows cache tokens.
+- Number: 446 tests pass on main after the afternoon merges (393 after the morning merges); eval
   self-check 32/32 (tests the eval,
   not a model).
 - Screenshot: TODO

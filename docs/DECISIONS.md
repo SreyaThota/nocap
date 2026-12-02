@@ -323,3 +323,12 @@ Because: the scorer reads every `*.json` in the recordings folder, so a half rec
 be scored by accident, and the recording format stays the same. A finished recording is never
 overwritten.
 Revisit when: recordings are stored somewhere other than files.
+
+## 2026-12-02 — Prompt caching is documented as "expected", not "on"
+Chose: keep the cache marker on the system prompt and write "expected to cache, not yet seen" in
+docs/AI.md, over claiming caching works or padding the prompt to be sure
+Because: Anthropic caches only prefixes of at least 512 tokens (Haiku 5.5 and Opus 5.5, prompt
+caching docs read on 2026-12-02). Our system prompt is 3,587 bytes, so it is very likely above
+that, but tokens can't be counted without an API key. The marker costs little: one cache hit
+within 5 minutes pays for 3.6 misses on Haiku 5.5. Padding would cost tokens on every call.
+Revisit when: the first real recording shows cache write and read tokens (or shows both at 0).
