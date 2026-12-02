@@ -26,6 +26,12 @@ What it measures, and why this way:
   `record --resume OUT.json` sends only the cases not yet in the .partial file (same model and
   PROMPT_VERSION only). A case recorded as an API error counts as recorded: the eval keeps the
   first answer, whatever it was. Nothing overwrites an existing recording.
+- `record --max-usd N` (required with a key) is a hard spend stop: before each request it adds the
+  upper bound of that request to what the recording has cost so far, and stops if that could pass N.
+  The stop comes before the money; the .partial keeps what was paid and --resume continues.
+- After `record` (finished, resumed or stopped by --max-usd) it prints one screen from the logged
+  calls only (record_summary): outcomes, USD, cache tokens and "prompt cache: seen / not seen",
+  so the first real run answers the cost and the caching question (docs/AI.md section 8) at once.
 - `preview OUT.json` writes the exact request bodies `record` would send, without a key and without
   sending anything, so what goes to Anthropic can be read as bytes before anyone decides to send it.
   `preview --excerpt OUT.md` writes the short version kept in docs/REQUEST_PREVIEW.md.
@@ -35,11 +41,13 @@ The model never decides validity here either: the eval only reads text the model
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import statistics
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -49,6 +57,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from nocap.cli import Parser, missing_file, missing_folder, parse, refuse
 from nocap.explanation import ExplanationDraft
 from nocap.guards import check
 from nocap.prompt import PROMPT_VERSION, PromptInput
@@ -100,6 +109,10 @@ class Recording:
 
 class EvalError(Exception):
     """A references or recording file that can't be scored as it is."""
+
+
+class SpendLimit(EvalError):
+    """`record` stopped before a request that could have taken the spend past --max-usd."""
 
 
 def prompt_input_from(data: Mapping[str, Any]) -> PromptInput:
@@ -205,6 +218,7 @@ def record(
     *,
     resume: Mapping[str, Any] | None = None,
     save: Callable[[dict[str, Any]], None] | None = None,
+    max_usd: Decimal | None = None,
 ) -> dict[str, Any]:
     """One request per case, exactly as production builds it; the first answer is kept raw.
 
@@ -215,6 +229,12 @@ def record(
     `save` gets the whole recording so far after every answer, so a crash loses at most the request
     in flight. `resume` is such a saved recording: its cases are not sent again and its date is kept.
     EvalError if it was made for another model or prompt, or holds a case that is not in `cases`.
+
+    `max_usd` is a hard spend stop for the whole recording, resumed answers included. Before each
+    request: what the recording already cost (the logged cost_usd; a call with no price counts as
+    its case's upper bound) plus the upper bound of the next case (case_cost_bound, every SDK retry
+    included). If that could pass max_usd, SpendLimit, and nothing is sent: the stop always comes
+    before the money, never after. What was paid is already in `save`; resume continues.
     """
     import anthropic  # only here: scoring needs no SDK at all
 
@@ -240,9 +260,21 @@ def record(
         ordered = {case.id: responses[case.id] for case in cases if case.id in responses}
         return {"model": model, "prompt_version": PROMPT_VERSION, "recorded_on": recorded_on, "responses": ordered}
 
+    bounds = {case.id: case_cost_bound(case, model) for case in cases} if max_usd is not None else {}
+
+    def spent() -> Decimal:
+        logged = (((r.get("call") or {}).get("cost_usd"), case_id) for case_id, r in responses.items())
+        return sum((Decimal(usd) if usd is not None else bounds[case_id] for usd, case_id in logged), Decimal(0))
+
     for case in cases:
         if case.id in responses:
             continue
+        if max_usd is not None and (so_far := spent()) + bounds[case.id] > max_usd:
+            raise SpendLimit(
+                f"stopped before {case.id}: {so_far:.4f} USD spent, the next request could cost up to"
+                f" {bounds[case.id]:.4f} USD, the limit is {max_usd} USD. {len(responses)} of {len(cases)}"
+                " answers are kept."
+            )
         started = time.monotonic()
         response: Any = None
         draft: ExplanationDraft | None = None
@@ -280,6 +312,56 @@ def record(
         if save is not None:
             save(document())
     return document()
+
+
+# Outcome → how the summary says it, in the order it says it.
+OUTCOMES = {
+    "ready": "ready",
+    "rejected": "rejected by a guard",
+    "invalid_output": "invalid output",
+    "refused": "refused",
+    "api_error": "API error",
+}
+
+
+def record_summary(data: Mapping[str, Any], cases_total: int, sent: int) -> str:
+    """One screen after `record`, from the logged call lines of the recording and nothing else.
+
+    USD is the sum of the logged cost_usd: an answer without one (an API error has no usage) is
+    counted apart, never guessed. "prompt cache: seen" needs at least one cache token on a logged
+    answer; 0 on every answer is "not seen" (docs/AI.md section 8 says what that means).
+    """
+    calls = [r["call"] for r in data["responses"].values() if r.get("call")]
+    outcomes = Counter(c["outcome"] for c in calls)
+    costs = [c.get("cost_usd") for c in calls]
+    total = sum((Decimal(c) for c in costs if c is not None), Decimal(0))
+    unpriced = sum(c is None for c in costs)
+    written = sum(c.get("cache_write_tokens") or 0 for c in calls)
+    read = sum(c.get("cache_read_tokens") or 0 for c in calls)
+    reported = sum(c.get("cache_read_tokens") is not None for c in calls)
+    reads = sum(bool(c.get("cache_read_tokens")) for c in calls)
+    writes = sum(bool(c.get("cache_write_tokens")) for c in calls)
+    if read:
+        cache = f"seen (read on {reads} of {len(calls)} answers)"
+    elif written:
+        cache = f"seen (written on {writes} of {len(calls)} answers, never read)"
+    elif reported:
+        cache = f"not seen (0 cache tokens on all {reported} answers that report tokens; docs/AI.md section 8)"
+    else:
+        cache = "not seen (no answer reported tokens)"
+    cost = f"cost: {total:.6f} USD logged"
+    if unpriced:
+        cost += f", {unpriced} {'answer' if unpriced == 1 else 'answers'} without a price (not counted)"
+    return "\n".join(
+        [
+            f"{len(data['responses'])} of {cases_total} cases recorded with {data['model']}"
+            f" ({sent} requested in this run)",
+            "outcomes: " + ", ".join(f"{label} {outcomes[k]}" for k, label in OUTCOMES.items()),
+            cost,
+            f"cache tokens: {written:,} written, {read:,} read",
+            f"prompt cache: {cache}",
+        ]
+    )
 
 
 def write_json(path: Path, data: Mapping[str, Any]) -> None:
@@ -370,30 +452,32 @@ def prompt_token_bound(body: Mapping[str, Any]) -> int:
     return len(json.dumps(body, ensure_ascii=False).encode("utf-8")) + FRAMING_TOKENS
 
 
-def recording_cost_bound(cases: Iterable[Case], model: str) -> Decimal:
-    """Upper bound in USD for `record` on these cases with this model. EvalError if it has no price."""
+def case_cost_bound(case: Case, model: str) -> Decimal:
+    """Upper bound in USD for one case in `record`, every SDK retry included. EvalError if no price."""
     from nocap.claude import MAX_RETRIES, MAX_TOKENS, CallRecord, request_body
     from nocap.costs import cost_usd
 
-    total = Decimal(0)
-    for case in cases:
-        worst = CallRecord(
-            model=model,
-            prompt_version=PROMPT_VERSION,
-            rule_id=case.input.rule_id,
-            attempt=1,
-            outcome="ready",
-            ms=0,
-            input_tokens=0,
-            output_tokens=MAX_TOKENS,
-            cache_read_tokens=0,
-            cache_write_tokens=prompt_token_bound(request_body(case.input, model)),
-        )
-        cost = cost_usd(worst)
-        if cost is None:
-            raise EvalError(f"{model} has no price in nocap.costs.PRICES, so no bound can be given")
-        total += (1 + MAX_RETRIES) * cost
-    return total
+    worst = CallRecord(
+        model=model,
+        prompt_version=PROMPT_VERSION,
+        rule_id=case.input.rule_id,
+        attempt=1,
+        outcome="ready",
+        ms=0,
+        input_tokens=0,
+        output_tokens=MAX_TOKENS,
+        cache_read_tokens=0,
+        cache_write_tokens=prompt_token_bound(request_body(case.input, model)),
+    )
+    cost = cost_usd(worst)
+    if cost is None:
+        raise EvalError(f"{model} has no price in nocap.costs.PRICES, so no bound can be given")
+    return (1 + MAX_RETRIES) * cost
+
+
+def recording_cost_bound(cases: Iterable[Case], model: str) -> Decimal:
+    """Upper bound in USD for `record` on these cases with this model. EvalError if it has no price."""
+    return sum((case_cost_bound(case, model) for case in cases), Decimal(0))
 
 
 def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
@@ -411,73 +495,143 @@ def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
     return out
 
 
-def _record_cli(args: list[str], env: Mapping[str, str], cases: list[Case]) -> int:
-    resuming = args[:1] == ["--resume"]
-    if resuming:
-        args = args[1:]
-    if len(args) != 1 or args[0].startswith("-"):
-        print("usage: python -m nocap.evaluation record [--resume] OUT.json", file=sys.stderr)
-        return 2
-    out = Path(args[0])
+PROG = "python -m nocap.evaluation"
+
+
+def usd(text: str) -> Decimal:
+    """argparse type for --max-usd: a positive amount like 0.30."""
+    try:
+        amount = Decimal(text)
+    except ArithmeticError:
+        amount = Decimal(0)
+    if not amount.is_finite() or amount <= 0:
+        raise argparse.ArgumentTypeError(f"not an amount in USD: {text!r}, expected e.g. 0.30")
+    return amount
+
+
+def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
+    parser = Parser(
+        f"{PROG} record",
+        "Ask the model (NOCAP_MODEL, default Haiku 5.5) once per eval case and save its first answers."
+        " Makes one paid request per case: needs ANTHROPIC_API_KEY. Answers are saved as they arrive"
+        " (OUT.json.partial); a finished recording is never overwritten. --max-usd is a hard stop:"
+        " no request is sent that could take the whole recording past it.",
+    )
+    parser.add_argument("--resume", action="store_true", help="finish an interrupted recording of OUT.json")
+    parser.add_argument(
+        "--max-usd", type=usd, metavar="N", help="required: stop before the recording could cost more than N USD"
+    )
+    parser.add_argument("out", type=Path, metavar="OUT.json", help="where the recording goes")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    out: Path = args.out
     partial = partial_path(out)
     # Every refusal below protects answers that were already paid for.
+    if problem := missing_folder(out):
+        return refuse(parser.prog, problem)
     if out.exists():
-        print(f"{out} exists: a finished recording is never overwritten. Pick another name.", file=sys.stderr)
-        return 2
-    if resuming and not partial.exists():
-        print(f"nothing to resume: {partial} does not exist", file=sys.stderr)
-        return 2
-    if not resuming and partial.exists():
-        print(f"{partial} holds an interrupted recording: add --resume to finish it", file=sys.stderr)
-        return 2
+        return refuse(parser.prog, f"{out} exists: a finished recording is never overwritten. Pick another name.")
+    if args.resume and not partial.exists():
+        return refuse(parser.prog, f"nothing to resume: {partial} does not exist")
+    if not args.resume and partial.exists():
+        return refuse(parser.prog, f"{partial} holds an interrupted recording: add --resume to finish it")
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
-        print("record needs ANTHROPIC_API_KEY (it makes one paid request per case)", file=sys.stderr)
-        return 2
+        return refuse(parser.prog, "needs ANTHROPIC_API_KEY (it makes one paid request per case)")
+    if args.max_usd is None:
+        return refuse(
+            parser.prog, "needs --max-usd N: the most this recording may cost, in USD (docs/EVAL.md has the bound)"
+        )
     import anthropic
 
     from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, TIMEOUT_S
 
+    cases = load_references()
     model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-    previous = json.loads(partial.read_text(encoding="utf-8")) if resuming else None
+    previous = json.loads(partial.read_text(encoding="utf-8")) if args.resume else None
+    before = len(previous["responses"]) if previous else 0
     client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
     try:
-        data = record(client.messages.create, model, cases, resume=previous, save=lambda d: write_json(partial, d))
+        data = record(
+            client.messages.create,
+            model,
+            cases,
+            resume=previous,
+            save=lambda d: write_json(partial, d),
+            max_usd=args.max_usd,
+        )
+    except SpendLimit as exc:
+        print(f"{exc} They are in {partial}; to go on: {PROG} record --resume --max-usd N {out}", file=sys.stderr)
+        if partial.exists():  # not when the very first request was already over the limit
+            kept = json.loads(partial.read_text(encoding="utf-8"))
+            print(record_summary(kept, len(cases), len(kept["responses"]) - before))
+        return 1
     except EvalError as exc:
         print(exc, file=sys.stderr)
         return 1
     write_json(partial, data)  # also when nothing was left to send
     os.replace(partial, out)
-    sent = len(cases) - len(previous["responses"]) if previous else len(cases)
-    print(f"recorded {len(cases)} answers from {model} to {out} ({sent} requested in this run)")
+    print(f"recorded {len(cases)} answers from {model} to {out}")
+    print(record_summary(data, len(cases), len(data["responses"]) - before))
+    return 0
+
+
+def _preview_cli(argv: list[str], env: Mapping[str, str]) -> int:
+    parser = Parser(
+        f"{PROG} preview",
+        "Write the exact request bodies `record` would send, without a key and without sending anything.",
+    )
+    parser.add_argument(
+        "--excerpt", action="store_true", help="write the short Markdown kept in docs/REQUEST_PREVIEW.md"
+    )
+    parser.add_argument(
+        "out", type=Path, metavar="OUT", help="where the preview goes (JSON, or Markdown with --excerpt)"
+    )
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_folder(args.out):
+        return refuse(parser.prog, problem)
+    from nocap.claude import DEFAULT_MODEL
+
+    cases = load_references()
+    model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
+    if args.excerpt:
+        try:
+            text = preview_excerpt(cases, model)
+        except EvalError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+    else:
+        text = json.dumps(preview(cases, model), ensure_ascii=False, indent=2) + "\n"
+    args.out.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote the {len(cases)} requests {model} would get to {args.out} (nothing was sent)")
     return 0
 
 
 def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
-    cases = load_references()
     if argv[:1] == ["record"]:
-        return _record_cli(argv[1:], env, cases)
+        return _record_cli(argv[1:], env)
     if argv[:1] == ["preview"]:
-        from nocap.claude import DEFAULT_MODEL
-
-        model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-        if argv[1:2] == ["--excerpt"] and len(argv) == 3:
-            try:
-                text = preview_excerpt(cases, model)
-            except EvalError as exc:
-                print(exc, file=sys.stderr)
-                return 1
-        elif len(argv) == 2 and not argv[1].startswith("-"):
-            text = json.dumps(preview(cases, model), ensure_ascii=False, indent=2) + "\n"
-        else:
-            print("usage: python -m nocap.evaluation preview [--excerpt] OUT", file=sys.stderr)
-            return 2
-        Path(argv[-1]).write_text(text, encoding="utf-8", newline="\n")
-        print(f"wrote the {len(cases)} requests {model} would get to {argv[-1]} (nothing was sent)")
-        return 0
+        return _preview_cli(argv[1:], env)
+    parser = Parser(
+        PROG,
+        "Score the eval offline, never calling the API. With no RECORDING: the references scored as"
+        " answers (must be all passed) and every recording in data/eval/recorded/.",
+        epilog=f"other commands (each has --help):\n  {PROG} record [--resume] --max-usd N OUT.json\n"
+        f"  {PROG} preview [--excerpt] OUT",
+    )
+    parser.add_argument("recordings", nargs="*", type=Path, metavar="RECORDING", help="score only these recordings")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_file(args.recordings):
+        return refuse(parser.prog, problem)
     try:
-        if argv:
-            print("\n\n".join(_score_files((Path(a) for a in argv), cases)))
+        cases = load_references()
+        if args.recordings:
+            print("\n\n".join(_score_files(args.recordings, cases)))
             return 0
         own = self_check(cases)
         sections = [report("References scored as answers (self-check)", own)]

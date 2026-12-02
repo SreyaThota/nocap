@@ -22,6 +22,8 @@ import tokenize
 from dataclasses import dataclass
 from pathlib import Path
 
+from nocap.cli import Parser, missing_folder, parse, refuse
+
 BACKEND = Path(__file__).resolve().parents[1]
 MARKER = "TODO(de-review)"
 
@@ -133,16 +135,24 @@ def review_page(pairs: list[Pair]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or argv[0].startswith("-"):
-        print("usage: python -m nocap.de_strings OUT.md", file=sys.stderr)
-        return 2
+    parser = Parser(
+        "python -m nocap.de_strings",
+        "Write every German string the backend shows, next to its English twin, as one Markdown page"
+        " for the native reviewer (docs/DE_REVIEW.md).",
+    )
+    parser.add_argument("out", type=Path, metavar="OUT.md", help="the page to write, e.g. ../docs/DE_REVIEW.md")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_folder(args.out):
+        return refuse(parser.prog, problem)
     missing = unlisted_markers(BACKEND)
     if missing:
         print(f"TODO(de-review) outside an (English, German) pair: {', '.join(missing)}", file=sys.stderr)
         return 1
     pairs = all_pairs(BACKEND)
-    Path(argv[0]).write_text(review_page(pairs), encoding="utf-8", newline="\n")
-    print(f"wrote {len(pairs)} German strings to {argv[0]}")
+    args.out.write_text(review_page(pairs), encoding="utf-8", newline="\n")
+    print(f"wrote {len(pairs)} German strings to {args.out}")
     return 0
 
 

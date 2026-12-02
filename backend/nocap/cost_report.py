@@ -7,7 +7,7 @@ Per model: requests, explanations served from the cache, outcomes, tokens, USD (
 requests had no price, e.g. an error without usage or a model not in the price table), and latency
 (median and 95th percentile of the requests; cache hits are not requests and are not counted there).
 
-Standard library only.
+Standard library only. `--help` and usage errors as every nocap CLI (nocap.cli).
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+
+from nocap.cli import Parser, missing_file, parse, refuse
 
 
 @dataclass
@@ -101,12 +103,19 @@ def report(by_model: dict[str, ModelTotals]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
-        print("usage: python -m nocap.cost_report LOG [LOG ...]", file=sys.stderr)
-        return 2
+    parser = Parser(
+        "python -m nocap.cost_report",
+        "Sum the Claude cost lines in one or more log files: requests, cache hits, tokens, USD, latency per model.",
+    )
+    parser.add_argument("logs", nargs="+", type=Path, metavar="LOG", help="a log file (any text log)")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_file(args.logs):
+        return refuse(parser.prog, problem)
     calls: list[dict[str, Any]] = []
-    for name in argv:
-        with Path(name).open(encoding="utf-8", errors="replace") as f:
+    for path in args.logs:
+        with path.open(encoding="utf-8", errors="replace") as f:
             calls += call_lines(f)
     print(report(totals(calls)))
     return 0

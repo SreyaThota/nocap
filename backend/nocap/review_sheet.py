@@ -22,6 +22,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from nocap.cli import Parser, missing_folder, parse, refuse
 from nocap.evaluation import LANGUAGES, Case, load_references
 
 BOX = "- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right"
@@ -138,10 +139,18 @@ def generated_part(text: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or argv[0].startswith("-"):
-        print("usage: python -m nocap.review_sheet OUT.md", file=sys.stderr)
-        return 2
-    out = Path(argv[0])
+    parser = Parser(
+        "python -m nocap.review_sheet",
+        "Write every eval reference on one page with a box to tick per case. An existing OUT keeps its"
+        " ticks (where the case is unchanged) and every Note: line.",
+    )
+    parser.add_argument("out", type=Path, metavar="OUT.md", help="the sheet, e.g. ../docs/EVAL_REVIEW.md")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    out: Path = args.out
+    if problem := missing_folder(out):
+        return refuse(parser.prog, problem)
     text = review_sheet(load_references())
     if out.exists():
         try:
