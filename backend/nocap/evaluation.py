@@ -26,6 +26,9 @@ What it measures, and why this way:
   `record --resume OUT.json` sends only the cases not yet in the .partial file (same model and
   PROMPT_VERSION only). A case recorded as an API error counts as recorded: the eval keeps the
   first answer, whatever it was. Nothing overwrites an existing recording.
+- `record --max-usd N` (required with a key) is a hard spend stop: before each request it adds the
+  upper bound of that request to what the recording has cost so far, and stops if that could pass N.
+  The stop comes before the money; the .partial keeps what was paid and --resume continues.
 - `preview OUT.json` writes the exact request bodies `record` would send, without a key and without
   sending anything, so what goes to Anthropic can be read as bytes before anyone decides to send it.
   `preview --excerpt OUT.md` writes the short version kept in docs/REQUEST_PREVIEW.md.
@@ -35,6 +38,7 @@ The model never decides validity here either: the eval only reads text the model
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import statistics
@@ -101,6 +105,10 @@ class Recording:
 
 class EvalError(Exception):
     """A references or recording file that can't be scored as it is."""
+
+
+class SpendLimit(EvalError):
+    """`record` stopped before a request that could have taken the spend past --max-usd."""
 
 
 def prompt_input_from(data: Mapping[str, Any]) -> PromptInput:
@@ -206,6 +214,7 @@ def record(
     *,
     resume: Mapping[str, Any] | None = None,
     save: Callable[[dict[str, Any]], None] | None = None,
+    max_usd: Decimal | None = None,
 ) -> dict[str, Any]:
     """One request per case, exactly as production builds it; the first answer is kept raw.
 
@@ -216,6 +225,12 @@ def record(
     `save` gets the whole recording so far after every answer, so a crash loses at most the request
     in flight. `resume` is such a saved recording: its cases are not sent again and its date is kept.
     EvalError if it was made for another model or prompt, or holds a case that is not in `cases`.
+
+    `max_usd` is a hard spend stop for the whole recording, resumed answers included. Before each
+    request: what the recording already cost (the logged cost_usd; a call with no price counts as
+    its case's upper bound) plus the upper bound of the next case (case_cost_bound, every SDK retry
+    included). If that could pass max_usd, SpendLimit, and nothing is sent: the stop always comes
+    before the money, never after. What was paid is already in `save`; resume continues.
     """
     import anthropic  # only here: scoring needs no SDK at all
 
@@ -241,9 +256,21 @@ def record(
         ordered = {case.id: responses[case.id] for case in cases if case.id in responses}
         return {"model": model, "prompt_version": PROMPT_VERSION, "recorded_on": recorded_on, "responses": ordered}
 
+    bounds = {case.id: case_cost_bound(case, model) for case in cases} if max_usd is not None else {}
+
+    def spent() -> Decimal:
+        logged = (((r.get("call") or {}).get("cost_usd"), case_id) for case_id, r in responses.items())
+        return sum((Decimal(usd) if usd is not None else bounds[case_id] for usd, case_id in logged), Decimal(0))
+
     for case in cases:
         if case.id in responses:
             continue
+        if max_usd is not None and (so_far := spent()) + bounds[case.id] > max_usd:
+            raise SpendLimit(
+                f"stopped before {case.id}: {so_far:.4f} USD spent, the next request could cost up to"
+                f" {bounds[case.id]:.4f} USD, the limit is {max_usd} USD. {len(responses)} of {len(cases)}"
+                " answers are kept."
+            )
         started = time.monotonic()
         response: Any = None
         draft: ExplanationDraft | None = None
@@ -371,30 +398,32 @@ def prompt_token_bound(body: Mapping[str, Any]) -> int:
     return len(json.dumps(body, ensure_ascii=False).encode("utf-8")) + FRAMING_TOKENS
 
 
-def recording_cost_bound(cases: Iterable[Case], model: str) -> Decimal:
-    """Upper bound in USD for `record` on these cases with this model. EvalError if it has no price."""
+def case_cost_bound(case: Case, model: str) -> Decimal:
+    """Upper bound in USD for one case in `record`, every SDK retry included. EvalError if no price."""
     from nocap.claude import MAX_RETRIES, MAX_TOKENS, CallRecord, request_body
     from nocap.costs import cost_usd
 
-    total = Decimal(0)
-    for case in cases:
-        worst = CallRecord(
-            model=model,
-            prompt_version=PROMPT_VERSION,
-            rule_id=case.input.rule_id,
-            attempt=1,
-            outcome="ready",
-            ms=0,
-            input_tokens=0,
-            output_tokens=MAX_TOKENS,
-            cache_read_tokens=0,
-            cache_write_tokens=prompt_token_bound(request_body(case.input, model)),
-        )
-        cost = cost_usd(worst)
-        if cost is None:
-            raise EvalError(f"{model} has no price in nocap.costs.PRICES, so no bound can be given")
-        total += (1 + MAX_RETRIES) * cost
-    return total
+    worst = CallRecord(
+        model=model,
+        prompt_version=PROMPT_VERSION,
+        rule_id=case.input.rule_id,
+        attempt=1,
+        outcome="ready",
+        ms=0,
+        input_tokens=0,
+        output_tokens=MAX_TOKENS,
+        cache_read_tokens=0,
+        cache_write_tokens=prompt_token_bound(request_body(case.input, model)),
+    )
+    cost = cost_usd(worst)
+    if cost is None:
+        raise EvalError(f"{model} has no price in nocap.costs.PRICES, so no bound can be given")
+    return (1 + MAX_RETRIES) * cost
+
+
+def recording_cost_bound(cases: Iterable[Case], model: str) -> Decimal:
+    """Upper bound in USD for `record` on these cases with this model. EvalError if it has no price."""
+    return sum((case_cost_bound(case, model) for case in cases), Decimal(0))
 
 
 def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
@@ -415,14 +444,29 @@ def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
 PROG = "python -m nocap.evaluation"
 
 
+def usd(text: str) -> Decimal:
+    """argparse type for --max-usd: a positive amount like 0.30."""
+    try:
+        amount = Decimal(text)
+    except ArithmeticError:
+        amount = Decimal(0)
+    if not amount.is_finite() or amount <= 0:
+        raise argparse.ArgumentTypeError(f"not an amount in USD: {text!r}, expected e.g. 0.30")
+    return amount
+
+
 def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
     parser = Parser(
         f"{PROG} record",
         "Ask the model (NOCAP_MODEL, default Haiku 5.5) once per eval case and save its first answers."
         " Makes one paid request per case: needs ANTHROPIC_API_KEY. Answers are saved as they arrive"
-        " (OUT.json.partial); a finished recording is never overwritten.",
+        " (OUT.json.partial); a finished recording is never overwritten. --max-usd is a hard stop:"
+        " no request is sent that could take the whole recording past it.",
     )
     parser.add_argument("--resume", action="store_true", help="finish an interrupted recording of OUT.json")
+    parser.add_argument(
+        "--max-usd", type=usd, metavar="N", help="required: stop before the recording could cost more than N USD"
+    )
     parser.add_argument("out", type=Path, metavar="OUT.json", help="where the recording goes")
     args = parse(parser, argv)
     if isinstance(args, int):
@@ -441,6 +485,10 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return refuse(parser.prog, "needs ANTHROPIC_API_KEY (it makes one paid request per case)")
+    if args.max_usd is None:
+        return refuse(
+            parser.prog, "needs --max-usd N: the most this recording may cost, in USD (docs/EVAL.md has the bound)"
+        )
     import anthropic
 
     from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, TIMEOUT_S
@@ -450,7 +498,17 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
     previous = json.loads(partial.read_text(encoding="utf-8")) if args.resume else None
     client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
     try:
-        data = record(client.messages.create, model, cases, resume=previous, save=lambda d: write_json(partial, d))
+        data = record(
+            client.messages.create,
+            model,
+            cases,
+            resume=previous,
+            save=lambda d: write_json(partial, d),
+            max_usd=args.max_usd,
+        )
+    except SpendLimit as exc:
+        print(f"{exc} They are in {partial}; to go on: {PROG} record --resume --max-usd N {out}", file=sys.stderr)
+        return 1
     except EvalError as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -503,7 +561,7 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
         PROG,
         "Score the eval offline, never calling the API. With no RECORDING: the references scored as"
         " answers (must be all passed) and every recording in data/eval/recorded/.",
-        epilog=f"other commands (each has --help):\n  {PROG} record [--resume] OUT.json\n"
+        epilog=f"other commands (each has --help):\n  {PROG} record [--resume] --max-usd N OUT.json\n"
         f"  {PROG} preview [--excerpt] OUT",
     )
     parser.add_argument("recordings", nargs="*", type=Path, metavar="RECORDING", help="score only these recordings")

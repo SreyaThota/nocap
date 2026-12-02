@@ -75,7 +75,7 @@ class HelpTest(unittest.TestCase):
 
     def test_evaluation_help_names_the_other_commands(self) -> None:
         out = run("nocap.evaluation", ["--help"]).stdout
-        self.assertIn("python -m nocap.evaluation record [--resume] OUT.json", out)
+        self.assertIn("python -m nocap.evaluation record [--resume] --max-usd N OUT.json", out)
         self.assertIn("python -m nocap.evaluation preview [--excerpt] OUT", out)
 
 
