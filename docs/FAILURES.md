@@ -202,6 +202,17 @@ it gets demoed on, so test the demo path where the demo happens.
 ## 2026-12-02 — `--help` crashed the eval command
 Error: `python -m nocap.evaluation --help` treats `--help` as a recording file and ends in a
 traceback: `FileNotFoundError: [Errno 2] No such file or directory: '--help'`.
-Fixed by: not yet; planned: every command answers `--help` with its usage and a wrong argument
-with one plain line, never a traceback, with one test over all commands. Lesson: the first thing a
+Fixed by: every command now builds its arguments with one shared parser: `--help` prints the
+usage and exits 0, a wrong argument is one plain line and exit 2, never a traceback. One test runs
+`--help` and a few wrong inputs against every command (PR #40). Lesson: the first thing a
 stranger types is `--help`, so it has to work as well as the happy path.
+
+## 2026-12-02 — The `--help` fix went red on its own safety test
+Error: the pull request check failed with
+`test_every_module_with_a_main_block_is_listed` → `Items in the first set but not the second:
+'nocap.de_strings', 'nocap.demo'`. Two new commands had reached main while the fix was being
+written, and they still used the old argument handling.
+Fixed by: merging main into the fix and moving both commands to the shared parser. The test that
+failed lists every module with a `__main__` block and compares it with the commands it checks, so
+a new command can't skip the rule. Lesson: a rule like "every command" needs a test that finds the
+commands itself; a hand-written list goes stale the day someone adds one.

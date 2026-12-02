@@ -332,3 +332,22 @@ caching docs read on 2026-12-02). Our system prompt is 3,587 bytes, so it is ver
 that, but tokens can't be counted without an API key. The marker costs little: one cache hit
 within 5 minutes pays for 3.6 misses on Haiku 5.5. Padding would cost tokens on every call.
 Revisit when: the first real recording shows cache write and read tokens (or shows both at 0).
+
+## 2026-12-02 — The model run has a hard spend stop in the code, and a failed call counts at its worst case
+Chose: `record --max-usd N` is required whenever a key is set; before each request it adds that
+request's upper bound to what the recording has cost so far and stops if the sum could pass N.
+A call that came back without a price (an API error) counts at its full upper bound, over counting
+it as free
+Because: a spending limit in the Anthropic console only acts after the money is spent; this one
+stops before the request is sent. The recording can't see what the SDK's automatic retries cost,
+so assuming the worst is the only answer that can't go over. With N at the computed bound
+(0.30 USD for Haiku 5.5), the full run always fits, so a stop means something is wrong.
+Revisit when: production calls (not just the eval) can spend real money, in Phase 4 with rate limits.
+
+## 2026-12-02 — The first real run records Haiku 5.5 only
+Chose: docs/FIRST_RUN.md records the cheaper model first; Opus 5.5 waits for its own yes, over
+recording both models in one sitting
+Because: the Haiku 5.5 run is bounded at 0.29 USD, the Opus 5.5 run at 11.30 USD, which is above
+the €10 monthly cap I'm considering. One cheap run answers the open questions first (real cost,
+whether caching happens, how the answers score).
+Revisit when: the Haiku recording is scored and the cap is set.

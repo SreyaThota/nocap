@@ -226,7 +226,20 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   512 tokens on Haiku 5.5 and Opus 5.5. Our system prompt is 3,587 bytes and 604 words, so it is
   expected to be long enough, but tokens can't be counted without a key. The doc says "expected,
   not yet seen" until the first real run shows cache tokens.
-- Number: 446 tests pass on main after the afternoon merges (393 after the morning merges); eval
+- Evening: every command (`nocap.evaluation`, `nocap.result`, the review pages, the cost report,
+  the demo) now answers `--help` and turns a wrong argument into one plain line instead of a
+  traceback. A test finds every command by itself, and it caught two new ones the first version
+  of the fix had missed.
+- Recording the eval now has a hard spend stop: `record --max-usd N` is required with a key, and it
+  refuses to send a request that could take the run past N. After it ends, it prints one screen:
+  outcomes, cost in USD from the logged calls, cache tokens, and "prompt cache: seen / not seen".
+- docs/FIRST_RUN.md walks through the day the API key arrives, step by step (load the key without
+  typing it, record Haiku 5.5 with a 0.30 USD stop, resume, score, write it down, unload the key).
+  A test runs every command on the page through its real parser. Writing it found three gaps:
+  nothing in the code reads `.env`, the recordings folder didn't exist yet, and the cost report
+  can't read a recording.
+- Number: 465 tests pass on main after the evening merges (446 after the afternoon, 393 after the
+  morning); eval
   self-check 32/32 (tests the eval,
   not a model).
 - Screenshot: TODO
