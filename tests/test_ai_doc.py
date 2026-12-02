@@ -1,11 +1,14 @@
 """docs/AI.md says only what the code does, and keeps saying it when the code changes.
 
-1. Every relative link points at a file that exists.
+1. Every relative link points at a file that exists. Every numbered box of the whiteboard diagram
+   has one row in the key under it, with its code and a test, and every test named there
+   (`SomeTest.test_name`) exists in its file.
 2. Every code name the doc puts after a link to a Python module, like
    [`backend/nocap/prompt.py`](...) (`PromptInput`, `prompt_input`), exists in that module.
 3. Every number and version the doc quotes equals the code's: versions, limits, model, counts.
 """
 
+import ast
 import importlib
 import json
 import re
@@ -22,6 +25,8 @@ DOC = ROOT / "docs" / "AI.md"
 TEXT = DOC.read_text(encoding="utf-8")
 LINK = re.compile(r"\]\(([^)#]+)\)")
 NAMED = re.compile(r"\]\(\.\./backend/(nocap/\w+)\.py\)\s*\(((?:`\w+`(?:,\s*)?)+)\)")
+# [`tests/test_x.py`](../tests/test_x.py) (`SomeTest.test_name`): the whiteboard key under the diagram.
+PROVED_BY = re.compile(r"\]\(\.\./tests/(test_\w+)\.py\)\s*\(`(\w+)\.(\w+)`\)")
 
 
 class AiDocTest(unittest.TestCase):
@@ -40,6 +45,30 @@ class AiDocTest(unittest.TestCase):
             for name in re.findall(r"`(\w+)`", names):
                 with self.subTest(module=module_path, name=name):
                     self.assertTrue(hasattr(module, name))
+
+    def test_every_test_the_doc_names_exists(self) -> None:
+        found = PROVED_BY.findall(TEXT)
+        self.assertGreaterEqual(len(found), 11)
+        for test_file, class_name, method in found:
+            tree = ast.parse((ROOT / "tests" / f"{test_file}.py").read_text(encoding="utf-8"))
+            methods = {
+                node.name: {item.name for item in node.body if isinstance(item, ast.FunctionDef)}
+                for node in tree.body
+                if isinstance(node, ast.ClassDef)
+            }
+            with self.subTest(f"{test_file}.{class_name}.{method}"):
+                self.assertIn(method, methods.get(class_name, set()))
+
+    def test_every_box_has_one_row_with_code_and_a_test(self) -> None:
+        diagram = TEXT[TEXT.index("```mermaid") : TEXT.index("```\n", TEXT.index("```mermaid") + 10)]
+        boxes = {int(n) for n in re.findall(r"[\[{](\d+) ", diagram)}
+        rows = {int(n): row for n, row in re.findall(r"^\| (\d+) [^|]+\|(.*)$", TEXT, re.MULTILINE)}
+        self.assertEqual(boxes, set(range(1, 12)))
+        self.assertEqual(set(rows), boxes)
+        for n, row in rows.items():
+            with self.subTest(box=n):
+                self.assertRegex(row, NAMED)
+                self.assertRegex(row, PROVED_BY)
 
     def test_quoted_values_match_the_code(self) -> None:
         rules = json.loads((ROOT / "backend" / "nocap" / "rule_texts.json").read_text(encoding="utf-8"))["rules"]
