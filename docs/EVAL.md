@@ -108,6 +108,22 @@ every failing case so that reading starts there.
 3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 32 cases, keep the
    cheaper one unless it scores clearly worse, and write both numbers here.
 
+#### Before recording: the most it can cost
+
+An **upper bound, not a measurement**: recording Haiku 5.5 on all 32 cases costs at most
+**0.29 USD**, Opus 5.5 at most **11.30 USD**, both together at most **11.59 USD**. Every step rounds
+up. The token-count API needs a key, so prompt tokens are bounded by bytes: each request counts as
+many tokens as its JSON body has UTF-8 bytes (a token is at least one byte; that is 6,957 to 8,137
+per request, real prompts are ~1.2k tokens), plus 2,000 for framing and the output-schema
+instructions Anthropic adds and we can't see (an assumption, not a measured number). Every prompt
+token is priced as a cache write, the dearest input price; every request writes the full 4,096
+output tokens; and every case uses all 3 requests the SDK may make (1 + 2 retries), so 96 per model,
+each billed. Prices are the pinned table of 2026-11-30.
+[`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`recording_cost_bound`,
+`FRAMING_TOKENS`), [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`PRICES`). A test
+recomputes every number in this paragraph from the code:
+[`tests/test_evaluation.py`](../tests/test_evaluation.py) (`test_eval_doc_quotes_the_bound_the_code_gives`).
+
 ### Baseline
 
 The fallback is the baseline: with the API off, or when an answer fails a guard, the user sees

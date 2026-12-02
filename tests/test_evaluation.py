@@ -12,6 +12,8 @@
    needs a key and never runs without one.
 5. The preview is exactly what recording sends, needs no key, sends nothing, and the excerpt in
    docs/REQUEST_PREVIEW.md is what the code gives today.
+6. The cost bound in docs/EVAL.md follows from the code's constants and really is above any
+   recording the fake client can produce.
 """
 
 import io
@@ -19,7 +21,9 @@ import json
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import replace
 from datetime import date
+from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -36,10 +40,12 @@ from test_prompt import invoice_values  # noqa: E402
 from test_samples import TOLERATED_ERRORS  # noqa: E402
 
 from nocap import evaluation  # noqa: E402
-from nocap.claude import DEFAULT_MODEL, request_body  # noqa: E402
+from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, MAX_TOKENS, request_body  # noqa: E402
+from nocap.costs import PRICE_SOURCE, PRICES, PRICES_READ_ON  # noqa: E402
 from nocap.evaluation import (  # noqa: E402
     CHECKS,
     EXCERPT_CASES,
+    FRAMING_TOKENS,
     REFERENCES,
     EvalError,
     load_recording,
@@ -47,7 +53,9 @@ from nocap.evaluation import (  # noqa: E402
     main,
     preview,
     preview_excerpt,
+    prompt_token_bound,
     record,
+    recording_cost_bound,
     report,
     score,
     score_case,
@@ -350,6 +358,65 @@ class PreviewTest(unittest.TestCase):
             with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
                 self.assertEqual(main(argv, env={}), 2)
                 self.assertIn("usage:", err.getvalue())
+
+
+def cents_up(usd: Decimal) -> Decimal:
+    return usd.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+
+class CostBoundTest(unittest.TestCase):
+    def test_eval_doc_quotes_the_bound_the_code_gives(self) -> None:
+        flat = " ".join((ROOT / "docs" / "EVAL.md").read_text(encoding="utf-8").split())
+        haiku = cents_up(recording_cost_bound(CASES, "claude-haiku-5-5"))
+        opus = cents_up(recording_cost_bound(CASES, "claude-opus-5-5"))
+        bounds = [prompt_token_bound(request_body(c.input, "claude-haiku-5-5")) for c in CASES]
+        for quoted in (
+            f"Haiku 5.5 on all {len(CASES)} cases costs at most **{haiku} USD**",
+            f"Opus 5.5 at most **{opus} USD**",
+            f"both together at most **{haiku + opus} USD**",
+            f"that is {min(bounds):,} to {max(bounds):,} per request",
+            f"plus {FRAMING_TOKENS:,} for framing",
+            f"the full {MAX_TOKENS:,} output tokens",
+            f"all {1 + MAX_RETRIES} requests the SDK may make (1 + {MAX_RETRIES} retries), so"
+            f" {len(CASES) * (1 + MAX_RETRIES)} per model",
+            f"the pinned table of {PRICES_READ_ON}",
+        ):
+            with self.subTest(quoted):
+                self.assertIn(quoted, flat)
+        self.assertTrue(PRICE_SOURCE.startswith("https://"))
+
+    def test_a_cache_write_is_the_dearest_input_price(self) -> None:
+        # The bound prices every prompt token as a cache write; that is only an upper bound if no
+        # other input price is higher.
+        for model, tiers in PRICES.items():
+            for _, price in tiers:
+                with self.subTest(model):
+                    self.assertGreaterEqual(price.cache_write, max(price.input, price.cache_read))
+
+    def test_bound_recomputed_by_hand(self) -> None:
+        # Written differently from recording_cost_bound on purpose: bytes of the bodies record really
+        # sends (a fake client), the cheapest-tier lookup by hand, no CallRecord, no cost_usd.
+        request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+        for model, tiers in PRICES.items():
+            fake = FakeMessages(*[anthropic.APIConnectionError(request=request) for _ in CASES])
+            record(fake.create, model, CASES)
+            usd = Decimal(0)
+            for body in fake.requests:
+                prompt = len(json.dumps(body, ensure_ascii=False).encode("utf-8")) + FRAMING_TOKENS
+                price = next(p for limit, p in tiers if limit is None or prompt <= limit)
+                usd += (prompt * price.cache_write + MAX_TOKENS * price.output) / 1_000_000
+            with self.subTest(model):
+                self.assertEqual(recording_cost_bound(CASES, model), usd * (1 + MAX_RETRIES))
+
+    def test_the_bound_grows_with_the_prompt(self) -> None:
+        extra = ("x" * 4000,)
+        longer = [replace(c, input=replace(c.input, rule_texts=c.input.rule_texts + extra)) for c in CASES]
+        model = "claude-haiku-5-5"
+        self.assertGreater(recording_cost_bound(longer, model), recording_cost_bound(CASES, model))
+
+    def test_an_unpriced_model_gets_no_bound(self) -> None:
+        with self.assertRaisesRegex(EvalError, "no price"):
+            recording_cost_bound(CASES, "claude-unknown-1")
 
 
 if __name__ == "__main__":
