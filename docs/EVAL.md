@@ -120,6 +120,8 @@ every failing case so that reading starts there.
    output, refused, API error), the logged USD (answers without a price are counted apart, not
    guessed), total cache_write and cache_read tokens, and `prompt cache: seen` or `not seen`.
    That last line answers [AI.md section 8](AI.md#8-prompt-caching-does-it-actually-happen).
+   The first run, step by step (key, record, resume, score, what to update):
+   [FIRST_RUN.md](FIRST_RUN.md).
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.
