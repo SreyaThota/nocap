@@ -7,18 +7,38 @@ text on screen. Every statement links to the code that does it.
 
 ```mermaid
 flowchart TD
-    R[KoSIT report: one error] --> P[Prompt input<br/>rule id, step, category, tolerated,<br/>business terms, official rule text<br/>or masked KoSIT message]
-    P --> C{Explanation cache<br/>same prompt, guards, model, input?}
-    C -- hit --> OK[ready: shown]
-    C -- miss --> K{API key set?}
-    K -- no --> U[unavailable: KoSIT's own message is shown]
-    K -- yes --> M[Claude: fixed system prompt + input,<br/>strict JSON schema]
-    M -- error, refusal --> U
-    M --> V{Schema check + guards}
-    V -- fails twice --> U
-    V -- passes --> S[store in cache] --> OK
-    M -. every request .-> L[cost log line]
+    UP[1 Upload: XML or PDF,<br/>format and profile read] --> KO[2 KoSIT validates:<br/>the verdict and the colour]
+    KO -- each error --> GR[3 Grounding: official rule text,<br/>or KoSIT's message masked]
+    KO -- the verdict --> RE[10 Result: colour from KoSIT only]
+    GR --> CA{4 Explanation cache:<br/>same prompt, guards, model, input?}
+    CA -- hit --> RE
+    CA -- miss --> KEY{5 API key set?}
+    KEY -- no --> OFF[9 Fallback: unavailable,<br/>KoSIT's own message is shown]
+    KEY -- yes --> RB[6 request_body: fixed system prompt<br/>+ one input, prompt-cache marker]
+    RB --> MO[7 Model: strict JSON schema,<br/>SDK retries, timeout]
+    MO -- error, refusal --> OFF
+    MO --> GU{8 Guards: schema + four checks}
+    GU -- fails twice --> OFF
+    GU -- passes --> ST[4 Store: ready answers only] --> RE
+    OFF --> RE
+    MO -. every request .-> LOG[11 Cost log line]
 ```
+
+Each box on the whiteboard, the code that does it, and one test that fails if it stops doing it:
+
+| Box | Code | Proved by |
+|---|---|---|
+| 1 Upload | [`backend/nocap/formats.py`](../backend/nocap/formats.py) (`detect`) | [`tests/test_formats.py`](../tests/test_formats.py) (`ZugferdSamplesTest.test_minimum_and_basic_wl_are_flagged`) |
+| 2 KoSIT | [`backend/nocap/result.py`](../backend/nocap/result.py) (`validate_with_kosit`), [`backend/nocap/kosit.py`](../backend/nocap/kosit.py) (`parse_report`) | [`tests/test_kosit.py`](../tests/test_kosit.py) (`ParseReportTest.test_outcome_and_reason_follow_the_contract_rules`) |
+| 3 Grounding | [`backend/nocap/grounding.py`](../backend/nocap/grounding.py) (`grounding`), [`backend/nocap/prompt.py`](../backend/nocap/prompt.py) (`prompt_input`, `mask_message`) | [`tests/test_prompt_official.py`](../tests/test_prompt_official.py) (`EveryOfficialInvoiceTest.test_no_value_of_any_official_invoice_is_sent`) |
+| 4 Explanation cache | [`backend/nocap/cache.py`](../backend/nocap/cache.py) (`cache_key`, `ExplanationCache`) | [`tests/test_cache.py`](../tests/test_cache.py) (`ExplainerTest.test_second_identical_finding_makes_no_api_call`), [`tests/test_cache.py`](../tests/test_cache.py) (`ExplainerTest.test_unavailable_is_asked_again_next_time`) |
+| 5 API key set? | [`backend/nocap/result.py`](../backend/nocap/result.py) (`explainer_from_env`) | [`tests/test_api_off.py`](../tests/test_api_off.py) (`NoKeyTest.test_a_check_without_a_key_never_loads_the_sdk`) |
+| 6 request_body | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RequestTest.test_request_shape`) |
+| 7 Model | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`ClaudeExplainer`, `parse_draft`), [`backend/nocap/explanation.py`](../backend/nocap/explanation.py) (`output_schema`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RealSdkTest.test_worst_case_requests_per_error`) |
+| 8 Guards | [`backend/nocap/guards.py`](../backend/nocap/guards.py) (`check`) | [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_verdicts_and_tax_consequences`), [`tests/test_claude.py`](../tests/test_claude.py) (`AnswerTest.test_rejected_draft_is_asked_once_more`) |
+| 9 Fallback | [`backend/nocap/result.py`](../backend/nocap/result.py) (`ApiOff`, `_explain`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_failing_explainer_gives_unavailable_not_a_failed_check`) |
+| 10 Result | [`backend/nocap/result.py`](../backend/nocap/result.py) (`check_file`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_ready_explanations_are_shown_and_never_change_the_verdict`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`) |
+| 11 Cost log | [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`log_call`) | [`tests/test_costs.py`](../tests/test_costs.py) (`WiringTest.test_every_request_and_every_cache_hit_is_recorded`) |
 
 ## 1. Grounding: what the model may explain from
 
