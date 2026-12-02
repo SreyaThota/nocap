@@ -26,7 +26,6 @@ usage error; 1 if the validator itself failed, because then there is no result t
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import logging
@@ -41,6 +40,8 @@ from typing import Any, Protocol, TextIO
 
 from nocap import headline
 from nocap.cii import parse_cii
+from nocap.cli import Parser, missing_file, parse, refuse
+from nocap.cli import day as cli_day
 from nocap.explanation import Explanation
 from nocap.formats import Detected, PreKositReason, detect
 from nocap.hints import PreviousCheck, sanity_hints
@@ -275,18 +276,18 @@ def main(
     err: TextIO | None = None,
 ) -> int:
     out, err = out or sys.stdout, err or sys.stderr
-    parser = argparse.ArgumentParser(
-        prog="python -m nocap.result", description="Check one e-invoice, print the result JSON."
+    parser = Parser(
+        "python -m nocap.result",
+        "Check one e-invoice with KoSIT (Docker must be running) and print the result JSON. Exit 0 for"
+        " every completed check, red ones too; 1 if the validator failed; 2 for a usage error.",
     )
     parser.add_argument("file", type=Path, help="XRechnung (XML) or ZUGFeRD (PDF)")
-    parser.add_argument("--day", type=date.fromisoformat, help="day of the check (default: today in Berlin)")
-    try:
-        args = parser.parse_args(argv)
-    except SystemExit as exc:  # argparse has already printed why
-        return int(exc.code or 0)
-    if not args.file.is_file():
-        print(f"no such file: {args.file}", file=err)
-        return 2
+    parser.add_argument("--day", type=cli_day, help="day of the check, YYYY-MM-DD (default: today in Berlin)")
+    args = parse(parser, argv)
+    if isinstance(args, int):  # argparse has already printed why
+        return args
+    if problem := missing_file([args.file]):
+        return refuse(parser.prog, problem, err)
     day = args.day or berlin_today()
     explainer = explainer_from_env(env)
     if isinstance(explainer, ApiOff):

@@ -110,7 +110,9 @@ class UnlistedTest(unittest.TestCase):
             self.assertEqual(out.read_text(encoding="utf-8"), PAGE.read_text(encoding="utf-8"))
         with redirect_stderr(io.StringIO()):
             self.assertEqual(main([]), 2)
-            self.assertEqual(main(["--help"]), 2)
+        with redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(main(["--help"]), 0)  # tests/test_cli.py: --help is an answer, not an error
+        self.assertIn("usage: python -m nocap.de_strings", said.getvalue())
 
 
 if __name__ == "__main__":
