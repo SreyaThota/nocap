@@ -139,6 +139,10 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
 
 - No real API call has been made: the key and spend cap, and what may be sent to Anthropic, are
   Sreya's decisions. Until then everything runs against a fake client, and CI never calls the API.
+  What would be sent can be read word for word in [`docs/REQUEST_PREVIEW.md`](REQUEST_PREVIEW.md),
+  generated from the code; `python -m nocap.evaluation preview OUT.json` (from `backend/`) writes
+  all 32 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
+  (`preview`)
 - How good the explanations are: the method is ready and runs offline in CI (32 hand-checked
   reference explanations, four plain checks per answer, the API-off fallback as baseline), but no
   model has been scored yet. Recording a model needs the key. [`docs/EVAL.md`](EVAL.md),

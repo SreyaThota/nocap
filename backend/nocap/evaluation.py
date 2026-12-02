@@ -21,6 +21,9 @@ What it measures, and why this way:
 - With no arguments it scores the references themselves (must be 32/32: proves references, checks
   and guards agree) and every recording in data/eval/recorded/. A recording made for another
   PROMPT_VERSION is reported and skipped: it says nothing about the prompt we ship now.
+- `preview OUT.json` writes the exact request bodies `record` would send, without a key and without
+  sending anything, so what goes to Anthropic can be read as bytes before anyone decides to send it.
+  `preview --excerpt OUT.md` writes the short version kept in docs/REQUEST_PREVIEW.md.
 
 The model never decides validity here either: the eval only reads text the model wrote.
 """
@@ -245,6 +248,65 @@ def record(create: Callable[..., Any], model: str, cases: Iterable[Case], today:
     }
 
 
+# A business rule, a tolerated rule, and a schema error whose message is masked.
+EXCERPT_CASES = ("BR-DE-3", "BR-CL-10-tolerated", "cvc-datatype-valid.1.2.1")
+
+
+def preview(cases: Iterable[Case], model: str) -> dict[str, Any]:
+    """The request bodies `record` would send, one per case, in the same order. Nothing is sent."""
+    from nocap.claude import request_body
+
+    return {
+        "model": model,
+        "prompt_version": PROMPT_VERSION,
+        "requests": {case.id: request_body(case.input, model) for case in cases},
+    }
+
+
+def preview_excerpt(cases: list[Case], model: str, ids: Iterable[str] = EXCERPT_CASES) -> str:
+    """Markdown: what every request shares (shown once), then the only part that differs per error,
+    the user message, for a few cases. Raises EvalError if the requests share less than that."""
+    requests = preview(cases, model)["requests"]
+    shared = {k: v for k, v in next(iter(requests.values())).items() if k != "messages"}
+    for case_id, body in requests.items():
+        if {k: v for k, v in body.items() if k != "messages"} != shared:
+            raise EvalError(f"{case_id}: the request differs outside the user message; the excerpt would hide it")
+    system = shared["system"]
+    shared["system"] = [{**block, "text": "(the system prompt, below)"} for block in system]
+    lines = [
+        "# What NoCap would send to Anthropic",
+        "",
+        "Generated from `backend/` by `python -m nocap.evaluation preview --excerpt ../docs/REQUEST_PREVIEW.md`;",
+        "do not edit by hand (a test checks this file against the code). Nothing has been sent: no key is",
+        f"set. `python -m nocap.evaluation preview OUT.json` writes all {len(requests)} eval requests in full.",
+        "",
+        "Every request is one validator error. All of them are the same except for the user message:",
+        "the settings and the system prompt below are sent unchanged every time (a test checks that for",
+        f"all {len(requests)} eval cases). Model shown: `{model}`, the default; `NOCAP_MODEL` can change it.",
+        "",
+        "## Settings, output schema and cache marker (every request)",
+        "",
+        "````json",
+        json.dumps(shared, ensure_ascii=False, indent=2),
+        "````",
+        "",
+        "## System prompt (every request, cached by Anthropic)",
+        "",
+        "````text",
+        "\n\n".join(block["text"] for block in system),
+        "````",
+        "",
+        "## User message (the only part that comes from an invoice)",
+        "",
+        "No value from the invoice is in it: rule texts come from the official configuration, and a",
+        "schema message has every quoted part masked as `…`. Three of the eval cases, word for word:",
+    ]
+    for case_id in ids:
+        (message,) = requests[case_id]["messages"]
+        lines += ["", f"### {case_id}", "", "````json", message["content"], "````"]
+    return "\n".join(lines) + "\n"
+
+
 def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
     out = []
     for path in paths:
@@ -279,6 +341,24 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
         data = record(client.messages.create, model, cases)
         Path(argv[1]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"recorded {len(cases)} answers from {model} to {argv[1]}")
+        return 0
+    if argv[:1] == ["preview"]:
+        from nocap.claude import DEFAULT_MODEL
+
+        model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
+        if argv[1:2] == ["--excerpt"] and len(argv) == 3:
+            try:
+                text = preview_excerpt(cases, model)
+            except EvalError as exc:
+                print(exc, file=sys.stderr)
+                return 1
+        elif len(argv) == 2 and not argv[1].startswith("-"):
+            text = json.dumps(preview(cases, model), ensure_ascii=False, indent=2) + "\n"
+        else:
+            print("usage: python -m nocap.evaluation preview [--excerpt] OUT", file=sys.stderr)
+            return 2
+        Path(argv[-1]).write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote the {len(cases)} requests {model} would get to {argv[-1]} (nothing was sent)")
         return 0
     try:
         if argv:

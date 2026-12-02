@@ -46,8 +46,16 @@ party.
 at all until Sreya decides on the key and on what may be sent; until then NoCap runs with the API
 off. [`backend/nocap/result.py`](../backend/nocap/result.py) (`explainer_from_env`)
 
+*How to see it:* the decision can be made on the real bytes, not on this description.
+[`docs/REQUEST_PREVIEW.md`](REQUEST_PREVIEW.md) shows a request word for word (settings, system
+prompt, three user messages), and `python -m nocap.evaluation preview OUT.json` writes all 32 eval
+requests, with no key and without sending anything.
+[`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`preview`, `preview_excerpt`)
+
 *Which test proves it:* the two leak tests above, and with no key NoCap never even loads the SDK:
 [`tests/test_api_off.py`](../tests/test_api_off.py) (`test_a_check_without_a_key_never_loads_the_sdk`).
+The preview is exactly what recording the eval sends:
+[`tests/test_evaluation.py`](../tests/test_evaluation.py) (`test_preview_is_exactly_what_record_sends_for_every_case`, `test_committed_excerpt_is_what_the_code_gives`).
 
 ### 3. The model says the invoice is valid, or talks about tax
 
