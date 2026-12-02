@@ -16,27 +16,35 @@ depend on the day of the check, so the caller passes that day; a file decided be
 
 Not here yet: storing the upload and report and the history behind `possible_duplicate` (Phase 4),
 and the retention period behind `delete_after` (Sreya's decision).
+
+From a terminal (from backend/, Docker running): `python -m nocap.result FILE [--day YYYY-MM-DD]`
+prints the result body as JSON: everything above, without the id, timestamps and links that only
+exist once the API stores a check (Phase 4). The API is off unless ANTHROPIC_API_KEY is set. Exit
+0 for every completed check, red ones too (a rejected invoice is a result, not an error); 2 for a
+usage error; 1 if the validator itself failed, because then there is no result to print.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import logging
 import os
+import sys
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TextIO
 
 from nocap import headline
 from nocap.cii import parse_cii
 from nocap.explanation import Explanation
 from nocap.formats import Detected, PreKositReason, detect
 from nocap.hints import PreviousCheck, sanity_hints
-from nocap.kosit import Finding, KositRun, run_kosit
+from nocap.kosit import Finding, KositError, KositRun, run_kosit
 from nocap.model import Invoice
 from nocap.summary import invoice_summary, specification
 from nocap.ubl import parse_ubl
@@ -238,3 +246,63 @@ def _timestamp(moment: datetime) -> str:
     if moment.tzinfo is None:
         raise ValueError("timestamps must carry a time zone")
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def berlin_today(now: datetime | None = None) -> date:
+    """The day of the check in Berlin, without a time zone database (Windows Python has none unless
+    the tzdata package is installed, and the backend does not depend on it).
+
+    Berlin is UTC+1, and UTC+2 in summer time, which in the EU runs from 01:00 UTC on the last Sunday
+    of March to 01:00 UTC on the last Sunday of October (Directive 2000/84/EC). If that rule ever
+    changes, the test that compares this with the system's time zone database (CI, Linux) fails.
+    """
+    moment = (now or datetime.now(UTC)).astimezone(UTC)
+    summer = _last_sunday_0100_utc(moment.year, 3) <= moment < _last_sunday_0100_utc(moment.year, 10)
+    return (moment + timedelta(hours=2 if summer else 1)).date()
+
+
+def _last_sunday_0100_utc(year: int, month: int) -> datetime:
+    last = datetime(year, month + 1, 1, 1, tzinfo=UTC) - timedelta(days=1)
+    return last - timedelta(days=(last.weekday() - 6) % 7)
+
+
+def main(
+    argv: list[str],
+    env: Mapping[str, str] = os.environ,
+    *,
+    validate: Validate = validate_with_kosit,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+) -> int:
+    out, err = out or sys.stdout, err or sys.stderr
+    parser = argparse.ArgumentParser(
+        prog="python -m nocap.result", description="Check one e-invoice, print the result JSON."
+    )
+    parser.add_argument("file", type=Path, help="XRechnung (XML) or ZUGFeRD (PDF)")
+    parser.add_argument("--day", type=date.fromisoformat, help="day of the check (default: today in Berlin)")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:  # argparse has already printed why
+        return int(exc.code or 0)
+    if not args.file.is_file():
+        print(f"no such file: {args.file}", file=err)
+        return 2
+    day = args.day or berlin_today()
+    explainer = explainer_from_env(env)
+    if isinstance(explainer, ApiOff):
+        print("API off (no ANTHROPIC_API_KEY): every error is shown with KoSIT's own message", file=err)
+    try:
+        checked = check_file(
+            args.file.name, args.file.read_bytes(), checked_on=day, validate=validate, explainer=explainer
+        )
+    except KositError as exc:
+        print(f"the validator failed, no result: {exc}", file=err)
+        return 1
+    out.write(json.dumps(checked.body, ensure_ascii=False, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    # UTF-8 whatever the console's code page is: names and addresses in invoices are German.
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    sys.exit(main(sys.argv[1:]))
