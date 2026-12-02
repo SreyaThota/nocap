@@ -143,7 +143,7 @@ class KeepReviewTest(unittest.TestCase):
     def test_cli_usage(self) -> None:
         with redirect_stderr(io.StringIO()):
             self.assertEqual(main([]), 2)
-            self.assertEqual(main(["--help"]), 2)
+            self.assertEqual(main(["--nope", "out.md"]), 2)  # --help is 0 now, with every CLI: tests/test_cli.py
 
 
 if __name__ == "__main__":

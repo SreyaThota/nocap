@@ -382,7 +382,7 @@ class ResumeTest(unittest.TestCase):
             refusals = {
                 "fresh start over a .partial": ["record", str(out)],
                 "resume without a .partial": ["record", "--resume", str(Path(tmp) / "other.json")],
-                "flag after the file": ["record", str(out), "--resume"],
+                "misspelt flag": ["record", "--res", str(out)],  # never read as --resume (nocap.cli)
             }
             for name, argv in refusals.items():
                 with self.subTest(name), redirect_stderr(io.StringIO()):
@@ -450,7 +450,8 @@ class PreviewTest(unittest.TestCase):
         for argv in (["preview"], ["preview", "--excerpt"], ["preview", "--json", "out.json"], ["preview", "a", "b"]):
             with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
                 self.assertEqual(main(argv, env={}), 2)
-                self.assertIn("usage:", err.getvalue())
+                self.assertEqual(err.getvalue().count("\n"), 1)  # one plain line, not a usage dump
+                self.assertIn("python -m nocap.evaluation preview: ", err.getvalue())
 
 
 def cents_up(usd: Decimal) -> Decimal:

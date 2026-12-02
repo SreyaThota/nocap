@@ -49,6 +49,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from nocap.cli import Parser, missing_file, missing_folder, parse, refuse
 from nocap.explanation import ExplanationDraft
 from nocap.guards import check
 from nocap.prompt import PROMPT_VERSION, PromptInput
@@ -411,35 +412,42 @@ def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
     return out
 
 
-def _record_cli(args: list[str], env: Mapping[str, str], cases: list[Case]) -> int:
-    resuming = args[:1] == ["--resume"]
-    if resuming:
-        args = args[1:]
-    if len(args) != 1 or args[0].startswith("-"):
-        print("usage: python -m nocap.evaluation record [--resume] OUT.json", file=sys.stderr)
-        return 2
-    out = Path(args[0])
+PROG = "python -m nocap.evaluation"
+
+
+def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
+    parser = Parser(
+        f"{PROG} record",
+        "Ask the model (NOCAP_MODEL, default Haiku 5.5) once per eval case and save its first answers."
+        " Makes one paid request per case: needs ANTHROPIC_API_KEY. Answers are saved as they arrive"
+        " (OUT.json.partial); a finished recording is never overwritten.",
+    )
+    parser.add_argument("--resume", action="store_true", help="finish an interrupted recording of OUT.json")
+    parser.add_argument("out", type=Path, metavar="OUT.json", help="where the recording goes")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    out: Path = args.out
     partial = partial_path(out)
     # Every refusal below protects answers that were already paid for.
+    if problem := missing_folder(out):
+        return refuse(parser.prog, problem)
     if out.exists():
-        print(f"{out} exists: a finished recording is never overwritten. Pick another name.", file=sys.stderr)
-        return 2
-    if resuming and not partial.exists():
-        print(f"nothing to resume: {partial} does not exist", file=sys.stderr)
-        return 2
-    if not resuming and partial.exists():
-        print(f"{partial} holds an interrupted recording: add --resume to finish it", file=sys.stderr)
-        return 2
+        return refuse(parser.prog, f"{out} exists: a finished recording is never overwritten. Pick another name.")
+    if args.resume and not partial.exists():
+        return refuse(parser.prog, f"nothing to resume: {partial} does not exist")
+    if not args.resume and partial.exists():
+        return refuse(parser.prog, f"{partial} holds an interrupted recording: add --resume to finish it")
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
-        print("record needs ANTHROPIC_API_KEY (it makes one paid request per case)", file=sys.stderr)
-        return 2
+        return refuse(parser.prog, "needs ANTHROPIC_API_KEY (it makes one paid request per case)")
     import anthropic
 
     from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, TIMEOUT_S
 
+    cases = load_references()
     model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-    previous = json.loads(partial.read_text(encoding="utf-8")) if resuming else None
+    previous = json.loads(partial.read_text(encoding="utf-8")) if args.resume else None
     client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
     try:
         data = record(client.messages.create, model, cases, resume=previous, save=lambda d: write_json(partial, d))
@@ -453,31 +461,61 @@ def _record_cli(args: list[str], env: Mapping[str, str], cases: list[Case]) -> i
     return 0
 
 
-def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
-    cases = load_references()
-    if argv[:1] == ["record"]:
-        return _record_cli(argv[1:], env, cases)
-    if argv[:1] == ["preview"]:
-        from nocap.claude import DEFAULT_MODEL
+def _preview_cli(argv: list[str], env: Mapping[str, str]) -> int:
+    parser = Parser(
+        f"{PROG} preview",
+        "Write the exact request bodies `record` would send, without a key and without sending anything.",
+    )
+    parser.add_argument(
+        "--excerpt", action="store_true", help="write the short Markdown kept in docs/REQUEST_PREVIEW.md"
+    )
+    parser.add_argument(
+        "out", type=Path, metavar="OUT", help="where the preview goes (JSON, or Markdown with --excerpt)"
+    )
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_folder(args.out):
+        return refuse(parser.prog, problem)
+    from nocap.claude import DEFAULT_MODEL
 
-        model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-        if argv[1:2] == ["--excerpt"] and len(argv) == 3:
-            try:
-                text = preview_excerpt(cases, model)
-            except EvalError as exc:
-                print(exc, file=sys.stderr)
-                return 1
-        elif len(argv) == 2 and not argv[1].startswith("-"):
-            text = json.dumps(preview(cases, model), ensure_ascii=False, indent=2) + "\n"
-        else:
-            print("usage: python -m nocap.evaluation preview [--excerpt] OUT", file=sys.stderr)
-            return 2
-        Path(argv[-1]).write_text(text, encoding="utf-8", newline="\n")
-        print(f"wrote the {len(cases)} requests {model} would get to {argv[-1]} (nothing was sent)")
-        return 0
+    cases = load_references()
+    model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
+    if args.excerpt:
+        try:
+            text = preview_excerpt(cases, model)
+        except EvalError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+    else:
+        text = json.dumps(preview(cases, model), ensure_ascii=False, indent=2) + "\n"
+    args.out.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote the {len(cases)} requests {model} would get to {args.out} (nothing was sent)")
+    return 0
+
+
+def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
+    if argv[:1] == ["record"]:
+        return _record_cli(argv[1:], env)
+    if argv[:1] == ["preview"]:
+        return _preview_cli(argv[1:], env)
+    parser = Parser(
+        PROG,
+        "Score the eval offline, never calling the API. With no RECORDING: the references scored as"
+        " answers (must be all passed) and every recording in data/eval/recorded/.",
+        epilog=f"other commands (each has --help):\n  {PROG} record [--resume] OUT.json\n"
+        f"  {PROG} preview [--excerpt] OUT",
+    )
+    parser.add_argument("recordings", nargs="*", type=Path, metavar="RECORDING", help="score only these recordings")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    if problem := missing_file(args.recordings):
+        return refuse(parser.prog, problem)
     try:
-        if argv:
-            print("\n\n".join(_score_files((Path(a) for a in argv), cases)))
+        cases = load_references()
+        if args.recordings:
+            print("\n\n".join(_score_files(args.recordings, cases)))
             return 0
         own = self_check(cases)
         sections = [report("References scored as answers (self-check)", own)]
