@@ -178,7 +178,7 @@ class GroundedInputTest(unittest.TestCase):
                         self.assertEqual(item.rule_texts, ())
                         self.assertEqual(item.kosit_message, mask_message(finding.kosit_message))
                     self.assertEqual(json.loads(user_message(item)), json.loads(json.dumps(asdict(item))))
-        self.assertEqual(count, 8)
+        self.assertEqual(count, 9)
 
     def test_warnings_and_information_are_not_explained(self) -> None:
         finding = Finding(
@@ -242,7 +242,7 @@ class BlindToInvoiceTest(unittest.TestCase):
             invoice = BROKEN / report.name.replace("-report.xml", ".xml")
             if invoice.exists():
                 sent += self.assert_no_value_sent(invoice, report.read_bytes())
-        self.assertEqual(sent, 7)
+        self.assertEqual(sent, 8)
 
     def test_the_masked_value_was_really_there(self) -> None:
         # Guards the test above: KoSIT's raw message does contain invoice values.
