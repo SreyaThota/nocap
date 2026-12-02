@@ -245,6 +245,47 @@ def record(create: Callable[..., Any], model: str, cases: Iterable[Case], today:
     }
 
 
+# The most recording one model can cost, known before any key exists. Not a measurement: every
+# step rounds up. Tokens can't be counted without the API (the token-count endpoint needs a key), so:
+# - prompt tokens ≤ UTF-8 bytes of the request body as JSON (a token is at least one byte; the JSON
+#   adds keys, quotes and escapes on top), plus FRAMING_TOKENS for what Anthropic adds that we can't
+#   see (message framing, the instructions for the output schema). That allowance is an assumption.
+# - every prompt token is priced as a cache write, the dearest input price;
+# - every request writes MAX_TOKENS of output, and every case uses all 1 + MAX_RETRIES requests
+#   (record keeps the first answer, so production's second attempt never happens here).
+FRAMING_TOKENS = 2_000
+
+
+def prompt_token_bound(body: Mapping[str, Any]) -> int:
+    return len(json.dumps(body, ensure_ascii=False).encode("utf-8")) + FRAMING_TOKENS
+
+
+def recording_cost_bound(cases: Iterable[Case], model: str) -> Decimal:
+    """Upper bound in USD for `record` on these cases with this model. EvalError if it has no price."""
+    from nocap.claude import MAX_RETRIES, MAX_TOKENS, CallRecord, request_body
+    from nocap.costs import cost_usd
+
+    total = Decimal(0)
+    for case in cases:
+        worst = CallRecord(
+            model=model,
+            prompt_version=PROMPT_VERSION,
+            rule_id=case.input.rule_id,
+            attempt=1,
+            outcome="ready",
+            ms=0,
+            input_tokens=0,
+            output_tokens=MAX_TOKENS,
+            cache_read_tokens=0,
+            cache_write_tokens=prompt_token_bound(request_body(case.input, model)),
+        )
+        cost = cost_usd(worst)
+        if cost is None:
+            raise EvalError(f"{model} has no price in nocap.costs.PRICES, so no bound can be given")
+        total += (1 + MAX_RETRIES) * cost
+    return total
+
+
 def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
     out = []
     for path in paths:
