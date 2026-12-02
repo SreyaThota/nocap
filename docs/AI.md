@@ -187,6 +187,12 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   prints the result JSON for one invoice, API off unless `ANTHROPIC_API_KEY` is set. Exit 0 for
   every completed check, a red one too; non-zero only when there is no result (2 usage, 1 validator
   failed). [`backend/nocap/result.py`](../backend/nocap/result.py) (`main`)
+- Proof for the Phase 2 done-when "the app works with the API off", run exactly as a user runs it:
+  `python -m nocap.result` as its own process, no key in its environment, real KoSIT in Docker, on
+  one red invoice (VAT-relevant rule errors) and one green. Exit 0, the full result JSON (equal to
+  the in-process result, valid against the contract), every error `unavailable` with KoSIT's message,
+  the one "API off" line on stderr and nothing else there.
+  [`tests/test_api_off.py`](../tests/test_api_off.py) (`RealEntryPointTest.test_python_m_nocap_result_without_a_key`)
 - The result headline ("Passes the official format and business rules." etc.) is a fixed template,
   not written by a model. [`backend/nocap/headline.py`](../backend/nocap/headline.py)
 
