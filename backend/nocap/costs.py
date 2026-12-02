@@ -63,6 +63,14 @@ PRICES: dict[str, list[tuple[int | None, Price]]] = {
 }
 
 
+# Prompt caching only works above a per-model prompt length: a shorter prefix is sent without caching,
+# with no error (both cache token counts 0). Copied by hand from CACHE_SOURCE ("Cache limitations")
+# on CACHE_READ_ON; docs/AI.md compares it with the system prompt's size.
+CACHE_SOURCE = "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+CACHE_READ_ON = "2026-12-02"
+CACHE_MIN_TOKENS: dict[str, int] = {"claude-haiku-5-5": 512, "claude-opus-5-5": 512}
+
+
 def cost_usd(record: CallRecord) -> Decimal | None:
     """What one request cost, or None when we can't know (unknown model, no usage on an error)."""
     if record.outcome == "cached":

@@ -102,7 +102,7 @@ Each box on the whiteboard, the code that does it, and one test that fails if it
 - The model never sets `status`: our code sets `ready` only after the checks below.
 - Request settings: model from `NOCAP_MODEL` (default `claude-haiku-5-5`), effort `low`, 30 s per
   attempt, the SDK retries 429/5xx/connection errors twice with backoff, and the system prompt is
-  marked for the API's prompt caching. [`backend/nocap/claude.py`](../backend/nocap/claude.py)
+  marked for the API's prompt caching (whether that really caches: section 8). [`backend/nocap/claude.py`](../backend/nocap/claude.py)
   (`DEFAULT_MODEL`, `EFFORT`, `TIMEOUT_S`, `MAX_RETRIES`)
 
 ## 5. Guards: plain checks on every answer
@@ -144,7 +144,38 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
   median and 95th percentile. [`backend/nocap/cost_report.py`](../backend/nocap/cost_report.py)
 - USD, because Anthropic prices and bills in USD ([decision of 2026-12-01](DECISIONS.md)).
 
-## 8. Fallback: the result never depends on the model
+## 8. Prompt caching: does it actually happen?
+
+Short answer: **expected to, not yet seen.** Only the first real call can prove it.
+
+- The request has no tools, so the part that can be cached is the system prompt alone: the cache
+  marker sits on it, and the user message (the one finding) comes after.
+  [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`)
+- Anthropic caches a prefix only from a minimum length: **512 tokens** for both Haiku 5.5 and Opus
+  5.5 (prompt caching page, "Cache limitations", read on 2026-12-02). A shorter prefix is sent
+  without caching and without an error. [`backend/nocap/costs.py`](../backend/nocap/costs.py)
+  (`CACHE_MIN_TOKENS`, `CACHE_SOURCE`, `CACHE_READ_ON`)
+- Our system prompt is **3,587 bytes, 604 words**. Tokens can't be counted without a key (the
+  token-count endpoint needs one), so this is a bound, not a count: at most 3,587 tokens, because a
+  token is at least one byte. It would stay under 512 tokens only if its tokens averaged more than
+  7 bytes each, so that most of the 604 words would have to share a token with another word. That
+  would be unusual, but Claude's tokenizer is not public: hence "expected", not "proven". For the
+  output schema, Anthropic adds instructions we can't see. They add tokens; they never remove any.
+- How we will know: every cost-log line, and every answer a recording keeps, holds
+  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 32 eval
+  cases one after another, so if caching works, the first case writes and the others read. If both
+  numbers are 0 on every line, it doesn't cache, and this section says so.
+  [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`record`),
+  [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`call_line`)
+- Why the marker stays: a cache entry lives 5 minutes. Writing it costs 1.25 times the normal input
+  price, and reading it costs a tenth (Haiku) or a twentieth (Opus). So **one hit within 5 minutes
+  pays for 3.6 misses on Haiku 5.5 and 3.8 on Opus 5.5**. An upload with several errors explains
+  them back to back, so all but the first read. A lone error in a quiet hour pays the extra quarter
+  on the system prompt: at most 0.0001 USD on Haiku 5.5 and 0.0036 USD on Opus 5.5.
+- No padding: making the prompt longer to reach a minimum would cost tokens on every call. It isn't
+  needed here, and wouldn't be done without asking.
+
+## 9. Fallback: the result never depends on the model
 
 - No `ANTHROPIC_API_KEY` → the explainer is `ApiOff`, and the SDK is not even imported.
   [`backend/nocap/result.py`](../backend/nocap/result.py) (`explainer_from_env`)
