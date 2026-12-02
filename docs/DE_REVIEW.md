@@ -1,0 +1,37 @@
+# German strings for review
+
+Written from the code by `python -m nocap.de_strings ../docs/DE_REVIEW.md` (run in `backend/`);
+do not edit by hand (a test checks this page against the code). Every German text the backend
+can show, 22 entries, each next to the English it must say the same as. Singular and
+plural forms are separated by ` / `. The English is the reference: the German may be worded
+differently, but must not say more or less.
+
+Please check: natural, formal German ("Sie"); a small business owner without tax training
+understands it; same meaning as the English. Write corrections next to the line number; the
+team changes the code and removes the TODO(de-review) mark. The explanations in the eval are
+reviewed separately in [EVAL_REVIEW.md](EVAL_REVIEW.md).
+
+| Where | English | Deutsch |
+|---|---|---|
+| [`nocap/headline.py:42`](../backend/nocap/headline.py#L42) | Passes the official format and business rules. | Entspricht den offiziellen Format- und Geschäftsregeln. |
+| [`nocap/headline.py:46`](../backend/nocap/headline.py#L46) | The official validator rejects this file. | Der offizielle Validator weist diese Datei zurück. |
+| [`nocap/headline.py:50`](../backend/nocap/headline.py#L50) | We could not check this file. | Wir konnten diese Datei nicht prüfen. |
+| [`nocap/headline.py:67`](../backend/nocap/headline.py#L67) | The validator noted something you should look at. | Der Validator hat etwas angemerkt, das Sie ansehen sollten. |
+| [`nocap/headline.py:76`](../backend/nocap/headline.py#L76) | No official XRechnung rule set matches this file. | Zu dieser Datei passt kein offizielles XRechnung-Regelwerk. |
+| [`nocap/headline.py:86`](../backend/nocap/headline.py#L86) | This is not an e-invoice: the PDF contains no invoice data (XML). | Das ist keine E-Rechnung: Das PDF enthält keine Rechnungsdaten (XML). |
+| [`nocap/headline.py:90`](../backend/nocap/headline.py#L90) | NoCap only reads the invoice XML, never the picture of the PDF. | NoCap liest nur das Rechnungs-XML, nie das Bild des PDFs. |
+| [`nocap/headline.py:96`](../backend/nocap/headline.py#L96) | This ZUGFeRD profile (MINIMUM or BASIC-WL) is not a valid e-invoice. | Dieses ZUGFeRD-Profil (MINIMUM oder BASIC-WL) ist keine gültige E-Rechnung. |
+| [`nocap/headline.py:100`](../backend/nocap/headline.py#L100) | The file contains XML, but this profile does not carry all the data an e-invoice needs. | Die Datei enthält XML, aber dieses Profil enthält nicht alle Angaben einer E-Rechnung. |
+| [`nocap/headline.py:107`](../backend/nocap/headline.py#L107) | The XML contains a DTD or entities, which NoCap refuses for safety. | Das XML enthält eine DTD oder Entities; NoCap lehnt das aus Sicherheitsgründen ab. |
+| [`nocap/headline.py:114`](../backend/nocap/headline.py#L114) | The PDF cannot be read. | Das PDF lässt sich nicht lesen. |
+| [`nocap/headline.py:120`](../backend/nocap/headline.py#L120) | NoCap cannot check this ZUGFeRD profile (BASIC or EXTENDED) yet. | NoCap kann dieses ZUGFeRD-Profil (BASIC oder EXTENDED) noch nicht prüfen. |
+| [`nocap/headline.py:125`](../backend/nocap/headline.py#L125) | The official XRechnung rule set NoCap uses does not cover this profile. This says nothing about whether the invoice is valid. | Das offizielle XRechnung-Regelwerk, das NoCap nutzt, deckt dieses Profil nicht ab. Das sagt nichts darüber aus, ob die Rechnung gültig ist. |
+| [`nocap/headline.py:133`](../backend/nocap/headline.py#L133) | error / errors | Fehler / Fehler |
+| [`nocap/headline.py:134`](../backend/nocap/headline.py#L134) | warning / warnings | Warnung / Warnungen |
+| [`nocap/headline.py:137`](../backend/nocap/headline.py#L137) | information message / information messages | Information / Informationen |
+| [`nocap/headline.py:142`](../backend/nocap/headline.py#L142) | The validator reported no errors or warnings. | Der Validator hat keine Fehler oder Warnungen gemeldet. |
+| [`nocap/prompt.py:42`](../backend/nocap/prompt.py#L42) | This is not an e-invoice in the legal sense. | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. |
+| [`nocap/prompt.py:47`](../backend/nocap/prompt.py#L47) | The invoice is missing something the law requires. | Der Rechnung fehlt etwas, das das Gesetz verlangt. |
+| [`nocap/prompt.py:52`](../backend/nocap/prompt.py#L52) | Technically invalid, but this point is not relevant for VAT. | Technisch fehlerhaft, aber dieser Punkt ist für die Umsatzsteuer nicht relevant. |
+| [`nocap/prompt.py:56`](../backend/nocap/prompt.py#L56) | NoCap has not yet determined whether this point matters for VAT. | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. |
+| [`nocap/prompt.py:62`](../backend/nocap/prompt.py#L62) | The official validator currently tolerates this error. | Der offizielle Validator toleriert diesen Fehler derzeit. |
