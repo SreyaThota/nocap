@@ -202,7 +202,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   measurement: every step rounds up (bytes instead of tokens, the dearest input price, full output,
   every retry billed).
 - Fixed the official rule texts file listing the same field twice for 8 of 1646 rules.
-- Number: 393 tests pass on main after the morning merges; eval self-check 32/32 (tests the eval,
+- Later: `python -m nocap.result FILE` checks one invoice from the terminal and prints the full
+  result as JSON, with the AI part off unless a key is set. A rejected invoice exits 0 (it's a
+  result, not a crash); only a failed validator exits 1. So the engine can be shown before the
+  web app exists.
+- Recording the eval against a real model now keeps every paid answer: each answer is saved as it
+  arrives, and an interrupted run can resume, sending only the cases still missing.
+- Number: 417 tests pass on main by the end of the day (393 after the morning merges); eval
+  self-check 32/32 (tests the eval,
   not a model).
 - Screenshot: TODO
 - Open question: still the API key, spending cap and what may be sent to Anthropic, my decisions

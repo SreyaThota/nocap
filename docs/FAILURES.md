@@ -188,3 +188,13 @@ Fixed by: adding fields one at a time in the generator, regenerating the file fr
 validator image, and writing the test a different way (`dict.fromkeys`) plus a separate "no
 repeats" test. Lesson: a test that repeats the code it tests can only prove the code agrees with
 itself.
+
+## 2026-12-02 — "Today in Berlin" failed on Windows
+Error: the terminal check needed today's date in Berlin, and `ZoneInfo("Europe/Berlin")` fails on
+Windows Python, which ships without a time zone database. The same day, running with the system
+Python instead of the project's environment failed with `TypeError: Configuration.__init__() got
+an unexpected keyword argument 'brotli_maximum_output_length'` (an older pypdf).
+Fixed by: computing the date from the EU summer-time rule and checking it against the real
+database in CI (and once by hand: 122,736 half-hours, 0 mismatches); always running from the
+project's virtual environment. Lesson: code that works in Linux CI can still fail on the laptop
+it gets demoed on, so test the demo path where the demo happens.
