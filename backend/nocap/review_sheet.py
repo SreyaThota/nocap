@@ -1,0 +1,160 @@
+"""The reference review sheet: every eval reference on one page, with a box to tick per case.
+
+Why it exists: docs/EVAL.md says the references are "hand-checked by: TODO(Sreya)", and until that
+is true no model score means anything (a model can only be as right as the answers it's compared
+with). Reading data/eval/references.json means reading JSON; this sheet shows each case the way a
+reviewer needs it: what the model is given (the official rule text, or KoSIT's masked message),
+then the reference answer in German and English, then the words the "grounded" check looks for.
+
+    cd backend && python -m nocap.review_sheet ../docs/EVAL_REVIEW.md
+
+The generator never ticks a box. When OUT already exists, the review is carried over: every
+`Note:` line stays under its case, and a tick stays where the case is unchanged (a changed reference
+must be checked again, so its tick is dropped and named on stdout). Regenerating never throws away
+a note; if a case with notes no longer exists, it refuses to write. tests/test_review_sheet.py
+fails when the committed sheet differs from what the generator gives (ticks and notes aside).
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from collections.abc import Iterable
+from pathlib import Path
+
+from nocap.evaluation import LANGUAGES, Case, load_references
+
+BOX = "- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right"
+TICKED = BOX.replace("- [ ]", "- [x]", 1)
+NOTE = "Note:"
+FIELDS = ("what_is_wrong", "why_it_matters", "what_to_do")
+LANGUAGE_NAMES = {"de": "Deutsch", "en": "English"}
+_HEADING = re.compile(r"^## (\S+)$", re.MULTILINE)
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def case_section(case: Case) -> str:
+    item = case.input
+    lines = [f"## {case.id}", "", BOX, ""]
+    lines.append(
+        f"Step `{item.step}` · category `{item.category}` · tolerated: {'yes' if item.tolerated else 'no'}"
+        f" · from: {', '.join(f'`{s}`' for s in case.sources)}"
+    )
+    if item.business_terms:
+        lines += ["", f"Business terms: {', '.join(item.business_terms)}"]
+    lines += ["", "**What the model is given**", ""]
+    if item.rule_texts:
+        lines += [f"> {text}" for text in item.rule_texts]
+    else:
+        lines.append(f"> KoSIT's message, masked: {item.kosit_message}")
+    lines += ["", f"**who_should_fix_it:** `{case.reference.who_should_fix_it}`", ""]
+    lines += ["| | Deutsch | English |", "|---|---|---|"]
+    for name in FIELDS:
+        de, en = (getattr(getattr(case.reference, lang), name) for lang in LANGUAGES)
+        lines.append(f"| {name} | {_cell(de)} | {_cell(en)} |")
+    words = {lang: " · ".join(" / ".join(group) for group in case.must_mention[lang]) or "(none)" for lang in LANGUAGES}
+    lines += ["", f"Grounded check looks for (one word per group): DE {words['de']} | EN {words['en']}"]
+    return "\n".join(lines)
+
+
+def review_sheet(cases: Iterable[Case]) -> str:
+    cases = list(cases)
+    lines = [
+        "# Reference review sheet",
+        "",
+        "Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../docs/EVAL_REVIEW.md`",
+        "(run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against",
+        "the references). Regenerating keeps every tick whose case did not change, and every note.",
+        "",
+        f"{len(cases)} cases. For each one, read what the model is given, then the reference answer, and tick",
+        "the box only if all three hold:",
+        "",
+        "1. **Correct:** the answer says what this rule text (or message) says, no more and no less.",
+        "2. **Nothing invented:** no invoice value, no law or deadline, no rule id that is not in the input.",
+        "3. **who_should_fix_it:** `sender` if the sender has to change the invoice (the usual case), `both`",
+        "   if the sender needs something only the recipient knows, `recipient` only if the rule is about",
+        "   something the recipient controls (the same definitions the model gets).",
+        "",
+        "Something wrong? Leave the box empty and add a line starting with `Note:` under the case;",
+        "regenerating keeps every `Note:` line. The German text is also",
+        "marked TODO(de-review) for the native reviewer; this sheet checks content, not style.",
+        "When every box is ticked, `hand_checked_by` in references.json and EVAL.md can name the reviewer.",
+    ]
+    for case in cases:
+        lines += ["", case_section(case)]
+    return "\n".join(lines) + "\n"
+
+
+def _sections(text: str) -> dict[str, str]:
+    """Case id → its section, as written in a sheet (the text up to the next case heading)."""
+    starts = list(_HEADING.finditer(text))
+    ends = [m.start() for m in starts[1:]] + [len(text)]
+    return {m.group(1): text[m.start() : end].rstrip("\n") for m, end in zip(starts, ends, strict=True)}
+
+
+def _review(section: str) -> tuple[bool, list[str], list[str]]:
+    """(ticked, the reviewer's Note: lines, the generated lines) of one case section. Blank lines
+    are ignored, so a note added anywhere doesn't make an unchanged case look changed."""
+    lines = section.split("\n")
+    notes = [line for line in lines if line.startswith(NOTE)]
+    body = [line.replace(TICKED, BOX) for line in lines if line.strip() and not line.startswith(NOTE)]
+    return TICKED in section, notes, body
+
+
+class ReviewLost(Exception):
+    """Regenerating would drop a reviewer's note."""
+
+
+def keep_review(new: str, old: str) -> tuple[str, list[str]]:
+    """`new` with the old sheet's review carried over: every Note: line is kept under its case, a
+    tick only where the case is unchanged. Returns the sheet and the ids whose tick was dropped.
+    Raises ReviewLost if a case with notes no longer exists."""
+    new_sections = _sections(new)
+    dropped = []
+    for case_id, section in _sections(old).items():
+        ticked, notes, body = _review(section)
+        if case_id not in new_sections:
+            if notes:
+                raise ReviewLost(f"{case_id} has notes but is no longer a case; move them first")
+            continue
+        fresh = new_sections[case_id]
+        unchanged = body == _review(fresh)[2]
+        if ticked and not unchanged:
+            dropped.append(case_id)
+        reviewed = fresh.replace(BOX, TICKED, 1) if ticked and unchanged else fresh
+        if notes:
+            reviewed = "\n".join([reviewed, "", *notes])
+        new = new.replace(fresh, reviewed, 1)
+    return new, dropped
+
+
+def generated_part(text: str) -> str:
+    """What the generator wrote in a sheet: ticks undone, Note: lines and blank lines dropped."""
+    lines = (line.replace(TICKED, BOX) for line in text.split("\n"))
+    return "\n".join(line for line in lines if line.strip() and not line.startswith(NOTE))
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1 or argv[0].startswith("-"):
+        print("usage: python -m nocap.review_sheet OUT.md", file=sys.stderr)
+        return 2
+    out = Path(argv[0])
+    text = review_sheet(load_references())
+    if out.exists():
+        try:
+            text, dropped = keep_review(text, out.read_text(encoding="utf-8"))
+        except ReviewLost as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        for case_id in dropped:
+            print(f"{case_id}: tick removed, the case changed since it was checked")
+    out.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {out} ({text.count(TICKED)} of {text.count(BOX) + text.count(TICKED)} ticked)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

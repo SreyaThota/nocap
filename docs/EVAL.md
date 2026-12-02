@@ -35,6 +35,9 @@ pinned KoSIT image and fails if the set of inputs differs from the references in
 Each case has a **reference explanation** (who_should_fix_it + what_is_wrong / why_it_matters /
 what_to_do in DE and EN), written from the prompt input alone, the same limits the model has.
 **Hand-checked by: TODO(Sreya).** German text: TODO(de-review).
+To check them in one sitting: [`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md) shows every case with its
+input, the reference in both languages and a box to tick (generated from references.json by
+`python -m nocap.review_sheet`; a test keeps it equal to the references, ticks and notes aside).
 
 | Case | Category | Tolerated | who_should_fix_it |
 |---|---|---|---|
