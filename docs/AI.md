@@ -7,18 +7,38 @@ text on screen. Every statement links to the code that does it.
 
 ```mermaid
 flowchart TD
-    R[KoSIT report: one error] --> P[Prompt input<br/>rule id, step, category, tolerated,<br/>business terms, official rule text<br/>or masked KoSIT message]
-    P --> C{Explanation cache<br/>same prompt, guards, model, input?}
-    C -- hit --> OK[ready: shown]
-    C -- miss --> K{API key set?}
-    K -- no --> U[unavailable: KoSIT's own message is shown]
-    K -- yes --> M[Claude: fixed system prompt + input,<br/>strict JSON schema]
-    M -- error, refusal --> U
-    M --> V{Schema check + guards}
-    V -- fails twice --> U
-    V -- passes --> S[store in cache] --> OK
-    M -. every request .-> L[cost log line]
+    UP[1 Upload: XML or PDF,<br/>format and profile read] --> KO[2 KoSIT validates:<br/>the verdict and the colour]
+    KO -- each error --> GR[3 Grounding: official rule text,<br/>or KoSIT's message masked]
+    KO -- the verdict --> RE[10 Result: colour from KoSIT only]
+    GR --> CA{4 Explanation cache:<br/>same prompt, guards, model, input?}
+    CA -- hit --> RE
+    CA -- miss --> KEY{5 API key set?}
+    KEY -- no --> OFF[9 Fallback: unavailable,<br/>KoSIT's own message is shown]
+    KEY -- yes --> RB[6 request_body: fixed system prompt<br/>+ one input, prompt-cache marker]
+    RB --> MO[7 Model: strict JSON schema,<br/>SDK retries, timeout]
+    MO -- error, refusal --> OFF
+    MO --> GU{8 Guards: schema + four checks}
+    GU -- fails twice --> OFF
+    GU -- passes --> ST[4 Store: ready answers only] --> RE
+    OFF --> RE
+    MO -. every request .-> LOG[11 Cost log line]
 ```
+
+Each box on the whiteboard, the code that does it, and one test that fails if it stops doing it:
+
+| Box | Code | Proved by |
+|---|---|---|
+| 1 Upload | [`backend/nocap/formats.py`](../backend/nocap/formats.py) (`detect`) | [`tests/test_formats.py`](../tests/test_formats.py) (`ZugferdSamplesTest.test_minimum_and_basic_wl_are_flagged`) |
+| 2 KoSIT | [`backend/nocap/result.py`](../backend/nocap/result.py) (`validate_with_kosit`), [`backend/nocap/kosit.py`](../backend/nocap/kosit.py) (`parse_report`) | [`tests/test_kosit.py`](../tests/test_kosit.py) (`ParseReportTest.test_outcome_and_reason_follow_the_contract_rules`) |
+| 3 Grounding | [`backend/nocap/grounding.py`](../backend/nocap/grounding.py) (`grounding`), [`backend/nocap/prompt.py`](../backend/nocap/prompt.py) (`prompt_input`, `mask_message`) | [`tests/test_prompt_official.py`](../tests/test_prompt_official.py) (`EveryOfficialInvoiceTest.test_no_value_of_any_official_invoice_is_sent`) |
+| 4 Explanation cache | [`backend/nocap/cache.py`](../backend/nocap/cache.py) (`cache_key`, `ExplanationCache`) | [`tests/test_cache.py`](../tests/test_cache.py) (`ExplainerTest.test_second_identical_finding_makes_no_api_call`), [`tests/test_cache.py`](../tests/test_cache.py) (`ExplainerTest.test_unavailable_is_asked_again_next_time`) |
+| 5 API key set? | [`backend/nocap/result.py`](../backend/nocap/result.py) (`explainer_from_env`) | [`tests/test_api_off.py`](../tests/test_api_off.py) (`NoKeyTest.test_a_check_without_a_key_never_loads_the_sdk`) |
+| 6 request_body | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RequestTest.test_request_shape`) |
+| 7 Model | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`ClaudeExplainer`, `parse_draft`), [`backend/nocap/explanation.py`](../backend/nocap/explanation.py) (`output_schema`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RealSdkTest.test_worst_case_requests_per_error`) |
+| 8 Guards | [`backend/nocap/guards.py`](../backend/nocap/guards.py) (`check`) | [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_verdicts_and_tax_consequences`), [`tests/test_claude.py`](../tests/test_claude.py) (`AnswerTest.test_rejected_draft_is_asked_once_more`) |
+| 9 Fallback | [`backend/nocap/result.py`](../backend/nocap/result.py) (`ApiOff`, `_explain`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_failing_explainer_gives_unavailable_not_a_failed_check`) |
+| 10 Result | [`backend/nocap/result.py`](../backend/nocap/result.py) (`check_file`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_ready_explanations_are_shown_and_never_change_the_verdict`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`) |
+| 11 Cost log | [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`log_call`) | [`tests/test_costs.py`](../tests/test_costs.py) (`WiringTest.test_every_request_and_every_cache_hit_is_recorded`) |
 
 ## 1. Grounding: what the model may explain from
 
@@ -82,7 +102,7 @@ flowchart TD
 - The model never sets `status`: our code sets `ready` only after the checks below.
 - Request settings: model from `NOCAP_MODEL` (default `claude-haiku-5-5`), effort `low`, 30 s per
   attempt, the SDK retries 429/5xx/connection errors twice with backoff, and the system prompt is
-  marked for the API's prompt caching. [`backend/nocap/claude.py`](../backend/nocap/claude.py)
+  marked for the API's prompt caching (whether that really caches: section 8). [`backend/nocap/claude.py`](../backend/nocap/claude.py)
   (`DEFAULT_MODEL`, `EFFORT`, `TIMEOUT_S`, `MAX_RETRIES`)
 
 ## 5. Guards: plain checks on every answer
@@ -124,7 +144,38 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
   median and 95th percentile. [`backend/nocap/cost_report.py`](../backend/nocap/cost_report.py)
 - USD, because Anthropic prices and bills in USD ([decision of 2026-12-01](DECISIONS.md)).
 
-## 8. Fallback: the result never depends on the model
+## 8. Prompt caching: does it actually happen?
+
+Short answer: **expected to, not yet seen.** Only the first real call can prove it.
+
+- The request has no tools, so the part that can be cached is the system prompt alone: the cache
+  marker sits on it, and the user message (the one finding) comes after.
+  [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`)
+- Anthropic caches a prefix only from a minimum length: **512 tokens** for both Haiku 5.5 and Opus
+  5.5 (prompt caching page, "Cache limitations", read on 2026-12-02). A shorter prefix is sent
+  without caching and without an error. [`backend/nocap/costs.py`](../backend/nocap/costs.py)
+  (`CACHE_MIN_TOKENS`, `CACHE_SOURCE`, `CACHE_READ_ON`)
+- Our system prompt is **3,587 bytes, 604 words**. Tokens can't be counted without a key (the
+  token-count endpoint needs one), so this is a bound, not a count: at most 3,587 tokens, because a
+  token is at least one byte. It would stay under 512 tokens only if its tokens averaged more than
+  7 bytes each, so that most of the 604 words would have to share a token with another word. That
+  would be unusual, but Claude's tokenizer is not public: hence "expected", not "proven". For the
+  output schema, Anthropic adds instructions we can't see. They add tokens; they never remove any.
+- How we will know: every cost-log line, and every answer a recording keeps, holds
+  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 32 eval
+  cases one after another, so if caching works, the first case writes and the others read. If both
+  numbers are 0 on every line, it doesn't cache, and this section says so.
+  [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`record`),
+  [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`call_line`)
+- Why the marker stays: a cache entry lives 5 minutes. Writing it costs 1.25 times the normal input
+  price, and reading it costs a tenth (Haiku) or a twentieth (Opus). So **one hit within 5 minutes
+  pays for 3.6 misses on Haiku 5.5 and 3.8 on Opus 5.5**. An upload with several errors explains
+  them back to back, so all but the first read. A lone error in a quiet hour pays the extra quarter
+  on the system prompt: at most 0.0001 USD on Haiku 5.5 and 0.0036 USD on Opus 5.5.
+- No padding: making the prompt longer to reach a minimum would cost tokens on every call. It isn't
+  needed here, and wouldn't be done without asking.
+
+## 9. Fallback: the result never depends on the model
 
 - No `ANTHROPIC_API_KEY` → the explainer is `ApiOff`, and the SDK is not even imported.
   [`backend/nocap/result.py`](../backend/nocap/result.py) (`explainer_from_env`)
