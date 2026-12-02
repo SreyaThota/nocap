@@ -4,7 +4,7 @@ The exact steps for the day an Anthropic API key exists, in order, so the first 
 sitting and nothing is improvised. Everything before this day ran on a fake client; CI never calls
 the API and never will.
 
-The commands are for PowerShell on Windows, run from `backend/`. Each one is checked by
+The commands are for PowerShell on Windows, run from `backend/` (the set-up and step 1 from the repo root). Each one is checked by
 [`tests/test_first_run.py`](../tests/test_first_run.py): every `python -m nocap...` line below is
 parsed by its real command-line parser, and every file this page names exists.
 
@@ -24,6 +24,34 @@ What it can cost: recording Haiku 5.5 costs at most **0.29 USD** (an upper bound
 rounded up, not a measurement: [docs/EVAL.md](EVAL.md), "Before recording"). This page records
 Haiku 5.5 only. Opus 5.5's bound is 11.30 USD; record it only after its own yes.
 
+## Set up once: the Python environment
+
+Steps 4, 5 and 7 run `..\.venv\Scripts\python.exe`, a Python environment in the repo root with
+exactly the locked packages. `make venv` creates it, but make is not installed on Windows, so here
+are the same two steps by hand, from the repo root. Skip this if `.venv\Scripts\python.exe`
+already exists and the check line below prints Python 3.12.
+
+The project needs Python 3.12 (`backend/pyproject.toml`; the lock file and CI use it too). First
+see whether Windows has it:
+
+```powershell
+py -3.12 --version
+```
+
+If that says no suitable runtime was found, install Python 3.12 for Windows (64-bit, any 3.12.x)
+from python.org first; 3.13 or 3.14 are not what CI tests. Then:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install --require-hashes --no-deps -r backend\requirements-dev.lock
+.venv\Scripts\python.exe -c "import sys, anthropic; print('Python', sys.version.split()[0], '| anthropic', anthropic.__version__)"
+```
+
+The install downloads every package in the lock and checks each file against its SHA-256 in the
+lock, so nothing else gets in (about 2.5 minutes). pip may print a notice that a newer pip exists;
+ignore it. The last line must print `Python 3.12.` and an anthropic version. If it prints 3.13 or
+3.14, delete `.venv` and create it again with `py -3.12`.
+
 ## 1. Put the key in `.env`
 
 Copy [`.env.example`](../.env.example) to `.env` in the repo root and fill in `ANTHROPIC_API_KEY`
@@ -41,9 +69,12 @@ Nothing in the code reads `.env`; the commands read the environment. This line c
 variables from `.env` into the current PowerShell window only. Don't type the key on the command
 line instead: PowerShell keeps typed commands in a history file, in plain text.
 
+One variable per line, no comment after the value. Spaces around `=` and quotes around the value
+(`ANTHROPIC_API_KEY="sk-ant-..."`) are fine: the line removes them. An empty value sets nothing.
+
 ```powershell
 cd backend
-Get-Content ..\.env | Where-Object { $_ -match '^(ANTHROPIC_API_KEY|NOCAP_MODEL)=.' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
+Get-Content ..\.env | ForEach-Object { if ($_ -match '^\s*(ANTHROPIC_API_KEY|NOCAP_MODEL)\s*=\s*(.*?)\s*$') { $name = $Matches[1]; $value = $Matches[2] -replace '^"(.*)"$', '$1' -replace "^'(.*)'$", '$1'; if ($value) { Set-Item "env:$name" $value } } }
 if ($env:ANTHROPIC_API_KEY) { "key loaded, model $env:NOCAP_MODEL" } else { "no key: check .env" }
 ```
 
