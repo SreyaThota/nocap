@@ -115,6 +115,11 @@ every failing case so that reading starts there.
    always comes before the money, never after; the `.partial` keeps what was paid and
    `record --resume --max-usd N` continues. With N at the bound below (0.30 for Haiku 5.5), the
    whole recording always fits.
+   When it ends (finished, resumed or stopped by `--max-usd`), `record` prints one screen, from
+   the logged answers only: cases recorded, each outcome (ready, rejected by a guard, invalid
+   output, refused, API error), the logged USD (answers without a price are counted apart, not
+   guessed), total cache_write and cache_read tokens, and `prompt cache: seen` or `not seen`.
+   That last line answers [AI.md section 8](AI.md#8-prompt-caching-does-it-actually-happen).
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.
