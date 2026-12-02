@@ -208,7 +208,12 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   web app exists.
 - Recording the eval against a real model now keeps every paid answer: each answer is saved as it
   arrives, and an interrupted run can resume, sending only the cases still missing.
-- Number: 417 tests pass on main by the end of the day (393 after the morning merges); eval
+- Afternoon: docs/EVAL_REVIEW.md puts all 32 reference explanations on one page, each with what
+  the model is given, the reference in German and English side by side, and an empty box to tick.
+  It's generated from the references; regenerating keeps my ticks and notes, and drops a tick
+  only where the reference changed since I checked it. Until I've ticked them, no model score
+  means anything.
+- Number: 427 tests pass on main by the end of the day (393 after the morning merges); eval
   self-check 32/32 (tests the eval,
   not a model).
 - Screenshot: TODO

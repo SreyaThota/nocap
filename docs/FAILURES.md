@@ -198,3 +198,10 @@ Fixed by: computing the date from the EU summer-time rule and checking it agains
 database in CI (and once by hand: 122,736 half-hours, 0 mismatches); always running from the
 project's virtual environment. Lesson: code that works in Linux CI can still fail on the laptop
 it gets demoed on, so test the demo path where the demo happens.
+
+## 2026-12-02 — `--help` crashed the eval command
+Error: `python -m nocap.evaluation --help` treats `--help` as a recording file and ends in a
+traceback: `FileNotFoundError: [Errno 2] No such file or directory: '--help'`.
+Fixed by: not yet; planned: every command answers `--help` with its usage and a wrong argument
+with one plain line, never a traceback, with one test over all commands. Lesson: the first thing a
+stranger types is `--help`, so it has to work as well as the happy path.
