@@ -1,11 +1,11 @@
 """docs/AI.md says only what the code does, and keeps saying it when the code changes.
 
-1. Every relative link points at a file that exists.
+1. Every relative link points at a file that exists. Every numbered box of the whiteboard diagram
+   has one row in the key under it, with its code and a test, and every test named there
+   (`SomeTest.test_name`) exists in its file.
 2. Every code name the doc puts after a link to a Python module, like
    [`backend/nocap/prompt.py`](...) (`PromptInput`, `prompt_input`), exists in that module.
 3. Every number and version the doc quotes equals the code's: versions, limits, model, counts.
-4. The whiteboard diagram: every numbered box has one row in the key under it, with its code and
-   a test, and every test named there (`SomeTest.test_name`) exists in its file.
 """
 
 import ast
