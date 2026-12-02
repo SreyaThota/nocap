@@ -10,6 +10,8 @@
    missing language, no answer, a recording for an old prompt, answers for unknown cases.
 4. Recording uses production's request and keeps the raw first answer, with tokens and cost; it
    needs a key and never runs without one.
+5. The preview is exactly what recording sends, needs no key, sends nothing, and the excerpt in
+   docs/REQUEST_PREVIEW.md is what the code gives today.
 """
 
 import io
@@ -20,6 +22,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -33,14 +36,17 @@ from test_prompt import invoice_values  # noqa: E402
 from test_samples import TOLERATED_ERRORS  # noqa: E402
 
 from nocap import evaluation  # noqa: E402
-from nocap.claude import request_body  # noqa: E402
+from nocap.claude import DEFAULT_MODEL, request_body  # noqa: E402
 from nocap.evaluation import (  # noqa: E402
     CHECKS,
+    EXCERPT_CASES,
     REFERENCES,
     EvalError,
     load_recording,
     load_references,
     main,
+    preview,
+    preview_excerpt,
     record,
     report,
     score,
@@ -297,6 +303,53 @@ class RecordTest(unittest.TestCase):
             self.assertEqual(main(["record", "out.json"], env={}), 2)
         self.assertIn("needs ANTHROPIC_API_KEY", err.getvalue())
         self.assertFalse(Path("out.json").exists())
+
+
+class PreviewTest(unittest.TestCase):
+    def test_preview_is_exactly_what_record_sends_for_every_case(self) -> None:
+        request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+        fake = FakeMessages(*[anthropic.APIConnectionError(request=request) for _ in CASES])
+        record(fake.create, "claude-opus-5-5", CASES)
+        shown = preview(CASES, "claude-opus-5-5")
+        self.assertEqual(len(shown["requests"]), 32)
+        self.assertEqual(list(shown["requests"].values()), fake.requests)
+        self.assertEqual(list(shown["requests"]), [case.id for case in CASES])
+        self.assertEqual(shown["prompt_version"], PROMPT_VERSION)
+
+    def test_committed_excerpt_is_what_the_code_gives(self) -> None:
+        committed = (ROOT / "docs" / "REQUEST_PREVIEW.md").read_text(encoding="utf-8")
+        self.assertEqual(committed, preview_excerpt(CASES, DEFAULT_MODEL))
+
+    def test_excerpt_shows_each_chosen_case_word_for_word(self) -> None:
+        text = preview_excerpt(CASES, DEFAULT_MODEL)
+        for case_id in EXCERPT_CASES:
+            (message,) = request_body(BY_ID[case_id].input, DEFAULT_MODEL)["messages"]
+            self.assertIn(message["content"], text)
+        self.assertIn("'…' is not a valid value for 'date'.", text)  # the masked schema message
+
+    def test_excerpt_refuses_when_requests_differ_outside_the_user_message(self) -> None:
+        def varies(item: PromptInput, model: str) -> dict[str, object]:
+            return {**request_body(item, model), "max_tokens": len(item.rule_id)}
+
+        with mock.patch("nocap.claude.request_body", varies), self.assertRaisesRegex(EvalError, "outside the user"):
+            preview_excerpt(CASES, DEFAULT_MODEL)
+
+    def test_cli_needs_no_key_and_sends_nothing(self) -> None:
+        with TemporaryDirectory() as tmp, mock.patch("anthropic.Anthropic") as client, redirect_stdout(io.StringIO()):
+            out, doc = Path(tmp) / "preview.json", Path(tmp) / "excerpt.md"
+            self.assertEqual(main(["preview", str(out)], env={}), 0)
+            self.assertEqual(main(["preview", "--excerpt", str(doc)], env={"NOCAP_MODEL": "claude-opus-5-5"}), 0)
+            data = json.loads(out.read_text(encoding="utf-8"))
+            excerpt = doc.read_text(encoding="utf-8")
+        client.assert_not_called()
+        self.assertEqual(data, preview(CASES, DEFAULT_MODEL))
+        self.assertIn('"model": "claude-opus-5-5"', excerpt)
+
+    def test_cli_usage_errors(self) -> None:
+        for argv in (["preview"], ["preview", "--excerpt"], ["preview", "--json", "out.json"], ["preview", "a", "b"]):
+            with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(main(argv, env={}), 2)
+                self.assertIn("usage:", err.getvalue())
 
 
 if __name__ == "__main__":
