@@ -132,6 +132,10 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
   explanation is `unavailable`, and the UI shows `kosit_message`, KoSIT's own text. The verdict,
   the colour and everything else in the result are the same. [`backend/nocap/result.py`](../backend/nocap/result.py)
   (`_explain`)
+- See it without the API or a UI: from `backend/`, with Docker running, `python -m nocap.result FILE`
+  prints the result JSON for one invoice, API off unless `ANTHROPIC_API_KEY` is set. Exit 0 for
+  every completed check, a red one too; non-zero only when there is no result (2 usage, 1 validator
+  failed). [`backend/nocap/result.py`](../backend/nocap/result.py) (`main`)
 - The result headline ("Passes the official format and business rules." etc.) is a fixed template,
   not written by a model. [`backend/nocap/headline.py`](../backend/nocap/headline.py)
 
