@@ -196,6 +196,23 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
 - The result headline ("Passes the official format and business rules." etc.) is a fixed template,
   not written by a model. [`backend/nocap/headline.py`](../backend/nocap/headline.py)
 
+## 10. Is the AI part done? The goal, clause by clause
+
+The goal for this part: **clear explanations in both languages, and the app works with the API
+off.** Each clause, what proves it on main today, and what only the first recorded model run
+([`docs/FIRST_RUN.md`](FIRST_RUN.md)) can prove.
+
+| Clause | Proved today by | Only the recorded run can show |
+|---|---|---|
+| Explanations in German | An answer without its German half is refused by the schema, and English in the German half is refused by a guard: [`tests/test_explanation.py`](../tests/test_explanation.py) (`DraftTest.test_bad_drafts_are_rejected`), [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_a_language_missing`) | Whether the model writes German that passes. The German wording is not yet checked by a native speaker ([`docs/DE_REVIEW.md`](DE_REVIEW.md)) |
+| ... and in English | The same two tests, the other way round; a ready answer reaches the result in both languages and never changes the verdict: [`tests/test_claude.py`](../tests/test_claude.py) (`EndToEndTest.test_real_file_with_a_fake_api`) | Whether the model writes English that passes |
+| Clear | Clear means four parts, every one required: what is wrong, why it matters, what to do (each in DE and EN), and who should fix it: [`tests/test_explanation.py`](../tests/test_explanation.py) (`OutputSchemaTest.test_every_object_is_closed_and_fully_required`). The 32-case eval and its four checks pass on the reference answers: [`tests/test_evaluation.py`](../tests/test_evaluation.py) (`ReferenceTest.test_self_check_passes_every_case`) | The model's score on the 32 cases (the Haiku 5.5 and Opus 5.5 rows in [`docs/EVAL.md`](EVAL.md) are TODO). The references are not yet hand-checked ([`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md)) |
+| The app works with the API off | The real command, run as a user runs it, no key, real KoSIT: [`tests/test_api_off.py`](../tests/test_api_off.py) (`RealEntryPointTest.test_python_m_nocap_result_without_a_key`). Every test file NoCap has gives a complete result without a key: [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`) | Nothing: this clause needs no model |
+
+Also only the recorded run can show: whether prompt caching is really seen (section 8), and the
+real cost (the bound in [`docs/EVAL.md`](EVAL.md) "Before recording" is an upper bound, not a
+measurement).
+
 ## Not yet
 
 - No real API call has been made: the key and spend cap, and what may be sent to Anthropic, are
