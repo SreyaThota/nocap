@@ -101,13 +101,20 @@ every failing case so that reading starts there.
 
 ### How a model is measured
 
-1. `ANTHROPIC_API_KEY=… NOCAP_MODEL=… python -m nocap.evaluation record ../data/eval/recorded/<model>-<date>.json`
+1. `ANTHROPIC_API_KEY=… NOCAP_MODEL=… python -m nocap.evaluation record --max-usd N ../data/eval/recorded/<model>-<date>.json`
    (from `backend/`): one request per case, built by the same code as production
    (`nocap.claude.request_body`). The **first** answer is kept raw, before any guard and without
    production's one retry, with tokens, cost (USD) and latency. 32 requests; paid.
    Each answer is saved to `<file>.partial` as it arrives; the file gets its real name only when all
    32 are in. If the run stops halfway, `record --resume <file>` sends only the missing cases, so no
    answer is paid for twice. An existing recording is never overwritten.
+   `--max-usd N` is required and is a hard stop enforced by the code, not only by the Anthropic
+   console: before each request, `record` adds that request's upper bound (below, every SDK retry
+   included) to what the recording has cost so far (the logged USD; an answer without a logged
+   price, like an API error, counts at its bound) and stops if the sum could pass N. So the stop
+   always comes before the money, never after; the `.partial` keeps what was paid and
+   `record --resume --max-usd N` continues. With N at the bound below (0.30 for Haiku 5.5), the
+   whole recording always fits.
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.

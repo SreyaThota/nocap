@@ -49,6 +49,8 @@ from nocap.evaluation import (  # noqa: E402
     FRAMING_TOKENS,
     REFERENCES,
     EvalError,
+    SpendLimit,
+    case_cost_bound,
     load_recording,
     load_references,
     main,
@@ -374,36 +376,161 @@ class ResumeTest(unittest.TestCase):
             with mock.patch("nocap.evaluation.date") as today:
                 today.today.return_value = self.DAY
                 with self.assertRaises(PowerCut):
-                    main(["record", str(out)], env=self.KEY)
+                    main(["record", "--max-usd", "100", str(out)], env=self.KEY)
             self.assertFalse(out.exists())  # never a half recording under a name scoring reads
             self.assertEqual(len(json.loads(partial.read_text(encoding="utf-8"))["responses"]), n)
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["haiku.json.partial"])  # no .tmp left
 
             refusals = {
-                "fresh start over a .partial": ["record", str(out)],
-                "resume without a .partial": ["record", "--resume", str(Path(tmp) / "other.json")],
-                "misspelt flag": ["record", "--res", str(out)],  # never read as --resume (nocap.cli)
+                "fresh start over a .partial": ["record", "--max-usd", "100", str(out)],
+                "resume without a .partial": ["record", "--resume", "--max-usd", "100", str(Path(tmp) / "other.json")],
+                "misspelt flag": [
+                    "record",
+                    "--res",
+                    "--max-usd",
+                    "100",
+                    str(out),
+                ],  # never read as --resume (nocap.cli)
             }
             for name, argv in refusals.items():
                 with self.subTest(name), redirect_stderr(io.StringIO()):
                     self.assertEqual(main(argv, env=self.KEY), 2)
             with redirect_stderr(io.StringIO()) as err:
-                self.assertEqual(main(["record", "--resume", str(out)], env={**self.KEY, "NOCAP_MODEL": "x"}), 1)
+                self.assertEqual(
+                    main(["record", "--resume", "--max-usd", "100", str(out)], env={**self.KEY, "NOCAP_MODEL": "x"}), 1
+                )
             self.assertIn("cannot resume", err.getvalue())
 
             rest = FakeMessages(*answers(CASES[n:]))
             client.return_value.messages.create = rest.create
-            self.assertEqual(main(["record", "--resume", str(out)], env=self.KEY), 0)
+            self.assertEqual(main(["record", "--resume", "--max-usd", "100", str(out)], env=self.KEY), 0)
             self.assertEqual(len(rest.requests), len(CASES) - n)
             self.assertFalse(partial.exists())
             self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
 
             client.return_value.messages.create = FakeMessages().create  # any request would fail
-            for argv in (["record", str(out)], ["record", "--resume", str(out)]):
+            for argv in (
+                ["record", "--max-usd", "100", str(out)],
+                ["record", "--resume", "--max-usd", "100", str(out)],
+            ):
                 with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
                     self.assertEqual(main(argv, env=self.KEY), 2)
                     self.assertIn("never overwritten", err.getvalue())
             self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
+
+
+def logged_cost(data: dict[str, object], cases: list[evaluation.Case], model: str) -> Decimal:
+    """Written apart from record's own sum: the logged USD, and a call without one at its bound."""
+    total = Decimal(0)
+    for case in cases:
+        answer = data["responses"].get(case.id)  # type: ignore[attr-defined]
+        if answer is not None:
+            usd = answer["call"]["cost_usd"]
+            total += Decimal(usd) if usd is not None else case_cost_bound(case, model)
+    return total
+
+
+class SpendLimitTest(unittest.TestCase):
+    MODEL = "claude-haiku-5-5"
+    KEY = {"ANTHROPIC_API_KEY": "test-key", "NOCAP_MODEL": MODEL}
+
+    def script(self) -> list[object]:
+        """Real-looking answers, one API error (no usage, so no logged price) as the third."""
+        request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+        script = answers(CASES)
+        script[2] = anthropic.APIConnectionError(request=request)
+        return script
+
+    def test_stops_before_the_limit_never_after(self) -> None:
+        bounds = [case_cost_bound(case, self.MODEL) for case in CASES]
+        limits = [Decimal("0.000001"), bounds[0], bounds[0] + bounds[1], bounds[0] * 3 + bounds[1] * 3, sum(bounds)]
+        for limit in limits:
+            with self.subTest(limit=limit):
+                fake, saved = FakeMessages(*self.script()), []
+                try:
+                    data = record(fake.create, self.MODEL, CASES, save=saved.append, max_usd=limit)
+                    stopped = None
+                except SpendLimit as exc:
+                    data = saved[-1] if saved else {"responses": {}}
+                    stopped = exc
+                n = len(data["responses"])
+                self.assertEqual(len(fake.requests), n)  # nothing sent after the stop
+                spent = logged_cost(data, CASES, self.MODEL)
+                self.assertLessEqual(spent, limit)  # never after
+                if stopped is None:
+                    self.assertEqual(n, len(CASES))
+                else:  # not too early either: the next request really could have passed the limit
+                    self.assertGreater(spent + bounds[n], limit)
+                    self.assertIn(f"stopped before {CASES[n].id}", str(stopped))
+        # The whole bound always fits: a limit at P2-34's number never stops a recording.
+        data = record(FakeMessages(*self.script()).create, self.MODEL, CASES, max_usd=sum(bounds))
+        self.assertEqual(len(data["responses"]), len(CASES))
+
+    def test_an_answer_without_a_price_counts_at_its_bound(self) -> None:
+        bounds = [case_cost_bound(case, self.MODEL) for case in CASES[:4]]
+        paid = record(FakeMessages(*answers(CASES[:2])).create, self.MODEL, CASES[:2])["responses"]
+        two = sum(Decimal(paid[case.id]["call"]["cost_usd"]) for case in CASES[:2])
+        # Room for the 4th request if the API error (3rd) counted as free, none if it counts at its bound.
+        limit = two + max(bounds)
+        self.assertLessEqual(two + bounds[3], limit)
+        self.assertGreater(two + bounds[2] + bounds[3], limit)
+        fake = FakeMessages(*self.script())
+        with self.assertRaisesRegex(SpendLimit, f"stopped before {CASES[3].id}"):
+            record(fake.create, self.MODEL, CASES, max_usd=limit)
+        self.assertEqual(len(fake.requests), 3)
+
+    def test_resumed_answers_count_toward_the_limit(self) -> None:
+        saved: list[dict[str, object]] = []
+        with self.assertRaises(PowerCut):
+            record(FakeMessages(*answers(CASES[:4]), PowerCut()).create, self.MODEL, CASES, save=saved.append)
+        partial = saved[-1]
+        paid = logged_cost(partial, CASES, self.MODEL)
+        self.assertGreater(paid, 0)
+        never = FakeMessages()
+        with self.assertRaisesRegex(SpendLimit, f"{paid:.4f} USD spent"):  # 4 answers, nothing sent
+            record(never.create, self.MODEL, CASES, resume=partial, max_usd=paid)
+        self.assertEqual(never.requests, [])
+        rest = FakeMessages(*answers(CASES[4:]))
+        data = record(rest.create, self.MODEL, CASES, resume=partial, max_usd=Decimal(100))
+        self.assertEqual(len(rest.requests), len(CASES) - 4)
+        self.assertEqual(len(data["responses"]), len(CASES))
+
+    def test_cli_needs_a_positive_limit_with_a_key_and_says_how_to_go_on(self) -> None:
+        with TemporaryDirectory() as tmp, mock.patch("anthropic.Anthropic") as client:
+            out = Path(tmp) / "haiku.json"
+            never = FakeMessages()
+            client.return_value.messages.create = never.create
+            for argv in (
+                ["record", str(out)],
+                ["record", "--max-usd", "0", str(out)],
+                ["record", "--max-usd", "-1", str(out)],
+                ["record", "--max-usd", "abc", str(out)],
+                ["record", "--max-usd", "NaN", str(out)],
+                ["record", "--max-usd", "inf", str(out)],
+            ):
+                with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(main(argv, env=self.KEY), 2)
+                    self.assertEqual(err.getvalue().count("\n"), 1, err.getvalue())
+                    self.assertIn("--max-usd", err.getvalue())
+            self.assertEqual(never.requests, [])
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+            limit = case_cost_bound(CASES[0], self.MODEL) + case_cost_bound(CASES[1], self.MODEL)
+            first = FakeMessages(*answers(CASES))
+            client.return_value.messages.create = first.create
+            with redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(main(["record", "--max-usd", str(limit), str(out)], env=self.KEY), 1)
+            kept = json.loads((Path(tmp) / "haiku.json.partial").read_text(encoding="utf-8"))
+            self.assertEqual(len(first.requests), len(kept["responses"]))
+            self.assertIn("record --resume --max-usd N", err.getvalue())
+            self.assertFalse(out.exists())
+
+            rest = FakeMessages(*answers(CASES[len(first.requests) :]))
+            client.return_value.messages.create = rest.create
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["record", "--resume", "--max-usd", "100", str(out)], env=self.KEY), 0)
+            self.assertEqual(len(first.requests) + len(rest.requests), len(CASES))
+            self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))["responses"]), len(CASES))
 
 
 class PreviewTest(unittest.TestCase):
