@@ -102,6 +102,9 @@ every failing case so that reading starts there.
    (from `backend/`): one request per case, built by the same code as production
    (`nocap.claude.request_body`). The **first** answer is kept raw, before any guard and without
    production's one retry, with tokens, cost (USD) and latency. 32 requests; paid.
+   Each answer is saved to `<file>.partial` as it arrives; the file gets its real name only when all
+   32 are in. If the run stops halfway, `record --resume <file>` sends only the missing cases, so no
+   answer is paid for twice. An existing recording is never overwritten.
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.

@@ -21,6 +21,11 @@ What it measures, and why this way:
 - With no arguments it scores the references themselves (must be 32/32: proves references, checks
   and guards agree) and every recording in data/eval/recorded/. A recording made for another
   PROMPT_VERSION is reported and skipped: it says nothing about the prompt we ship now.
+- `record OUT.json` never loses a paid answer: each answer is written to OUT.json.partial as it
+  arrives, and the file becomes OUT.json only when every case is in. After a crash,
+  `record --resume OUT.json` sends only the cases not yet in the .partial file (same model and
+  PROMPT_VERSION only). A case recorded as an API error counts as recorded: the eval keeps the
+  first answer, whatever it was. Nothing overwrites an existing recording.
 - `preview OUT.json` writes the exact request bodies `record` would send, without a key and without
   sending anything, so what goes to Anthropic can be read as bytes before anyone decides to send it.
   `preview --excerpt OUT.md` writes the short version kept in docs/REQUEST_PREVIEW.md.
@@ -192,20 +197,52 @@ def self_check(cases: list[Case]) -> list[CaseScore]:
     return score(cases, {case.id: case.reference for case in cases})
 
 
-def record(create: Callable[..., Any], model: str, cases: Iterable[Case], today: date | None = None) -> dict[str, Any]:
+def record(
+    create: Callable[..., Any],
+    model: str,
+    cases: Iterable[Case],
+    today: date | None = None,
+    *,
+    resume: Mapping[str, Any] | None = None,
+    save: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
     """One request per case, exactly as production builds it; the first answer is kept raw.
 
     `create` is `anthropic.Anthropic(...).messages.create`, or a fake in tests. No retry on a bad
     answer (production retries once): the eval measures the first answer. The SDK still retries
     429/5xx itself, as in production.
+
+    `save` gets the whole recording so far after every answer, so a crash loses at most the request
+    in flight. `resume` is such a saved recording: its cases are not sent again and its date is kept.
+    EvalError if it was made for another model or prompt, or holds a case that is not in `cases`.
     """
     import anthropic  # only here: scoring needs no SDK at all
 
     from nocap.claude import CallRecord, Outcome, parse_draft, request_body
     from nocap.costs import call_line
 
+    cases = list(cases)
+    recorded_on = (today or date.today()).isoformat()
     responses: dict[str, Any] = {}
+    if resume is not None:
+        if (resume["model"], resume["prompt_version"]) != (model, PROMPT_VERSION):
+            raise EvalError(
+                f"cannot resume: recorded with {resume['model']} for {resume['prompt_version']},"
+                f" now {model} for {PROMPT_VERSION}. Record to a new file."
+            )
+        unknown = sorted(set(resume["responses"]) - {case.id for case in cases})
+        if unknown:
+            raise EvalError(f"cannot resume: answers for cases that are not in the references: {', '.join(unknown)}")
+        recorded_on = resume["recorded_on"]
+        responses = dict(resume["responses"])
+
+    def document() -> dict[str, Any]:
+        ordered = {case.id: responses[case.id] for case in cases if case.id in responses}
+        return {"model": model, "prompt_version": PROMPT_VERSION, "recorded_on": recorded_on, "responses": ordered}
+
     for case in cases:
+        if case.id in responses:
+            continue
         started = time.monotonic()
         response: Any = None
         draft: ExplanationDraft | None = None
@@ -240,12 +277,23 @@ def record(create: Callable[..., Any], model: str, cases: Iterable[Case], today:
             rejected=rejected,
         )
         responses[case.id] = {"draft": draft.model_dump() if draft else None, "call": call_line(call)}
-    return {
-        "model": model,
-        "prompt_version": PROMPT_VERSION,
-        "recorded_on": (today or date.today()).isoformat(),
-        "responses": responses,
-    }
+        if save is not None:
+            save(document())
+    return document()
+
+
+def write_json(path: Path, data: Mapping[str, Any]) -> None:
+    """All or nothing: written next to `path`, then swapped in, so a crash mid-write can't leave
+    half a JSON file where the paid answers were."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def partial_path(out: Path) -> Path:
+    """Where `record OUT.json` keeps its answers until every case is in. Not *.json, so scoring
+    (which reads data/eval/recorded/*.json) never sees half a recording."""
+    return out.with_name(out.name + ".partial")
 
 
 # A business rule, a tolerated rule, and a schema error whose message is masked.
@@ -363,26 +411,52 @@ def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
     return out
 
 
+def _record_cli(args: list[str], env: Mapping[str, str], cases: list[Case]) -> int:
+    resuming = args[:1] == ["--resume"]
+    if resuming:
+        args = args[1:]
+    if len(args) != 1 or args[0].startswith("-"):
+        print("usage: python -m nocap.evaluation record [--resume] OUT.json", file=sys.stderr)
+        return 2
+    out = Path(args[0])
+    partial = partial_path(out)
+    # Every refusal below protects answers that were already paid for.
+    if out.exists():
+        print(f"{out} exists: a finished recording is never overwritten. Pick another name.", file=sys.stderr)
+        return 2
+    if resuming and not partial.exists():
+        print(f"nothing to resume: {partial} does not exist", file=sys.stderr)
+        return 2
+    if not resuming and partial.exists():
+        print(f"{partial} holds an interrupted recording: add --resume to finish it", file=sys.stderr)
+        return 2
+    key = env.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        print("record needs ANTHROPIC_API_KEY (it makes one paid request per case)", file=sys.stderr)
+        return 2
+    import anthropic
+
+    from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, TIMEOUT_S
+
+    model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
+    previous = json.loads(partial.read_text(encoding="utf-8")) if resuming else None
+    client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
+    try:
+        data = record(client.messages.create, model, cases, resume=previous, save=lambda d: write_json(partial, d))
+    except EvalError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    write_json(partial, data)  # also when nothing was left to send
+    os.replace(partial, out)
+    sent = len(cases) - len(previous["responses"]) if previous else len(cases)
+    print(f"recorded {len(cases)} answers from {model} to {out} ({sent} requested in this run)")
+    return 0
+
+
 def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
     cases = load_references()
     if argv[:1] == ["record"]:
-        if len(argv) != 2:
-            print("usage: python -m nocap.evaluation record OUT.json", file=sys.stderr)
-            return 2
-        key = env.get("ANTHROPIC_API_KEY", "").strip()
-        if not key:
-            print("record needs ANTHROPIC_API_KEY (it makes one paid request per case)", file=sys.stderr)
-            return 2
-        import anthropic
-
-        from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, TIMEOUT_S
-
-        model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-        client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
-        data = record(client.messages.create, model, cases)
-        Path(argv[1]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-        print(f"recorded {len(cases)} answers from {model} to {argv[1]}")
-        return 0
+        return _record_cli(argv[1:], env, cases)
     if argv[:1] == ["preview"]:
         from nocap.claude import DEFAULT_MODEL
 
