@@ -26,7 +26,7 @@ Haiku 5.5 only. Opus 5.5's bound is 11.30 USD; record it only after its own yes.
 
 ## Set up once: the Python environment
 
-Steps 4 to 9 run `..\.venv\Scripts\python.exe`, a Python environment in the repo root with
+Steps 4, 5 and 7 run `..\.venv\Scripts\python.exe`, a Python environment in the repo root with
 exactly the locked packages. `make venv` creates it, but make is not installed on Windows, so here
 are the same two steps by hand, from the repo root. Skip this if `.venv\Scripts\python.exe`
 already exists and the check line below prints Python 3.12.
