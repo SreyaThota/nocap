@@ -283,3 +283,13 @@ Python 3.12 before deleting `.venv`". The test that checks the page against the 
 the new form.
 Lesson: same as the entry above, one step further: a how-to is only tested once someone follows it
 for a real change, not when a test checks its commands.
+
+## 2026-12-03 — Two green pull requests, merged one after the other, turned main's type check red on the second
+Error: `Found 7 errors in 1 file (checked 68 source files)`, all in `tests/test_image_scan_job.py`, on the
+pull request that switched the type checker on for `tests/`.
+Tried: nothing needed fixing in either change on its own. The image-scan change added a new test file
+while the type-check change was waiting; the type check covers every file, so the new, untyped file
+failed it as soon as both met.
+Fixed by: merging main into the second branch and typing that one file before merging it.
+Lesson: a check that covers the whole repository makes any concurrently merged new file a failure on the
+other branch. Whoever merges second fixes it; "every new test module is born typed" only holds from now on.

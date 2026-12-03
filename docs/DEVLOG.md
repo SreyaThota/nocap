@@ -312,3 +312,15 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   pin hashed, audit still clean. Following the page on Windows showed three clumsy spots, fixed in
   the same change: one variable now says what to update, how to only look at what would move, and
   check for Python 3.12 before deleting the environment.
+- The type checker (mypy, strict) now checks `tests/` too. 13 test modules that aren't clean yet sit
+  on an exclude list that may only shrink, and a test enforces it: a new test module is checked from
+  its first line. Strict errors in `tests/`: 212 -> 124.
+- Moved the validator's Java base image to its newest build (same `eclipse-temurin:17-jre` tag, same
+  Java 17, newer Ubuntu packages). Image scan: 212 -> 112 known vulnerabilities, 117 -> 17 with a
+  fixed version, still 0 critical and 0 high. Re-ran the validator on every stored report: verdicts,
+  rule ids and messages identical, only the check timestamps differ.
+- The test runner now lists the 10 slowest tests and how much time is spent outside them (setup).
+  One test takes about 40 % of all test time: it starts the validator 26 times, once per broken
+  invoice. One start with all 26 files took 7 s. Decided to batch it in the tests (docs/DECISIONS.md).
+- Decided the image-scan gate: CI will fail on critical or high findings that have a fix (docs/DECISIONS.md).
+- Number: 561 tests pass on main, on Python 3.12, exit code 0 (530 s; slowest test 159 s).

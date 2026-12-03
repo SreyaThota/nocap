@@ -466,3 +466,24 @@ medium and in the base image's OS packages, so a "fail on anything" gate would j
 instead of the two-day-old 0.77.0, because Trivy's own release pipeline was compromised once; a
 release that has been out a few weeks has had time to be looked at.
 Revisit when: the gate is decided from these numbers (planned next), or Trivy is updated.
+
+## 2026-12-03 — The image scan fails CI only on critical or high findings that have a fix
+Chose: CI fails on a CRITICAL or HIGH vulnerability in the validator image for which a fixed version
+exists; everything else is printed but doesn't fail; over "fail on anything" or "critical only"
+Because: a red CI that nobody can turn green teaches everyone to ignore it. A finding without a fix can
+only be solved by changing the base image, so it's listed, not blocking. HIGH is included because it is
+0 today, so it costs nothing, and a HIGH with a ready fix is something I can act on (move the base image).
+Ignoring one needs its id, a reason and an expiry date, the same rule as for Python packages. The scan
+also runs every Monday, because new advisories appear for an image that hasn't changed, and Dependabot
+proposes newer base image digests weekly (same tag, same Java 17).
+Revisit when: the gate has run for a month, or the base image moves to another Java version.
+
+## 2026-12-03 — Check many files in one validator start, but only in the tests
+Chose: a second function that validates a list of files in one container, used by the three slowest
+tests; over keeping one container per file everywhere
+Because: the slowest test started the validator 26 times, once per broken invoice, and spent 169 s
+locally and 206 s in CI, about 40 % of all test time. One container with all 26 files took 7 s; the
+time is Java starting and loading the rules, not checking. The app still checks one upload with one
+start. Both functions build the same docker command from one place, and a test checks they give the
+same result for every broken file.
+Revisit when: the app ever checks several files at once (then it could use the same function).
