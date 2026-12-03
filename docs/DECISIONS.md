@@ -390,3 +390,42 @@ an old `requests` (2.25.0): 4 advisories, exit 1. It does not check our own code
 validator's Java/Docker image or the frontend's npm packages.
 Revisit when: the frontend has a lock file (then `npm audit` or similar joins), or a scheduled run
 is added so a new advisory shows without a push.
+
+## 2026-12-03 — Test coverage is a floor, not a target
+Chose: coverage.py around the CI test run with branch coverage, only `backend/nocap` counted, and
+`fail_under` set to the measured total rounded down (95.8 % measured, floor 95); over no number, or
+a target like 100 % that people write tests just to reach
+Because: the number should only stop coverage from quietly falling. Nobody writes a test to raise it.
+The number has a known blind spot, written next to the setting: code that tests start as a separate
+`python -m nocap...` process runs but is not counted, so `demo.py` (73 %) and `cost_report.py` (86 %)
+read lower than they are tested. `fields.py` (93 %) is a real gap.
+Revisit when: real tests raise the total by a whole percent (then raise the floor by hand).
+
+## 2026-12-03 — Dependabot updates the GitHub Actions only, not the Python packages
+Chose: one grouped Dependabot pull request a week for the SHA-pinned GitHub Actions; Python packages
+stay updated by hand with `make lock`
+Because: Dependabot's pip updater only re-runs pip-compile for a `requirements.in` -> `.txt` layout.
+Ours compiles `pyproject.toml` into hashed `*.lock` files, so it would bump `pyproject.toml` and leave
+the locks stale. Vulnerable packages are still caught by the `audit` job. Dependabot's commits are
+written by its bot account, so its pull requests get squash-merged to keep one author.
+Revisit when: Dependabot supports our lock layout, or we move to `requirements.in`.
+
+## 2026-12-03 — Secret scan with the pinned gitleaks binary over the whole history
+Chose: a CI `secrets` job that downloads gitleaks 8.30.1 from its release page, checks its SHA-256
+before unpacking, and scans every commit (`fetch-depth: 0`) with redacted output; over the
+gitleaks GitHub Action, or scanning only the newest commit
+Because: a key that was committed and deleted later is still in the history and still public. The
+action wraps the same binary but needs a licence key for organisation-owned repositories; a pinned
+binary with a checksum can't change under us. First scan: 0 findings in 107 commits (the other 85
+are merges, which carry no diff of their own; written in SECURITY.md).
+Revisit when: a finding shows up (then the key gets revoked first; rewriting history is a separate
+decision).
+
+## 2026-12-03 — The dependency audit also runs weekly on main without a push
+Chose: a Monday cron plus a manual "Run workflow" button; on the schedule only the `audit` job runs
+Because: the code doesn't change but the advisory database does, so a new vulnerability in an
+unchanged lock should show within a week, not on the next push. While adding it I found that the
+concurrency group (one per branch, cancel in progress) would have let a push to main cancel the
+weekly run, so the group now includes the event type. GitHub pauses schedules in public repos after
+60 days without activity; SECURITY.md says so.
+Revisit when: the project deploys (then the same schedule can check the running image).
