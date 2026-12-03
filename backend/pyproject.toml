@@ -53,7 +53,9 @@ known-first-party = ["nocap"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["nocap"]
+# Every Python file outside tests/ (tests/test_types_config.py fails when one is missing). tests/ is not
+# checked yet: ~190 strict errors, mostly reading JSON as untyped dicts.
+files = ["nocap", "../validator", "../data/broken/generate.py", "../data/samples/zugferd/fetch.py"]
 # Ships with pydantic (no extra package): teaches mypy that Field(None, ...) is a default.
 plugins = ["pydantic.mypy"]
 

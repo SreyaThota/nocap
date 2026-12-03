@@ -14,23 +14,26 @@ Standard library only.
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 SAMPLES = HERE.parent / "samples"
 
 
-def load_cases() -> list[dict]:
-    return json.loads((HERE / "cases.json").read_text(encoding="utf-8"))["cases"]
+def load_cases() -> list[dict[str, Any]]:
+    cases: list[dict[str, Any]] = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))["cases"]
+    return cases
 
 
-def build(case: dict) -> bytes:
+def build(case: dict[str, Any]) -> bytes:
     if "content" in case:
-        return case["content"].encode("utf-8")
-    data = (SAMPLES / case["source"]).read_bytes()
+        content: str = case["content"]
+        return content.encode("utf-8")
+    data: bytes = (SAMPLES / case["source"]).read_bytes()
     eol = "\r\n" if b"\r\n" in data else "\n"
     for edit in case["edits"]:
-        find = edit["find"].replace("\n", eol).encode("utf-8")
-        replace = edit["replace"].replace("\n", eol).encode("utf-8")
+        find: bytes = edit["find"].replace("\n", eol).encode("utf-8")
+        replace: bytes = edit["replace"].replace("\n", eol).encode("utf-8")
         count = data.count(find)
         if count != 1:
             raise ValueError(f"{case['id']}: expected 1 match for {edit['find']!r}, found {count}")
