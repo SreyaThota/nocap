@@ -260,6 +260,23 @@ class DatesAndUnreadableTest(unittest.TestCase):
         self.assertIsNone(inv.totals.payable)
         self.assertEqual(inv.unreadable, ("BT-115",))
 
+    def test_unreadable_charge_indicator_keeps_the_amount_and_names_it(self) -> None:
+        data = (XRECHNUNG / "standard" / "02.01a-INVOICE_uncefact.xml").read_bytes()  # one charge, one allowance
+        tag = "<udt:Indicator>{}</udt:Indicator>"
+        for bad in ("nein", "False", "2"):  # xs:boolean is lower case true/false/1/0 only
+            with self.subTest(bad):
+                inv = parse_cii(edit(data, tag.format("false"), tag.format(bad)))
+                charge, allowance = inv.allowances_charges
+                self.assertIs(charge.is_charge, True)
+                self.assertIsNone(allowance.is_charge)  # never guessed as allowance or charge
+                self.assertEqual((allowance.amount, allowance.reason), (Decimal("0"), "Fixed long term"))
+                self.assertEqual(inv.unreadable, ("BG-20/BG-21",))
+        for good, value in (("0", False), ("1", True), ("", None)):  # empty counts as missing, like every field
+            with self.subTest(good):
+                inv = parse_cii(edit(data, tag.format("false"), tag.format(good)))
+                self.assertIs(inv.allowances_charges[1].is_charge, value)
+                self.assertEqual(inv.unreadable, ())
+
     def test_seller_tax_number_is_scheme_fc_and_buyer_has_none(self) -> None:
         fc = '<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">123/456/7890</ram:ID></ram:SpecifiedTaxRegistration>'
         end = "</ram:SellerTradeParty>"
