@@ -1,8 +1,8 @@
 """backend/README.md "Updating Python packages by hand" can be followed word for word.
 
 1. Every `make <target>` it names is a target in the root Makefile.
-2. Its Windows lock command is the Makefile's `lock` recipe with `UPGRADE=all`: same image digest,
-   same pip-tools version, same pip-compile flags, both locks, `--upgrade` in both calls.
+2. Its Windows lock command is the Makefile's `lock` recipe with `UPGRADE=all` ($up = "--upgrade"): same image digest,
+   same pip-tools version, same pip-compile flags, both locks, `$up` in both calls.
 3. Its audit, lint and test lines are the ones CI runs (.github/workflows/ci.yml), with Windows paths.
 4. Its venv lines are the ones in docs/FIRST_RUN.md "Set up once", and every file it names exists.
 5. What it says to check in the diff holds today: every pin has hashes, both locks were made with
@@ -82,8 +82,11 @@ class LockUpdateDocTest(unittest.TestCase):
         self.assertEqual(made, ["-o requirements.lock", "--extra dev -o requirements-dev.lock"])
         for outputs in made:
             with self.subTest(outputs=outputs):
-                self.assertIn(f"{compile_flags} --upgrade {outputs} pyproject.toml", line)
+                self.assertIn(f"{compile_flags} $up {outputs} pyproject.toml", line)
         self.assertEqual(line.count("pip-compile "), 2)
+        # $up is set right before the docker line, to --upgrade as written (= UPGRADE=all)
+        self.assertEqual(LINES[LINES.index(line) - 1], '$up = "--upgrade"')
+        self.assertIn('`$up = "--upgrade-package anthropic --upgrade-package pydantic"`', SECTION)
 
     def test_the_checks_are_the_ones_ci_runs(self) -> None:
         steps = ci_steps()
