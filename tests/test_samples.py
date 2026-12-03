@@ -9,7 +9,7 @@
 import hashlib
 import shutil
 import subprocess
-import tempfile
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -61,59 +61,35 @@ class SampleIntegrityTest(unittest.TestCase):
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class SampleValidationTest(unittest.TestCase):
-    _tmp: tempfile.TemporaryDirectory[str]
-    exit_code: int
     reports: dict[str, ET.Element]
+    failed: dict[str, str]
 
     @classmethod
     def setUpClass(cls) -> None:
+        # Imported here so the integrity part of this file stays stdlib only.
+        sys.path.insert(0, str(ROOT / "backend"))
+        from nocap.kosit import KositRun, run_kosit_many
+
         subprocess.run(
             ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
         )
-        cls._tmp = tempfile.TemporaryDirectory()
-        out = Path(cls._tmp.name)
-        # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by
-        # us, so on Linux KoSIT could not write its report (Docker Desktop ignores this, CI does not).
-        out.chmod(0o777)
-        # One container run for all files: JVM and config start-up dominate the cost per run.
-        proc = subprocess.run(
-            [
-                "docker",
-                "run",
-                "--rm",
-                "--network",
-                "none",
-                "--read-only",
-                "--tmpfs",
-                "/tmp",
-                "--tmpfs",
-                "/jansi:exec,size=4m",
-                "-v",
-                f"{SAMPLES}:/in:ro",
-                "-v",
-                f"{out}:/out",
-                IMAGE,
-                *(f"/in/{name}" for name in sample_files()),
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=600,
-        )
-        cls.exit_code = proc.returncode
-        cls.reports = {}
-        for name in sample_files():
-            report = out / Path(name).name.replace(".xml", "-report.xml")
-            if report.exists():
-                cls.reports[name] = ET.parse(report).getroot()
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cls._tmp.cleanup()
+        # One container run for all files (JVM and config start-up dominate the cost per run), with
+        # the app's own docker command (see test_broken.OneDockerCommandTest).
+        runs = run_kosit_many(SAMPLES / name for name in sample_files())
+        cls.reports, cls.failed = {}, {}
+        for path, run in runs.items():
+            name = path.relative_to(SAMPLES).as_posix()
+            if isinstance(run, KositRun):
+                cls.reports[name] = ET.fromstring(run.report_xml)
+            else:
+                cls.failed[name] = str(run)
 
     def test_validator_accepts_whole_suite(self) -> None:
-        self.assertEqual(self.exit_code, 0)
+        # Every report must say accept. KoSIT's exit code for a batch only counts rejected files;
+        # reading each report names the file that broke.
+        self.assertEqual(self.failed, {})
+        not_accepted = [n for n, r in self.reports.items() if r.find("rep:assessment/rep:accept", NS) is None]
+        self.assertEqual(not_accepted, [])
         self.assertEqual(sorted(self.reports), sample_files())
 
     def test_every_sample_is_acceptable_with_only_known_tolerated_errors(self) -> None:

@@ -78,7 +78,6 @@ DOCKER_RUN = re.compile(r"""["']docker["'],\s*["']run["'],""")
 # KoSIT's exit code, which run_kosit / run_kosit_many deliberately don't return (success is judged
 # per report), so moving them would change what they check.
 OWN_DOCKER_RUN = {
-    "tests/test_samples.py": "asserts exit code 0 for the whole batch of official samples",
     "tests/test_validator.py": "Phase 0 command-line check, asserts exit code 0 / non-zero",
 }
 
