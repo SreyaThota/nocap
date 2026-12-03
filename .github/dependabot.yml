@@ -1,0 +1,23 @@
+# Weekly pull requests that move the pinned GitHub Actions to their newest release. Dependabot only
+# opens pull requests; nothing merges without review, and CI (including pip-audit) runs on each one.
+# Actions are pinned by commit SHA with the version as a comment (`@<sha> # v7.0.1`); Dependabot
+# replaces the SHA and the comment together.
+#
+# Python packages are NOT updated here, on purpose. Our locks are compiled by pip-compile from
+# backend/pyproject.toml into *.lock files with hashes, inside the pinned Python 3.12 image
+# (`make lock`). Dependabot's pip support only re-runs pip-compile for a requirements.in ->
+# requirements.txt layout; for ours it would edit pyproject.toml and leave the hashed locks stale.
+# Known vulnerabilities in the locked packages are still caught every run by the CI `audit` job.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request per week for all actions, titled like our commits ("ci: ...").
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+    open-pull-requests-limit: 5
