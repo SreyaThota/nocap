@@ -365,3 +365,18 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   as the app (no network, read-only file system, the two temp folders). It reads the flags from the
   app's code, so the test has no copy of its own that could drift. No difference found.
 - Number: 586 tests pass on main, exit code 0 (644 s locally).
+- docs/EVAL.md now says what the eval does not cover. The configuration has 463 rules that can report
+  an error; the 32 eval cases exercise 27 of them (6 %). The biggest family with no case at all is the
+  core EN 16931 rules (58). A test recomputes every number from the data, and it caught my own first
+  draft, which said 7 families had a case instead of 6.
+- I followed my own setup docs on Windows in a fresh copy of the repo, command by command, like a
+  stranger would. Four places failed: Windows blocks the validator script by default, `py -3.12` had
+  no 3.12 installed, PowerShell 5.1 has no `&&`, and the demo never said to build the validator image
+  first. Three are fixed in the docs; for the first I chose a flag that applies to one process only
+  (tested: the default setting reproduces the error, the flag gets past it).
+- The validator's build image moved to alpine 3.24, and a new test checks that the version table in the
+  validator README names exactly the images the Dockerfile uses. The automatic update PR had changed only
+  the Dockerfile, so CI was green while the README was wrong.
+- Decided how NoCap can explain errors with the API off: with the written reference explanations from
+  the eval, but only the ones I have checked by hand. Not built yet.
+- Number: 596 tests pass on main, exit code 0 (499 s locally).

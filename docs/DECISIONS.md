@@ -511,3 +511,29 @@ more precisely than one exit code for the whole batch (a failure can name the fi
 checks that the command-line scripts (Makefile, validate.ps1) carry the same hardening flags as the
 app's command.
 Revisit when: the command-line check is no longer needed, or the validator gets a different entry point.
+
+## 2026-12-03 — With the API off, show a written explanation only if I have checked it
+Chose: when there is no API key (or the model fails), NoCap may show one of the eval's written reference
+explanations, but only for an input that matches the reference exactly (rule, rule text, category,
+message), only after the same safety checks a model answer gets, and only if I have ticked that reference
+in the review sheet; the result says where the text came from (`source: model` or `reference`), and with a
+key the model still answers first; over a new "written" status, using the references before the model
+to save cost, or leaving the validator's raw message as the only API-off answer
+Because: the app has to be useful without the API, and 28 of the 32 references are rule explanations that
+would fit any invoice with that error. But none of them is checked yet, so the gate is in the code, not a
+promise: until I tick one, nothing changes for a user. Using references first would mean the eval measures
+answers users never get. And the 28 must not become a "28 of 32" score, because they are the answer key.
+Status: decided, not built. Today 0 of 32 are ticked.
+Revisit when: the references are checked, or real usage shows which errors people actually hit.
+
+## 2026-12-03 — On Windows, run the validator script with a per-process execution policy
+Chose: the docs show `powershell -ExecutionPolicy Bypass -File .\validator\validate.ps1 -File <invoice>`;
+over telling people to change their execution policy permanently, or printing the raw docker commands
+again
+Because: Windows blocks every script by default, so the documented command failed for a stranger. The
+flag only applies to that one PowerShell process and changes no setting on the machine. A permanent
+policy change is too much to ask for one command, and a second copy of the docker flags is what the
+flag check from today exists to prevent. Checked: with the default policy the script is refused, with
+the flag it runs.
+Status: decided, docs change next.
+Revisit when: the validator runs behind the web app and nobody needs the script.
