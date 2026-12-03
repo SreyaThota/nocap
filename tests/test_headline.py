@@ -25,8 +25,8 @@ from typing import get_args
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from nocap.headline import _TEXT, Reason, ResultOutcome, code, count_line, summary  # noqa: E402
-from nocap.kosit import InvalidReason, Outcome  # noqa: E402
+from nocap.headline import _TEXT, Reason, ResultOutcome, SummaryText, code, count_line, summary  # noqa: E402
+from nocap.kosit import Category, InvalidReason, Outcome  # noqa: E402
 from nocap.prompt import CATEGORY_STATEMENTS  # noqa: E402
 
 PROBLEM = re.sub(r"\s+", " ", (ROOT / "docs" / "PROBLEM.md").read_text(encoding="utf-8"))
@@ -46,6 +46,17 @@ def expected_code(outcome: str, reason: str | None) -> str:
     return "profile_not_covered" if outcome == "not_covered" else reason or outcome
 
 
+def detail_of(text: SummaryText) -> str:
+    """The detail line. SummaryText allows None there; summary() always fills it, and this fails if not."""
+    detail = text["detail"]
+    assert detail is not None, f"no detail under {text['headline']!r}"
+    return detail
+
+
+def words_of(text: SummaryText) -> str:
+    return f"{text['headline']} {detail_of(text)}"
+
+
 def en_headline(outcome: ResultOutcome, reason: Reason | None) -> str:
     return summary(outcome, reason, NONE)["en"]["headline"]
 
@@ -60,7 +71,7 @@ class CompleteTest(unittest.TestCase):
                 self.assertEqual(result["code"], expected_code(outcome, reason))
                 for text in (result["de"], result["en"]):
                     self.assertTrue(text["headline"].strip())
-                    self.assertTrue(text["detail"].strip())
+                    self.assertTrue(detail_of(text).strip())
                 self.assertNotEqual(result["de"]["headline"], result["en"]["headline"])
 
     def test_invalid_without_a_reason_is_a_bug(self) -> None:
@@ -73,9 +84,9 @@ class CompleteTest(unittest.TestCase):
         result = summary("not_covered", None, NONE)
         self.assertEqual(result["code"], "profile_not_covered")
         self.assertEqual(result["en"]["headline"], "NoCap cannot check this ZUGFeRD profile (BASIC or EXTENDED) yet.")
-        self.assertIn("This says nothing about whether the invoice is valid.", result["en"]["detail"])
-        self.assertIn("Das sagt nichts darüber aus, ob die Rechnung gültig ist.", result["de"]["detail"])
-        english = " ".join(result["en"].values()).lower()
+        self.assertIn("This says nothing about whether the invoice is valid.", detail_of(result["en"]))
+        self.assertIn("Das sagt nichts darüber aus, ob die Rechnung gültig ist.", detail_of(result["de"]))
+        english = words_of(result["en"]).lower()
         for word in ("invalid", "not an e-invoice", "passes", "rejects"):
             self.assertNotIn(word, english)
 
@@ -86,7 +97,7 @@ class CompleteTest(unittest.TestCase):
 
 class WordingTest(unittest.TestCase):
     def test_rule_errors_say_exactly_what_the_explanations_say(self) -> None:
-        pairs: dict[InvalidReason, str] = {
+        pairs: dict[InvalidReason, Category] = {
             "format_error": "format",
             "vat_relevant_rule_error": "vat_relevant",
             "other_rule_error_only": "other_business_rule",
@@ -94,7 +105,7 @@ class WordingTest(unittest.TestCase):
         for reason, category in pairs.items():
             with self.subTest(reason=reason):
                 result = summary("invalid", reason, NONE)
-                en, de = CATEGORY_STATEMENTS[category]  # type: ignore[index]
+                en, de = CATEGORY_STATEMENTS[category]
                 self.assertEqual((result["en"]["headline"], result["de"]["headline"]), (en, de))
                 self.assertIn(f'"{en}"', PROBLEM)  # point 4, word for word
         unclassified = en_headline("invalid", "unclassified_rule_error")
@@ -103,7 +114,7 @@ class WordingTest(unittest.TestCase):
     def test_green_and_yellow_claim_no_more_than_point_5(self) -> None:
         self.assertIn('"passes the official format and business rules"', PROBLEM)
         for outcome in ("valid", "valid_with_notes"):
-            text = en_headline(outcome, None).lower()  # type: ignore[arg-type]
+            text = en_headline(outcome, None).lower()
             with self.subTest(outcome=outcome):
                 self.assertTrue(text.startswith("passes the official format and business rules."))
                 for claim in ("correct", "valid", "deduct", "legal", "compliant", "e-invoice"):
@@ -112,9 +123,9 @@ class WordingTest(unittest.TestCase):
     def test_files_never_checked_are_not_called_invalid(self) -> None:
         for reason in ("unsafe_xml", "unreadable_pdf"):
             with self.subTest(reason=reason):
-                result = summary("invalid", reason, NONE)  # type: ignore[arg-type]
+                result = summary("invalid", reason, NONE)
                 self.assertEqual(result["en"]["headline"], "We could not check this file.")
-                text = " ".join([*result["en"].values(), *result["de"].values()]).lower()
+                text = f"{words_of(result['en'])} {words_of(result['de'])}".lower()
                 for word in ("invalid", "e-invoice", "e-rechnung", "ungültig"):
                     self.assertNotIn(word, text)
 
@@ -133,20 +144,20 @@ class WordingTest(unittest.TestCase):
             for c in counts:
                 result = summary(outcome, reason, c)
                 for language in ("de", "en"):
-                    out[language] += [result[language]["headline"], result[language]["detail"]]  # type: ignore[literal-required]
+                    out[language] += [result[language]["headline"], detail_of(result[language])]
         german, english = " | ".join(out["de"]), " | ".join(out["en"])
         lines = SOURCE.splitlines()
         literals = [
-            node
+            (node.lineno, node.value)
             for node in ast.walk(ast.parse(SOURCE))
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) > 2
         ]
         checked = 0
-        for node in literals:
-            if node.value in german and node.value not in english:
+        for lineno, value in literals:
+            if value in german and value not in english:
                 checked += 1
-                with self.subTest(text=node.value):
-                    self.assertIn("TODO(de-review)", lines[node.lineno - 1])
+                with self.subTest(text=value):
+                    self.assertIn("TODO(de-review)", lines[lineno - 1])
         self.assertGreaterEqual(checked, 14)
 
 
@@ -172,7 +183,7 @@ class CountTest(unittest.TestCase):
         self.assertEqual(summary("invalid", "vat_relevant_rule_error", counts)["en"]["detail"], "3 errors.")
         for reason in PRE_KOSIT:
             with self.subTest(reason=reason):
-                self.assertNotRegex(summary("invalid", reason, NONE)["en"]["detail"], r"\d|no errors")
+                self.assertNotRegex(detail_of(summary("invalid", reason, NONE)["en"]), r"\d|no errors")
 
 
 class ExamplesTest(unittest.TestCase):

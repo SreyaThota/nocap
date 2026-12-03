@@ -29,6 +29,7 @@ from nocap.grounding import grounding, matches  # noqa: E402
 from nocap.kosit import IMAGE, KositError, KositRun, parse_report, run_kosit_many  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("rule_texts", ROOT / "validator" / "rule_texts.py")
+assert _spec is not None and _spec.loader is not None, "validator/rule_texts.py is missing"
 rule_texts = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rule_texts)
 
@@ -88,7 +89,7 @@ class ContentTest(unittest.TestCase):
         for rule_id, entry in RULE_MAP.items():
             with self.subTest(rule_id):
                 g = grounding(rule_id)
-                self.assertIsNotNone(g)
+                assert g is not None, f"no grounding text for {rule_id}"
                 # rule_map.json says "en16931_syntax" for syntax-binding rules (CII-DT-097); same schematron.
                 self.assertEqual(g.layer, entry["layer"].removesuffix("_syntax"))
                 # Both list each term once (like kosit._business_terms); only the order may differ.
@@ -110,7 +111,7 @@ class ReportMessagesTest(unittest.TestCase):
                     continue
                 with self.subTest(f"{path.name} {f.id} {f.rule_id}"):
                     g = grounding(f.rule_id)
-                    self.assertIsNotNone(g)
+                    assert g is not None, f"no grounding text for {f.rule_id}"
                     self.assertTrue(any(matches(t.text, f.kosit_message) for t in g.texts), f.kosit_message)
                     checked += 1
         self.assertGreater(checked, 0)
@@ -182,7 +183,7 @@ class GeneratedFromImageTest(unittest.TestCase):
                     continue
                 with self.subTest(f"{path.name} {f.rule_id}"):
                     g = grounding(f.rule_id)
-                    self.assertIsNotNone(g)
+                    assert g is not None, f"no grounding text for {f.rule_id}"
                     self.assertTrue(any(matches(t.text, f.kosit_message) for t in g.texts), f.kosit_message)
                     rules.add(f.rule_id)
         self.assertGreaterEqual(rules, set(RULE_MAP) - {"BR-CO-16"})  # BR-CO-16 only appears tolerated (05.01a)

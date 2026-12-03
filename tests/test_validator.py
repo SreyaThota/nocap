@@ -56,11 +56,15 @@ def validate(fixture: str, out_dir: Path) -> tuple[int, ET.Element]:
 
 
 def error_codes(report: ET.Element) -> set[str]:
-    return {m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")}
+    # Every KoSIT message has a code; a missing one fails here (KeyError) instead of hiding as None.
+    return {m.attrib["code"] for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")}
 
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class KositValidatorTest(unittest.TestCase):
+    _tmp: tempfile.TemporaryDirectory[str]
+    out: Path
+
     @classmethod
     def setUpClass(cls) -> None:
         subprocess.run(
@@ -79,7 +83,9 @@ class KositValidatorTest(unittest.TestCase):
     def test_engine_and_config_versions_are_pinned(self) -> None:
         _, report = validate("01.01a-INVOICE_ubl.xml", self.out)
         self.assertEqual(report.findtext("rep:engine/rep:name", namespaces=NS), "KoSIT Validator 1.6.3")
-        scenario = ET.tostring(report.find("rep:scenarioMatched", NS), encoding="unicode")
+        matched = report.find("rep:scenarioMatched", NS)
+        assert matched is not None, "report names no matched scenario"
+        scenario = ET.tostring(matched, encoding="unicode")
         self.assertIn("XRechnung", scenario)
         self.assertIn("3.0.2", scenario)
 

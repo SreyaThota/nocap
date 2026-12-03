@@ -22,6 +22,9 @@ ROW = re.compile(r"^\| (L-\d{2}) \| (.+?) \| (.+?) \|$", re.MULTILINE)
 
 
 class ProblemDocTest(unittest.TestCase):
+    text: str
+    rows: list[tuple[str, str, str]]  # ROW has three groups: id, fact, source
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.text = DOC.read_text(encoding="utf-8")

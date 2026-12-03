@@ -23,12 +23,14 @@ import io
 import json
 import sys
 import unittest
+from collections.abc import Mapping, Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
 from datetime import date
 from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +39,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import anthropic  # noqa: E402
 import httpx2  # noqa: E402
+from anthropic.types import Message  # noqa: E402
 from test_broken import broken_reports, docker_available  # noqa: E402
 from test_claude import FakeMessages, message  # noqa: E402
 from test_prompt import invoice_values  # noqa: E402
@@ -101,7 +104,7 @@ def draft(case_id: str, **changes: object) -> ExplanationDraft:
     return ExplanationDraft.model_validate(data)
 
 
-def recording(responses: dict[str, object], prompt_version: str = PROMPT_VERSION) -> dict[str, object]:
+def recording(responses: Mapping[str, object], prompt_version: str = PROMPT_VERSION) -> dict[str, object]:
     return {
         "model": "test-model",
         "prompt_version": prompt_version,
@@ -238,7 +241,11 @@ class ScoreTest(unittest.TestCase):
             score_case(BY_ID["BR-DE-15"], draft("BR-DE-15", who_should_fix_it="sender")),
             score_case(BY_ID["BR-DE-3"], None),
         ]
-        calls = [{"ms": 900, "cost_usd": "0.0012"}, {"ms": 1100, "cost_usd": "0.0013"}, {"ms": 50, "cost_usd": None}]
+        calls: list[dict[str, int | str | None]] = [
+            {"ms": 900, "cost_usd": "0.0012"},
+            {"ms": 1100, "cost_usd": "0.0013"},
+            {"ms": 50, "cost_usd": None},
+        ]
         text = report("t", scores, calls)
         self.assertIn("| answered (a draft that fits the schema came back) | 2/3 |", text)
         self.assertIn("| who_should_fix_it = reference | 1/3 |", text)
@@ -325,7 +332,7 @@ class PowerCut(Exception):
     """Not an API error: record does not catch it, like a crash or Ctrl+C."""
 
 
-def answers(cases: list[evaluation.Case]) -> list[object]:
+def answers(cases: list[evaluation.Case]) -> list[Message]:
     return [message(json.dumps(case.reference.model_dump())) for case in cases]
 
 
@@ -335,13 +342,13 @@ class ResumeTest(unittest.TestCase):
     DAY = date(2026, 12, 2)
     KEY = {"ANTHROPIC_API_KEY": "test-key", "NOCAP_MODEL": MODEL}
 
-    def uninterrupted(self) -> dict[str, object]:
+    def uninterrupted(self) -> dict[str, Any]:
         return record(FakeMessages(*answers(CASES)).create, self.MODEL, CASES, today=self.DAY)
 
     def test_crash_after_n_then_resume_sends_only_the_rest(self, _clock: object) -> None:
         for n in (0, 1, 17, 31):
             with self.subTest(n=n):
-                saved: list[dict[str, object]] = []
+                saved: list[dict[str, Any]] = []
                 crashing = FakeMessages(*answers(CASES[:n]), PowerCut())
                 with self.assertRaises(PowerCut):
                     record(crashing.create, self.MODEL, CASES, today=self.DAY, save=saved.append)
@@ -355,7 +362,7 @@ class ResumeTest(unittest.TestCase):
                 self.assertEqual(final, self.uninterrupted())  # date of the first run kept
 
     def test_resume_refuses_another_model_prompt_or_case(self, _clock: object) -> None:
-        saved: list[dict[str, object]] = []
+        saved: list[dict[str, Any]] = []
         with self.assertRaises(PowerCut):
             record(FakeMessages(*answers(CASES[:2]), PowerCut()).create, self.MODEL, CASES, save=saved.append)
         partial = saved[-1]
@@ -424,11 +431,11 @@ class ResumeTest(unittest.TestCase):
             self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
 
 
-def logged_cost(data: dict[str, object], cases: list[evaluation.Case], model: str) -> Decimal:
+def logged_cost(data: Mapping[str, Any], cases: list[evaluation.Case], model: str) -> Decimal:
     """Written apart from record's own sum: the logged USD, and a call without one at its bound."""
     total = Decimal(0)
     for case in cases:
-        answer = data["responses"].get(case.id)  # type: ignore[attr-defined]
+        answer = data["responses"].get(case.id)
         if answer is not None:
             usd = answer["call"]["cost_usd"]
             total += Decimal(usd) if usd is not None else case_cost_bound(case, model)
@@ -439,19 +446,26 @@ class SpendLimitTest(unittest.TestCase):
     MODEL = "claude-haiku-5-5"
     KEY = {"ANTHROPIC_API_KEY": "test-key", "NOCAP_MODEL": MODEL}
 
-    def script(self) -> list[object]:
+    def script(self) -> list[Message | Exception]:
         """Real-looking answers, one API error (no usage, so no logged price) as the third."""
         request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
-        script = answers(CASES)
+        script: list[Message | Exception] = [*answers(CASES)]
         script[2] = anthropic.APIConnectionError(request=request)
         return script
 
     def test_stops_before_the_limit_never_after(self) -> None:
         bounds = [case_cost_bound(case, self.MODEL) for case in CASES]
-        limits = [Decimal("0.000001"), bounds[0], bounds[0] + bounds[1], bounds[0] * 3 + bounds[1] * 3, sum(bounds)]
+        limits = [
+            Decimal("0.000001"),
+            bounds[0],
+            bounds[0] + bounds[1],
+            bounds[0] * 3 + bounds[1] * 3,
+            sum(bounds, Decimal(0)),
+        ]
         for limit in limits:
             with self.subTest(limit=limit):
-                fake, saved = FakeMessages(*self.script()), []
+                fake = FakeMessages(*self.script())
+                saved: list[dict[str, Any]] = []
                 try:
                     data = record(fake.create, self.MODEL, CASES, save=saved.append, max_usd=limit)
                     stopped = None
@@ -468,7 +482,7 @@ class SpendLimitTest(unittest.TestCase):
                     self.assertGreater(spent + bounds[n], limit)
                     self.assertIn(f"stopped before {CASES[n].id}", str(stopped))
         # The whole bound always fits: a limit at P2-34's number never stops a recording.
-        data = record(FakeMessages(*self.script()).create, self.MODEL, CASES, max_usd=sum(bounds))
+        data = record(FakeMessages(*self.script()).create, self.MODEL, CASES, max_usd=sum(bounds, Decimal(0)))
         self.assertEqual(len(data["responses"]), len(CASES))
 
     def test_an_answer_without_a_price_counts_at_its_bound(self) -> None:
@@ -485,7 +499,7 @@ class SpendLimitTest(unittest.TestCase):
         self.assertEqual(len(fake.requests), 3)
 
     def test_resumed_answers_count_toward_the_limit(self) -> None:
-        saved: list[dict[str, object]] = []
+        saved: list[dict[str, Any]] = []
         with self.assertRaises(PowerCut):
             record(FakeMessages(*answers(CASES[:4]), PowerCut()).create, self.MODEL, CASES, save=saved.append)
         partial = saved[-1]
@@ -538,9 +552,9 @@ class SpendLimitTest(unittest.TestCase):
             self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))["responses"]), len(CASES))
 
 
-def with_usage(answer: object, **usage: int) -> object:
+def with_usage(answer: Message, **usage: int) -> Message:
     """A fake answer with other token counts (test_claude.USAGE reads 900 tokens from the cache)."""
-    return answer.model_copy(update={"usage": answer.usage.model_copy(update=usage)})  # type: ignore[attr-defined]
+    return answer.model_copy(update={"usage": answer.usage.model_copy(update=usage)})
 
 
 @mock.patch("nocap.evaluation.time.monotonic", return_value=0.0)
@@ -548,7 +562,7 @@ class RecordSummaryTest(unittest.TestCase):
     MODEL = "claude-haiku-5-5"
     KEY = {"ANTHROPIC_API_KEY": "test-key", "NOCAP_MODEL": MODEL}
 
-    def lines(self, script: list[object]) -> list[str]:
+    def lines(self, script: Sequence[Message | Exception]) -> list[str]:
         cases = CASES[: len(script)]
         data = record(FakeMessages(*script).create, self.MODEL, cases)
         return record_summary(data, len(CASES), len(cases)).splitlines()
@@ -557,7 +571,7 @@ class RecordSummaryTest(unittest.TestCase):
         cases = CASES[:5]
         request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
         rejected = draft(cases[1].id, en__what_is_wrong="It is not compliant.")
-        script = [
+        script: list[Message | Exception] = [
             *answers(cases[:1]),
             message(json.dumps(rejected.model_dump())),
             anthropic.APIConnectionError(request=request),
