@@ -56,6 +56,36 @@ jobs:
       - name: pip-audit (known vulnerabilities in the locked packages)
         run: .venv/bin/pip-audit --require-hashes --disable-pip -r backend/requirements.lock -r backend/requirements-dev.lock
 
+  # Fails when any commit in the repository's history contains something that looks like a secret
+  # (API keys, tokens, private keys: gitleaks' built-in rules). fetch-depth: 0 checks out every
+  # commit, so a key that was added and later deleted is still found. gitleaks is a single binary
+  # from its GitHub release, pinned by version and SHA-256 (not the gitleaks-action: it wraps the
+  # same binary and needs a licence key for repositories owned by an organisation). --redact keeps a
+  # found secret out of the CI log. Merge commits carry no diff of their own, so gitleaks reads the
+  # commits that add content (107 of 192 on 3 Dec 2026, the other 85 are merges). An allowlist entry (.gitleaks.toml or .gitleaksignore) needs a `# why` comment
+  # (tests/test_secrets_job.py).
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (checksum verified)
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tarball"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+      - name: gitleaks (every commit in the history)
+        run: |
+          "$RUNNER_TEMP/gitleaks" version
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --exit-code 1 .
+
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
