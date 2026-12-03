@@ -6,6 +6,7 @@ test's source, so renaming a test or rewording its skip shows up here instead of
 "not a known local skip".
 """
 
+import io
 import unittest
 from pathlib import Path
 
@@ -105,6 +106,34 @@ class InCiTest(unittest.TestCase):
         ]:
             with self.subTest(env=env):
                 self.assertIs(ci.in_ci(env), expected)
+
+
+class SlowestTestsTest(unittest.TestCase):
+    """The runner lists the slowest tests at the end and says how much time the tests themselves took."""
+
+    def test_runner_reports_the_10_slowest(self) -> None:
+        self.assertEqual(ci.SLOWEST, 10)
+        self.assertEqual(ci.runner().durations, 10)
+
+    def test_report_names_each_test_with_its_seconds(self) -> None:
+        class Two(unittest.TestCase):
+            def test_a(self) -> None:
+                pass
+
+            def test_b(self) -> None:
+                pass
+
+        stream = io.StringIO()
+        ci.runner(stream).run(unittest.defaultTestLoader.loadTestsFromTestCase(Two))
+        report = stream.getvalue().split("Slowest test durations")[1]
+        for name in ("test_a", "test_b"):
+            self.assertRegex(report, rf"\d+\.\d{{3}}s +{name} ")
+
+    def test_time_split_counts_what_the_tests_took(self) -> None:
+        result = unittest.TestResult()
+        result.collectedDurations = [("test_x.T.test_a", 2.0), ("test_x.T.test_b", 3.0)]
+        line = ci.time_split(result, 12.0)
+        self.assertEqual(line, "12 s total: 5 s inside tests, 7 s outside them (class/module setup, discovery)")
 
 
 class KnownListIsRealTest(unittest.TestCase):
