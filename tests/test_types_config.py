@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 try:
-    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
+    import yaml
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
