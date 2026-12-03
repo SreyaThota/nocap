@@ -1,4 +1,4 @@
-# Weekly pull requests that move the pinned GitHub Actions to their newest release. Dependabot only
+# Weekly pull requests that move the pinned GitHub Actions and the validator's base images. Dependabot only
 # opens pull requests; nothing merges without review, and CI (including pip-audit) runs on each one.
 # Actions are pinned by commit SHA with the version as a comment (`@<sha> # v7.0.1`); Dependabot
 # replaces the SHA and the comment together.
@@ -20,4 +20,23 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: ci
+    open-pull-requests-limit: 5
+
+  # The two base images in validator/Dockerfile (alpine fetch stage, eclipse-temurin:17-jre runtime) are
+  # pinned as `tag@sha256:digest`. When the same tag is rebuilt (OS package fixes), Dependabot moves the
+  # digest; that is how a fix found by the CI image-scan job reaches us. Each such pull request runs the
+  # full CI: KoSIT checks every official sample in the new image and image-scan shows the new counts.
+  # A move to another major version (Java 17 -> 21) is never automatic: it is a task of its own.
+  - package-ecosystem: docker
+    directory: /validator
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: build
     open-pull-requests-limit: 5

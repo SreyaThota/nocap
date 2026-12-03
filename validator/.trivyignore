@@ -1,0 +1,10 @@
+# Vulnerabilities the CI image-scan gate may ignore (.github/workflows/ci.yml, `--ignorefile`).
+# Format as Trivy documents it: one id per line, `#` starts a comment. Every id needs, right above
+# it, a comment line `# <id>: why it does not affect us, and what would end the ignore`, and an
+# expiry date after the id, so an ignore stops by itself:
+#
+#   # CVE-2026-12345: only reachable through X, which the validator never calls
+#   CVE-2026-12345 exp:2027-03-01
+#
+# tests/test_image_scan_job.py fails on an id without a reason or without an expiry date.
+# Empty on purpose: no CRITICAL or HIGH finding with a fix exists today.

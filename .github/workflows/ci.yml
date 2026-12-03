@@ -4,9 +4,9 @@
 # Third-party actions are pinned by commit SHA (a tag can be moved, a commit cannot).
 name: ci
 
-# The weekly schedule runs only the `audit` job (every other job has `if: github.event_name !=
-# 'schedule'`): the code did not change, but the advisory database did, so a new vulnerability in an
-# unchanged lock shows up within a week. GitHub runs schedules on the default branch (main) only,
+# The weekly schedule runs only the `audit` and `image-scan` jobs (every other job has `if:
+# github.event_name != 'schedule'`): the code did not change, but the advisory databases did, so a new
+# vulnerability in an unchanged lock or base image shows up within a week. GitHub runs schedules on the default branch (main) only,
 # notifies whoever last changed the cron line, and pauses them in a public repository after 60 days
 # without activity. workflow_dispatch runs everything by hand (Actions tab, "Run workflow").
 on:
@@ -99,15 +99,18 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --exit-code 1 .
 
   # Lists known vulnerabilities in the validator image built from validator/Dockerfile (Temurin JRE
-  # base image, its OS packages, and the KoSIT validator jar). Reports only, never fails on a finding
-  # (`--exit-code 0`): first we measure, then a gate is decided. Runs on pull requests and by hand,
-  # not on push or the Monday schedule. Trivy is a single binary from its GitHub release, pinned by
+  # base image, its OS packages, and the KoSIT validator jar), then fails on a CRITICAL or HIGH one that
+  # has a fixed version. Everything else (MEDIUM, LOW, and findings nobody has a fix for) is printed but
+  # never fails: a red CI that nobody can turn green teaches everyone to ignore it, while a HIGH with a
+  # fix can be acted on (move the base image digest). Ignoring one needs its id, a reason and an expiry
+  # date in validator/.trivyignore (tests/test_image_scan_job.py). Runs on pull requests, by hand and
+  # on the Monday schedule (new advisories appear for an image nobody touched), not on push. Trivy is a single binary from its GitHub release, pinned by
   # version and SHA-256 like gitleaks. 0.76.2, not the newer 0.77.0 (2 days old on 3 Dec 2026): Trivy's
   # own release pipeline was compromised once, so a pin should have had a few weeks to be looked at.
   # Trivy downloads its vulnerability database on every run, so the same image can show new findings
   # tomorrow. Counts by severity: validator/trivy_counts.py, also on the run's summary page.
   image-scan:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -144,6 +147,11 @@ jobs:
             --cache-dir "$RUNNER_TEMP/trivy-cache" --format json --output "$RUNNER_TEMP/trivy.json" --exit-code 0
           "$RUNNER_TEMP/trivy" convert --format table "$RUNNER_TEMP/trivy.json"
           python3 validator/trivy_counts.py "$RUNNER_TEMP/trivy.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Same image file and cache (the database downloaded by the step above), so the gate judges what the table shows.
+      - name: Trivy gate (fails on CRITICAL or HIGH with a fixed version)
+        run: |
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/image.tar" --scanners vuln             --cache-dir "$RUNNER_TEMP/trivy-cache" --severity CRITICAL,HIGH --ignore-unfixed             --ignorefile validator/.trivyignore --exit-code 1
 
   tests:
     if: github.event_name != 'schedule'
