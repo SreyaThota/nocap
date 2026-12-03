@@ -24,6 +24,7 @@ dev = [
     "ruff>=0.8",           # lint + format check
     "mypy>=1.13",          # type check backend/
     "pip-audit>=2.7",      # CI audit job: known vulnerabilities (CVEs) in the locked packages
+    "coverage>=7.6",       # CI tests job: which lines of backend/nocap the tests run (a floor, not a target)
 ]
 
 [tool.setuptools.packages.find]
@@ -55,3 +56,18 @@ strict = true
 files = ["nocap"]
 # Ships with pydantic (no extra package): teaches mypy that Field(None, ...) is a default.
 plugins = ["pydantic.mypy"]
+
+[tool.coverage.run]
+# Measured around tests/ci.py from the repo root: `coverage run --rcfile=backend/pyproject.toml tests/ci.py`.
+# Only code running inside that one Python process counts. Tests that start `python -m nocap...` as a
+# subprocess (the CLI tests) exercise real code that is NOT counted here, so CLI entry points read lower.
+source_pkgs = ["nocap"]
+branch = true
+
+[tool.coverage.report]
+# A floor, not a target: the measured CI total rounded down to a whole percent (P2-53). It stops the
+# number from quietly falling; nobody writes a test just to raise it. Raise it by hand when real tests do.
+fail_under = 95
+show_missing = false
+skip_covered = false
+precision = 1
