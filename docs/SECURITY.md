@@ -201,15 +201,18 @@ and in CI) installs with `--require-hashes`, so a different file is refused ([`M
 
 ## Dependencies
 
-*What is checked:* on every push and pull request the CI `audit` job runs pip-audit on
+*What is checked:* on every push and pull request, and every Monday on main without a push, the CI
+`audit` job runs pip-audit on
 [`backend/requirements.lock`](../backend/requirements.lock) and
 [`backend/requirements-dev.lock`](../backend/requirements-dev.lock)
 ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) and fails if any locked package version
 has a published advisory in the PyPI vulnerability database. Ignoring one needs its id and a written
 reason in the workflow: [`tests/test_audit_job.py`](../tests/test_audit_job.py)
-(`test_pip_audit_checks_both_locks_with_their_hashes`, `test_every_ignored_advisory_has_a_written_reason`).
+(`test_pip_audit_checks_both_locks_with_their_hashes`, `test_every_ignored_advisory_has_a_written_reason`,
+`test_the_schedule_starts_the_audit_and_nothing_else`).
 
 *What is not:* only known, published vulnerabilities in Python packages from PyPI. Not our own code,
 not the KoSIT validator (Java) or its Docker image, not the frontend's npm packages, and not a flaw
 nobody has reported yet. A new advisory can turn CI red on a commit that did not change; that is
-on purpose.
+on purpose. The weekly run stops by itself after 60 days without activity in the repository
+(GitHub's rule for public repositories) and has to be switched on again in the Actions tab.
