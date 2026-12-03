@@ -97,8 +97,11 @@ class WeeklyAuditTest(unittest.TestCase):
         self.assertNotIn("if", jobs["audit"])
         others = {name: job.get("if") for name, job in jobs.items() if name != "audit"}
         self.assertTrue(others)
+        # The image scan runs on pull requests and by hand only (tests/test_image_scan_job.py).
+        scan = "github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'"
         for name, condition in others.items():
-            self.assertEqual(condition, "github.event_name != 'schedule'", name)
+            expected = scan if name == "image-scan" else "github.event_name != 'schedule'"
+            self.assertEqual(condition, expected, name)
 
     def test_a_push_cannot_cancel_the_weekly_audit(self) -> None:
         group = workflow()["concurrency"]["group"]
