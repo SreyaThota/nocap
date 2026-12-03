@@ -31,16 +31,9 @@ except ImportError as exc:  # pragma: no cover - only without the dev lock
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
-# Test modules mypy does not check yet (P2-64 started tests/ with 212 strict errors; 84 are left in these).
-NOT_YET_TYPED = [
-    "test_api_off",
-    "test_evaluation",
-    "test_headline",
-    "test_problem_doc",
-    "test_rule_texts",
-    "test_samples",
-    "test_validator",
-]
+# Test modules mypy does not check yet. Empty since P2-74 (P2-64 started tests/ with 212 strict errors);
+# the list and its tests stay so that excluding a module again is a visible change in this file.
+NOT_YET_TYPED: list[str] = []
 # An exclude entry is the regex '^\.\./tests/test_x\.py$' (one file), matched here as literal text.
 EXCLUDE_ONE_TEST = re.compile(re.escape(r"^\.\./tests/") + r"(?P<module>test_\w+)" + re.escape(r"\.py$"))
 IGNORE = re.compile(r"#\s*type:\s*ignore(?P<code>\[[\w,\s-]+\])?(?P<rest>.*)$")
