@@ -118,8 +118,22 @@ class ImageScanJobTest(unittest.TestCase):
         text = step_script(REPORT_STEP)
         self.assertIn("--exit-code 0", text)
         self.assertNotRegex(text, r"--severity|--ignore-unfixed|--ignorefile")  # the table hides nothing
-        self.assertIn('trivy_counts.py "$RUNNER_TEMP/trivy.json" | tee -a "$GITHUB_STEP_SUMMARY"', text)
+        self.assertIn(
+            'trivy_counts.py "$RUNNER_TEMP/trivy.json" "$RUNNER_TEMP/trivy-version.json"'
+            ' | tee -a "$GITHUB_STEP_SUMMARY"',
+            text,
+        )
         self.assertIn("convert --format table", text)
+
+    def test_the_counts_name_the_database_the_scan_used(self) -> None:
+        # `trivy version` reads the DB from the cache folder: it must be the scan's, and run after the scan.
+        text = step_script(REPORT_STEP)
+        version = text.index(
+            '"$RUNNER_TEMP/trivy" version --cache-dir "$RUNNER_TEMP/trivy-cache" --format json'
+            ' > "$RUNNER_TEMP/trivy-version.json"'
+        )
+        self.assertLess(text.index('"$RUNNER_TEMP/trivy" image'), version)
+        self.assertLess(version, text.index("trivy_counts.py"))
 
     def test_the_gate_fails_on_critical_or_high_with_a_fix(self) -> None:
         text = step_script(GATE_STEP)
@@ -207,6 +221,45 @@ class TrivyCountsTest(unittest.TestCase):
 
     def test_wrong_usage_exits_2(self) -> None:
         self.assertEqual(trivy_counts.main([]), 2)
+        self.assertEqual(trivy_counts.main(["a.json", "b.json", "c.json"]), 2)
+
+    def test_the_line_names_trivy_and_the_database_date(self) -> None:
+        version = {
+            "Version": "0.76.2",
+            "VulnerabilityDB": {
+                "Version": 2,
+                "UpdatedAt": "2026-12-03T06:12:34Z",
+                "NextUpdate": "2026-12-04T06:12:34Z",
+            },
+        }
+        self.assertEqual(
+            trivy_counts.measured_with(version),
+            "Measured with Trivy 0.76.2, vulnerability DB v2 updated 2026-12-03T06:12:34Z",
+        )
+
+    def test_a_missing_database_is_said_not_left_out(self) -> None:
+        for version in ({"Version": "0.76.2"}, {"Version": "0.76.2", "VulnerabilityDB": None}, {}):
+            with self.subTest(version):
+                self.assertTrue(trivy_counts.measured_with(version).endswith("vulnerability DB: not reported"))
+
+    def test_the_command_line_prints_the_line_above_the_table(self) -> None:
+        version = {"Version": "0.76.2", "VulnerabilityDB": {"Version": 2, "UpdatedAt": "2026-12-03T06:12:34Z"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            report, info = Path(tmp) / "trivy.json", Path(tmp) / "trivy-version.json"
+            report.write_text(json.dumps({"Results": []}), encoding="utf-8")
+            info.write_text(json.dumps(version), encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, str(COUNTS), str(report), str(info)],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertEqual(lines[0], "Measured with Trivy 0.76.2, vulnerability DB v2 updated 2026-12-03T06:12:34Z")
+        self.assertEqual(lines[1], "")
+        self.assertEqual(lines[2], "| Severity | Findings | With a fix |")
 
 
 if __name__ == "__main__":

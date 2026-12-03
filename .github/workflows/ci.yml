@@ -146,7 +146,9 @@ jobs:
           "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/image.tar" --scanners vuln \
             --cache-dir "$RUNNER_TEMP/trivy-cache" --format json --output "$RUNNER_TEMP/trivy.json" --exit-code 0
           "$RUNNER_TEMP/trivy" convert --format table "$RUNNER_TEMP/trivy.json"
-          python3 validator/trivy_counts.py "$RUNNER_TEMP/trivy.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Same cache folder as the scan: names the database the counts were measured against.
+          "$RUNNER_TEMP/trivy" version --cache-dir "$RUNNER_TEMP/trivy-cache" --format json > "$RUNNER_TEMP/trivy-version.json"
+          python3 validator/trivy_counts.py "$RUNNER_TEMP/trivy.json" "$RUNNER_TEMP/trivy-version.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Same image file and cache (the database the step above downloaded): the gate judges what the table shows.
       - name: Trivy gate (fails on CRITICAL or HIGH with a fixed version)
