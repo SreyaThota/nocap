@@ -271,3 +271,15 @@ to both lock files), a how-to in backend/README.md, and tests that check the pag
 Makefile and the CI commands. No versions changed in that same change; that's a separate commit.
 Lesson: a maintenance command that is never run is a claim, not a process. Run it once before
 writing it down.
+
+## 2026-12-03 — The update how-to, used for real, was clumsy on Windows
+What happened: the first real package update following the page written the same day showed three
+gaps. Updating single packages meant editing `--upgrade` by hand in two places inside one very long
+line; there was no way described to only look at what would move; and step 3 deletes the Python
+environment and then rebuilds it with `py -3.12`, which this laptop doesn't have (its 3.12 comes
+from uv), so following it word for word would have left me without a working environment.
+Fixed by: one `$up` variable at the top of the command, a "look only" paragraph, and "check for
+Python 3.12 before deleting `.venv`". The test that checks the page against the Makefile follows
+the new form.
+Lesson: same as the entry above, one step further: a how-to is only tested once someone follows it
+for a real change, not when a test checks its commands.
