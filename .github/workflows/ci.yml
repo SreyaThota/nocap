@@ -151,7 +151,7 @@ jobs:
       # Same image file and cache (the database downloaded by the step above), so the gate judges what the table shows.
       - name: Trivy gate (fails on CRITICAL or HIGH with a fixed version)
         run: |
-          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/image.tar" --scanners vuln             --cache-dir "$RUNNER_TEMP/trivy-cache" --severity CRITICAL,HIGH,MEDIUM --ignore-unfixed             --ignorefile validator/.trivyignore --exit-code 1
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/image.tar" --scanners vuln             --cache-dir "$RUNNER_TEMP/trivy-cache" --severity CRITICAL,HIGH --ignore-unfixed             --ignorefile validator/.trivyignore --exit-code 1
 
   tests:
     if: github.event_name != 'schedule'
