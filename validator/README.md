@@ -12,7 +12,7 @@ were used.
 | KoSIT validator (standalone jar) | 1.6.3 | `799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9` | [github.com/itplr-kosit/validator v1.6.3](https://github.com/itplr-kosit/validator/releases/tag/v1.6.3) | Apache-2.0 |
 | XRechnung validator configuration | 2026-08-31 (XRechnung 3.0.2, CEN Schematron 1.3.16) | `2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8` | [github.com/itplr-kosit/validator-configuration-xrechnung v2026-08-31](https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/tag/v2026-08-31) | Apache-2.0 |
 | Build stage base | alpine:3.22 | `sha256:49340b34…e898f` (index digest, full value in Dockerfile) | Docker Hub | — |
-| Runtime base | eclipse-temurin:17-jre | `sha256:541b08fc…8737f` (index digest, full value in Dockerfile) | Docker Hub | — |
+| Runtime base | eclipse-temurin:17-jre | `sha256:d5ba8a33…6df75f` (index digest, full value in Dockerfile) | Docker Hub | — |
 
 The configuration release notes name validator 1.6.3, which is why that jar is used. The
 SHA-256 values match the digests GitHub publishes for the release assets, and `ADD --checksum`
