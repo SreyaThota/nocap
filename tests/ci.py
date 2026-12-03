@@ -16,11 +16,16 @@ Standard library only.
 
 import os
 import sys
+import time
 import unittest
 from collections.abc import Mapping
 from pathlib import Path
+from typing import TextIO
 
 TESTS = Path(__file__).resolve().parent
+
+# How many of the slowest tests the runner lists at the end (unittest's own `durations` report).
+SLOWEST = 10
 
 # Test id -> the exact skip reason that is allowed for it, outside CI only.
 KNOWN_LOCAL_SKIPS: dict[str, str] = {
@@ -69,9 +74,29 @@ def verdict(result: unittest.TestResult, ci: bool) -> tuple[int, list[str]]:
     return 1, lines
 
 
+def time_split(result: unittest.TestResult, wall: float) -> str:
+    """Seconds inside test methods (setUp + test + tearDown) vs. everything else.
+
+    unittest's durations report times each test, but not setUpClass/setUpModule (where for example
+    the validator image is built) or discovery; the gap to the wall-clock time is that part.
+    """
+    inside = sum(seconds for _, seconds in result.collectedDurations)
+    outside = wall - inside
+    return (
+        f"{wall:.0f} s total: {inside:.0f} s inside tests, {outside:.0f} s outside them (class/module setup, discovery)"
+    )
+
+
+def runner(stream: TextIO | None = None) -> unittest.TextTestRunner:
+    """None = sys.stderr, as unittest's own default."""
+    return unittest.TextTestRunner(stream=stream, verbosity=2, durations=SLOWEST)
+
+
 def main() -> int:
+    start = time.perf_counter()
     suite = unittest.defaultTestLoader.discover(str(TESTS))
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    result = runner().run(suite)
+    print(time_split(result, time.perf_counter() - start), file=sys.stderr)
     code, lines = verdict(result, in_ci())
     for line in lines:
         print(line, file=sys.stderr)
