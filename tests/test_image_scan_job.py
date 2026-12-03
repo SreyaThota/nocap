@@ -1,10 +1,12 @@
-"""CI lists known vulnerabilities in the validator image, with a pinned and verified Trivy, and only reports.
+"""CI scans the validator image with a pinned and verified Trivy and fails only on what we can fix.
 
 Reads the `image-scan` job in .github/workflows/ci.yml: it builds the image from validator/Dockerfile,
-installs a pinned Trivy release only after its SHA-256 matches, scans exactly the image it built and
-never fails on a finding (no gate yet: first measure, then decide). It runs on pull requests and by
-hand, not on push or the weekly schedule. Also runs validator/trivy_counts.py on a small synthetic
-report. The scan itself needs Docker, the binary and the network, so it runs in CI, not here.
+installs a pinned Trivy release only after its SHA-256 matches and scans exactly the image it built.
+The first scan prints every finding and never fails; the second (the gate) fails on a CRITICAL or
+HIGH finding that has a fixed version. An id ignored in validator/.trivyignore needs a written reason
+and an expiry date. It runs on pull requests, by hand and on the weekly schedule, not on push. Also
+runs validator/trivy_counts.py on a small synthetic report. The scan itself needs Docker, the binary
+and the network, so it runs in CI, not here.
 
 Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. CI fails on any skip
 (tests/ci.py).
@@ -12,6 +14,7 @@ Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. C
 
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -27,6 +30,11 @@ except ImportError as exc:  # pragma: no cover - only without the dev lock
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 COUNTS = ROOT / "validator" / "trivy_counts.py"
+IGNORE_FILE = ROOT / "validator" / ".trivyignore"
+REPORT_STEP = "Trivy (known vulnerabilities in the validator image, report only)"
+GATE_STEP = "Trivy gate (fails on CRITICAL or HIGH with a fixed version)"
+IGNORED_ID = re.compile(r"CVE-\d{4}-\d{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}")
+EXPIRY = re.compile(r"exp:\d{4}-\d{2}-\d{2}")  # Trivy's own syntax: `CVE-2019-14697 exp:2023-01-01`
 
 _spec = importlib.util.spec_from_file_location("trivy_counts", COUNTS)
 assert _spec and _spec.loader
@@ -48,14 +56,41 @@ def script() -> str:
     return "\n".join(step.get("run", "") for step in scan_job()["steps"])
 
 
+def step_script(name: str) -> str:
+    [run] = [step["run"] for step in scan_job()["steps"] if step.get("name") == name]
+    text: str = run
+    return text
+
+
+def ignore_problems(text: str) -> list[str]:
+    """Ids in a .trivyignore without `# <id>: reason` on the line right above, or without `exp:<date>`."""
+    problems = []
+    lines = [line.strip() for line in text.splitlines()]
+    for number, line in enumerate(lines):
+        if not line or line.startswith("#"):
+            continue
+        first, *rest = line.split()
+        if not IGNORED_ID.fullmatch(first):
+            problems.append(f"line {number + 1}: not a CVE or GHSA id: {line}")
+            continue
+        if not (len(rest) == 1 and EXPIRY.fullmatch(rest[0])):
+            problems.append(f"line {number + 1}: {first} has no expiry date (exp:YYYY-MM-DD)")
+        above = lines[number - 1] if number else ""
+        if not (above.startswith(f"# {first}:") and above.removeprefix(f"# {first}:").strip()):
+            problems.append(f"line {number + 1}: {first} has no `# {first}: reason` line right above it")
+    return problems
+
+
 def vulnerability(severity: str, fixed: str = "") -> dict[str, str]:
     return {"VulnerabilityID": "CVE-2026-0001", "Severity": severity, "FixedVersion": fixed}
 
 
 class ImageScanJobTest(unittest.TestCase):
-    def test_runs_on_pull_requests_and_by_hand_only(self) -> None:
+    def test_runs_on_pull_requests_by_hand_and_weekly_not_on_push(self) -> None:
         self.assertEqual(
-            scan_job()["if"], "github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'"
+            scan_job()["if"],
+            "github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'"
+            " || github.event_name == 'schedule'",
         )
 
     def test_trivy_is_pinned_by_version_and_checksum(self) -> None:
@@ -79,15 +114,61 @@ class ImageScanJobTest(unittest.TestCase):
         self.assertIn('docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE"', text)
         self.assertIn('--input "$RUNNER_TEMP/image.tar"', text)
 
-    def test_reports_only_and_hides_nothing(self) -> None:
-        job, text = scan_job(), script()
-        self.assertIn("--exit-code 0", text)  # a finding never fails the job, on purpose and visibly
+    def test_the_report_lists_every_finding_and_never_fails(self) -> None:
+        text = step_script(REPORT_STEP)
+        self.assertIn("--exit-code 0", text)
+        self.assertNotRegex(text, r"--severity|--ignore-unfixed|--ignorefile")  # the table hides nothing
+        self.assertIn('trivy_counts.py "$RUNNER_TEMP/trivy.json" | tee -a "$GITHUB_STEP_SUMMARY"', text)
+        self.assertIn("convert --format table", text)
+
+    def test_the_gate_fails_on_critical_or_high_with_a_fix(self) -> None:
+        text = step_script(GATE_STEP)
+        self.assertIn("--severity CRITICAL,HIGH", text)
+        self.assertIn("--ignore-unfixed", text)  # a finding nobody can fix yet is listed, not a red CI
+        self.assertIn("--exit-code 1", text)
+        self.assertIn("--ignorefile validator/.trivyignore", text)
+        self.assertTrue(IGNORE_FILE.is_file())
+
+    def test_the_gate_judges_the_same_image_right_after_the_report(self) -> None:
+        names = [step.get("name", "") for step in scan_job()["steps"]]
+        self.assertEqual(names.index(GATE_STEP), names.index(REPORT_STEP) + 1)
+        for text in (step_script(REPORT_STEP), step_script(GATE_STEP)):
+            self.assertIn('--input "$RUNNER_TEMP/image.tar"', text)
+            self.assertIn('--cache-dir "$RUNNER_TEMP/trivy-cache"', text)
+
+    def test_nothing_hides_a_failure(self) -> None:
+        job = scan_job()
         self.assertNotIn("continue-on-error", job)
         for step in job["steps"]:
             self.assertNotIn("continue-on-error", step)
-            self.assertNotRegex(step.get("run", ""), r"\|\|\s*true|;\s*exit 0|--severity|--ignore-unfixed")
-        self.assertIn('trivy_counts.py "$RUNNER_TEMP/trivy.json" | tee -a "$GITHUB_STEP_SUMMARY"', text)
-        self.assertIn("convert --format table", text)
+            self.assertNotRegex(step.get("run", ""), r"\|\|\s*true|;\s*exit 0")
+
+
+class TrivyIgnoreFileTest(unittest.TestCase):
+    def test_every_ignored_id_has_a_reason_and_an_expiry_date(self) -> None:
+        self.assertEqual(ignore_problems(IGNORE_FILE.read_text(encoding="utf-8")), [])
+
+    def test_a_reasoned_id_with_an_expiry_date_passes(self) -> None:
+        for good in [
+            "# CVE-2026-12345: only in a tool the validator never runs\nCVE-2026-12345 exp:2027-03-01\n",
+            "# GHSA-cfgh-jmpq-rvwx: reason\nGHSA-cfgh-jmpq-rvwx exp:2027-03-01\n",
+        ]:
+            with self.subTest(good):
+                self.assertEqual(ignore_problems(good), [])
+
+    def test_a_missing_reason_or_expiry_is_caught(self) -> None:
+        bad = {
+            "no reason": "CVE-2026-12345 exp:2027-03-01\n",
+            "empty reason": "# CVE-2026-12345:\nCVE-2026-12345 exp:2027-03-01\n",
+            "reason for another id": "# CVE-2026-99999: reason\nCVE-2026-12345 exp:2027-03-01\n",
+            "blank line between": "# CVE-2026-12345: reason\n\nCVE-2026-12345 exp:2027-03-01\n",
+            "no expiry": "# CVE-2026-12345: reason\nCVE-2026-12345\n",
+            "wrong expiry syntax": "# CVE-2026-12345: reason\nCVE-2026-12345 until:2027-03-01\n",
+            "not an id": "# libssl: reason\nlibssl exp:2027-03-01\n",
+        }
+        for case, text in bad.items():
+            with self.subTest(case):
+                self.assertTrue(ignore_problems(text))
 
 
 class TrivyCountsTest(unittest.TestCase):

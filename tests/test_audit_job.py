@@ -5,7 +5,7 @@ jobs and runs pip-audit on both lock files with their hashes, without letting pi
 (the lock already says exactly what gets installed). An ignored advisory (`--ignore-vuln ID`) is
 only allowed with a comment `# ID: reason` in the workflow, so nobody silences a CVE without a
 written reason. The audit also runs weekly on its own (a new advisory can appear for a lock nobody
-touched), and that schedule starts the audit only. The audit itself needs the network, so it runs
+touched), and that schedule starts the audit and the image scan only. The audit itself needs the network, so it runs
 in CI, not here.
 
 Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. CI fails on any skip
@@ -96,13 +96,17 @@ class WeeklyAuditTest(unittest.TestCase):
         self.assertIn("push", on)
         self.assertEqual(on["pull_request"], {"branches": ["main"]})
 
-    def test_the_schedule_starts_the_audit_and_nothing_else(self) -> None:
+    def test_the_schedule_starts_audit_and_image_scan_nothing_else(self) -> None:
         jobs = workflow()["jobs"]
         self.assertNotIn("if", jobs["audit"])
         others = {name: job.get("if") for name, job in jobs.items() if name != "audit"}
         self.assertTrue(others)
-        # The image scan runs on pull requests and by hand only (tests/test_image_scan_job.py).
-        scan = "github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'"
+        # The image scan runs weekly too (new advisories appear for a base image nobody touched, as for
+        # an unchanged lock), and on pull requests and by hand; never on push (tests/test_image_scan_job.py).
+        scan = (
+            "github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'"
+            " || github.event_name == 'schedule'"
+        )
         for name, condition in others.items():
             expected = scan if name == "image-scan" else "github.event_name != 'schedule'"
             self.assertEqual(condition, expected, name)

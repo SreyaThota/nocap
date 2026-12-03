@@ -1,6 +1,7 @@
 """Dependabot keeps the GitHub Actions current, and every action stays pinned so it can.
 
-Reads .github/dependabot.yml: weekly updates for `github-actions` only. Python packages are left
+Reads .github/dependabot.yml: weekly updates for `github-actions` and the validator's base images
+(`docker`, digest moves only, no major version). Python packages are left
 out on purpose (the reason is written in the file): Dependabot would not re-run pip-compile for
 our pyproject.toml -> *.lock layout, so the hashed locks would go stale.
 
@@ -15,6 +16,7 @@ Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. C
 import re
 import unittest
 from pathlib import Path
+from typing import Any
 
 try:
     import yaml
@@ -38,13 +40,37 @@ class DependabotConfigTest(unittest.TestCase):
     def setUp(self) -> None:
         self.config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
 
-    def test_weekly_github_actions_updates_only(self) -> None:
+    def update(self, ecosystem: str) -> dict[str, Any]:
+        [entry] = [u for u in self.config["updates"] if u["package-ecosystem"] == ecosystem]
+        found: dict[str, Any] = entry
+        return found
+
+    def test_weekly_github_actions_and_validator_base_images_only(self) -> None:
         self.assertEqual(self.config["version"], 2)
-        [update] = self.config["updates"]
-        self.assertEqual(update["package-ecosystem"], "github-actions")
-        self.assertEqual(update["directory"], "/")
-        self.assertEqual(update["schedule"]["interval"], "weekly")
-        self.assertEqual(update["commit-message"]["prefix"], "ci")
+        ecosystems = sorted(u["package-ecosystem"] for u in self.config["updates"])
+        self.assertEqual(ecosystems, ["docker", "github-actions"])
+        actions = self.update("github-actions")
+        self.assertEqual(actions["directory"], "/")
+        self.assertEqual(actions["schedule"]["interval"], "weekly")
+        self.assertEqual(actions["commit-message"]["prefix"], "ci")
+
+    def test_base_images_weekly_in_one_pull_request_never_a_major_version(self) -> None:
+        docker = self.update("docker")
+        self.assertEqual(docker["directory"], "/validator")
+        self.assertTrue((ROOT / "validator" / "Dockerfile").is_file())
+        self.assertEqual(docker["schedule"]["interval"], "weekly")
+        self.assertEqual(docker["groups"], {"base-images": {"patterns": ["*"]}})  # one PR a week
+        # Java 17 -> 21 changes the runtime KoSIT runs on: a task of its own, never a Dependabot bump.
+        self.assertEqual(docker["ignore"], [{"dependency-name": "*", "update-types": ["version-update:semver-major"]}])
+        self.assertEqual(docker["commit-message"]["prefix"], "build")
+
+    def test_every_base_image_is_pinned_by_tag_and_digest(self) -> None:
+        dockerfile = (ROOT / "validator" / "Dockerfile").read_text(encoding="utf-8")
+        froms = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
+        self.assertEqual(len(froms), 2)
+        for line in froms:
+            with self.subTest(line):  # the tag tells Dependabot what to follow, the digest what we run
+                self.assertRegex(line, r"^FROM [\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}( AS \w+)?$")
 
     def test_says_why_python_packages_are_left_out(self) -> None:
         text = CONFIG.read_text(encoding="utf-8")
