@@ -61,6 +61,10 @@ class SampleIntegrityTest(unittest.TestCase):
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class SampleValidationTest(unittest.TestCase):
+    _tmp: tempfile.TemporaryDirectory[str]
+    exit_code: int
+    reports: dict[str, ET.Element]
+
     @classmethod
     def setUpClass(cls) -> None:
         subprocess.run(

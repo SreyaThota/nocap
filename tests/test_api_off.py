@@ -29,6 +29,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -106,6 +108,10 @@ def reports_by_xml() -> dict[str, bytes]:
 
 
 class EveryFileWithoutTheApiTest(unittest.TestCase):
+    schema: Draft202012Validator
+    reports: dict[str, bytes]
+    documents: dict[str, tuple[str, dict[str, Any]]]
+
     @classmethod
     def setUpClass(cls) -> None:
         missing = fetch.problems()
@@ -116,7 +122,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
             raise unittest.SkipTest(message)
         cls.schema = validator_for(load_spec(), "/components/schemas/CheckResult")
         cls.reports = reports_by_xml()
-        cls.documents: dict[str, tuple[str, dict[str, Any]]] = {}
+        cls.documents = {}
         for kind, path in uploads():
             checked = check_file(
                 path.name, path.read_bytes(), checked_on=DAY, validate=cls.recorded, explainer=explainer_from_env({})
@@ -215,11 +221,15 @@ class RealEntryPointTest(unittest.TestCase):
                     self.assertEqual(f["explanation"], UNAVAILABLE if f["severity"] == "error" else None)
                 # The live KoSIT run says what the recorded report every other test uses says.
                 raw = (ROOT / "tests" / "fixtures" / "kosit-reports" / report).read_bytes()
+
+                def from_recording(xml: bytes, raw: bytes = raw) -> KositRun:
+                    return KositRun(parse_report(raw), raw, b"")
+
                 recorded = check_file(
                     path.name,
                     path.read_bytes(),
                     checked_on=DAY,
-                    validate=lambda xml, raw=raw: KositRun(parse_report(raw), raw, b""),
+                    validate=from_recording,
                     explainer=explainer_from_env({}),
                 )
                 self.assertEqual(body, json.loads(json.dumps(recorded.body)))

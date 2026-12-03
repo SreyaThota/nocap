@@ -58,18 +58,10 @@ python_version = "3.12"
 strict = true
 # Every committed Python file (tests/test_types_config.py fails when one is missing).
 files = ["nocap", "../validator", "../data/broken/generate.py", "../data/samples/zugferd/fetch.py", "../tests"]
-# Test modules not type-clean yet (84 strict errors in 7 files, mostly JSON read as untyped dicts).
-# This list may only shrink: fix a module, delete its line here and in tests/test_types_config.py.
-# A checked test may not import one of these (mypy would follow the import and report it anyway).
-exclude = [
-    '^\.\./tests/test_api_off\.py$',
-    '^\.\./tests/test_evaluation\.py$',
-    '^\.\./tests/test_headline\.py$',
-    '^\.\./tests/test_problem_doc\.py$',
-    '^\.\./tests/test_rule_texts\.py$',
-    '^\.\./tests/test_samples\.py$',
-    '^\.\./tests/test_validator\.py$',
-]
+# Empty since P2-74: every test module is type-clean (P2-64 started tests/ with 212 strict errors).
+# Kept on purpose: excluding a module again needs it here AND in tests/test_types_config.py, so it
+# can't happen quietly. A checked test may not import an excluded one (mypy would follow the import).
+exclude = []
 # Ships with pydantic (no extra package): teaches mypy that Field(None, ...) is a default.
 plugins = ["pydantic.mypy"]
 
