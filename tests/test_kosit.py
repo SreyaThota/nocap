@@ -307,7 +307,7 @@ class RunKositManyTest(unittest.TestCase):
 
 
 # KoSIT names the file inside the container in its message for XML that is not well-formed:
-# `/in/invoice-<n>.xml` in a batch, `/in/invoice.xml` with run_kosit. Lead decision 2026-12-03:
+# `/in/invoice-<n>.xml` in a batch, `/in/invoice.xml` with run_kosit. docs/DECISIONS.md 2026-12-03:
 # only that path, only in step-`xml` findings, may be treated as equal; everything else is compared
 # byte for byte. This lives in the test on purpose; kosit.py reports what KoSIT says.
 BATCH_INPUT = re.compile(r"/in/invoice-\d+\.xml")
