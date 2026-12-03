@@ -28,12 +28,15 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+from test_kosit import well_formed  # noqa: E402
 
 try:
     from nocap.cii import parse_cii
     from nocap.formats import Detected, detect
     from nocap.hints import sanity_hints
-    from nocap.kosit import parse_report, run_kosit
+    from nocap.kosit import KositError, KositRun, parse_report, run_kosit, run_kosit_many
     from nocap.summary import invoice_summary, specification
     from nocap.ubl import parse_ubl
 except ImportError as exc:  # pragma: no cover - only without the dev lock
@@ -170,11 +173,25 @@ class KositExamplesTest(unittest.TestCase):
 class RecordedReportsAreCurrentTest(unittest.TestCase):
     """The pinned validator, run today, says exactly what the recorded report says."""
 
+    fresh: dict[Path, KositRun | KositError]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        # Well-formed files share one container. KoSIT's message for XML that is not well-formed
+        # names the file inside the container, and a batch names it differently from the recorded
+        # report, so such a file (none today) gets a container of its own, as when it was recorded.
+        paths = [path for path, _ in SOURCES.values()]
+        cls.fresh = dict(run_kosit_many(p for p in paths if well_formed(p)))
+        for path in paths:
+            if not well_formed(path):
+                cls.fresh[path] = run_kosit(path)
+
     def test_fresh_run_equals_recorded_report(self) -> None:
         for name, (path, report_name) in SOURCES.items():
             with self.subTest(name):
-                fresh = run_kosit(path).report
-                self.assertEqual(fresh, parse_report((REPORTS / report_name).read_bytes()))
+                run = self.fresh[path]
+                assert isinstance(run, KositRun), run
+                self.assertEqual(run.report, parse_report((REPORTS / report_name).read_bytes()))
 
 
 if __name__ == "__main__":
