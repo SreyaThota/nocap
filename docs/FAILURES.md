@@ -237,3 +237,15 @@ Fixed by: the runner now has a named list of the 7 allowed local skips, each wit
 reason. Outside CI only those may skip; in CI every skip still fails (PR #44). The local exit code
 went from 1 to 0, and on main the last line now says `485 run, OK, 7 known local skips`. Lesson: an exit code
 that is always red trains you to ignore it.
+
+## 2026-12-03 — The Python-version check compared versions differently from pip
+What happened: the new test that fails on the wrong Python read `requires-python` with a small
+parser that cut the running version down to the length of the bound, so 3.12.15 was compared as
+"3.12". PEP 440, which pip follows, pads the shorter version with zeros instead: "3.12" means 3.12.0.
+For `==3.12`, `!=3.12`, `>3.12` and `<=3.12` that gave the opposite of pip's answer, and the test
+pinned those four wrong answers while its docstring said "as pip reads them". The project's own
+spec (`>=3.12,<3.13`) was not affected, so nothing would ever have gone red. Found in review.
+Fixed by: padding both versions with zeros. The operator test now pins pip's answers, and a one-off
+comparison with pip's own `SpecifierSet` over 108 spec/version pairs gave 0 differences.
+Lesson: a test that pins its own expectations needs those expectations checked against the real
+thing once, or it locks a mistake in.

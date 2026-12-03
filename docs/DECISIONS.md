@@ -377,3 +377,16 @@ command a user types starts, finds no key, says so once and still prints a compl
 with the stored report also catches stored reports drifting from what the live validator says.
 It costs about 15 s per CI run.
 Revisit when: there is an HTTP API (Phase 4); then the same proof runs through the endpoint.
+
+## 2026-12-03 — A known vulnerability in a locked package fails CI, even on a commit that changed nothing
+Chose: a CI `audit` job that runs pip-audit on both lock files with `--require-hashes --disable-pip`
+and fails on any published advisory; pip-audit itself is a hashed dev dependency in the existing dev
+lock. Ignoring an advisory needs its id and a written reason in the workflow, and a test enforces
+that; over a separate lock just for the audit tool, or a job that only warns
+Because: a warning nobody has to act on gets ignored. One lock means pip-audit's own 26 packages are
+audited too, at the cost of a bigger dev environment (30 to 56 packages; the runtime lock is unchanged).
+First run: 0 known vulnerabilities. To be sure the job can actually go red, it was run once against
+an old `requests` (2.25.0): 4 advisories, exit 1. It does not check our own code, the
+validator's Java/Docker image or the frontend's npm packages.
+Revisit when: the frontend has a lock file (then `npm audit` or similar joins), or a scheduled run
+is added so a new advisory shows without a push.

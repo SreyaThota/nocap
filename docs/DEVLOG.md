@@ -270,3 +270,10 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - README: replaced the "Phase 0" line with what works today and what doesn't (no website yet, no
   real model call yet).
 - Number: 489 tests pass on main after the merges (485 before), on Python 3.12, exit code 0.
+- Later: the tests now fail when they run on a Python the project doesn't support, with a message
+  pointing to the setup steps. The first version compared versions differently from pip; fixed
+  before merging (docs/FAILURES.md).
+- CI has a new `audit` job: pip-audit checks every package in both lock files against the published
+  vulnerability database and fails on any finding. First result: 0 known vulnerabilities. Ignoring
+  an advisory needs a written reason, enforced by a test.
+- Number: 502 tests pass on main, on Python 3.12, exit code 0.
