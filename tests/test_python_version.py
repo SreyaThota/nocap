@@ -38,15 +38,17 @@ def required() -> str:
 def allows(spec: str, version: tuple[int, ...]) -> bool:
     """True if `version` (major, minor, micro) meets every comma-separated clause of `spec`.
 
-    A clause's version is compared on as many parts as it has, so "<3.13" refuses 3.13.1 and
-    "==3.12" accepts 3.12.15, as pip reads them.
+    Both versions are padded with zeros to the same length before comparing, as PEP 440 (and so
+    pip) reads them: "3.12" means 3.12.0, so "<3.13" refuses 3.13.1 and "==3.12" refuses 3.12.15.
     """
     for clause in spec.split(","):
         match = CLAUSE.fullmatch(clause.strip())
         if match is None:
             raise ValueError(f"cannot read requires-python clause {clause!r} in {spec!r}")
         bound = tuple(int(part) for part in match[2].split("."))
-        if not OPERATORS[match[1]](tuple(version[: len(bound)]), bound):
+        width = max(len(bound), len(version))
+        padded = tuple(version) + (0,) * (width - len(version))
+        if not OPERATORS[match[1]](padded, bound + (0,) * (width - len(bound))):
             return False
     return True
 
@@ -82,15 +84,23 @@ class AllowsTest(unittest.TestCase):
             self.assertFalse(allows(self.SPEC, version), version)
 
     def test_each_operator(self) -> None:
+        # A short bound means .0 (PEP 440), not "any 3.12": "==3.12" is 3.12.0 only.
         v = (3, 12, 15)
-        self.assertTrue(allows("==3.12", v))
+        self.assertFalse(allows("==3.12", v))
+        self.assertTrue(allows("==3.12.15", v))
         self.assertFalse(allows("==3.12.14", v))
+        self.assertTrue(allows("!=3.12", v))
+        self.assertFalse(allows("!=3.12.15", v))
         self.assertTrue(allows("!=3.12.14", v))
-        self.assertFalse(allows("!=3.12", v))
-        self.assertTrue(allows("<=3.12", v))
+        self.assertFalse(allows("<=3.12", v))
+        self.assertTrue(allows("<=3.12.15", v))
         self.assertFalse(allows("<3.12.15", v))
+        self.assertTrue(allows("<3.13", v))
+        self.assertTrue(allows(">3.12", v))
         self.assertTrue(allows(">3.12.14", v))
-        self.assertFalse(allows(">3.12", v))
+        self.assertFalse(allows(">3.12.15", v))
+        self.assertTrue(allows(">=3.12", (3, 12, 0)))
+        self.assertTrue(allows("==3.12", (3, 12, 0)))
 
     def test_a_spec_it_cannot_read_fails_instead_of_passing(self) -> None:
         for spec in ["~=3.12", ">=3", "3.12", "", ">=3.12,", ">=3.12.*", ">= 3.12 or <3.11"]:
