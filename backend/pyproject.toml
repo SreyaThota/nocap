@@ -57,23 +57,17 @@ python_version = "3.12"
 strict = true
 # Every committed Python file (tests/test_types_config.py fails when one is missing).
 files = ["nocap", "../validator", "../data/broken/generate.py", "../data/samples/zugferd/fetch.py", "../tests"]
-# Test modules not type-clean yet (124 strict errors in 13 files, mostly JSON read as untyped dicts).
+# Test modules not type-clean yet (84 strict errors in 7 files, mostly JSON read as untyped dicts).
 # This list may only shrink: fix a module, delete its line here and in tests/test_types_config.py.
 # A checked test may not import one of these (mypy would follow the import and report it anyway).
 exclude = [
     '^\.\./tests/test_api_off\.py$',
-    '^\.\./tests/test_cii\.py$',
     '^\.\./tests/test_evaluation\.py$',
-    '^\.\./tests/test_explanation\.py$',
-    '^\.\./tests/test_formats\.py$',
     '^\.\./tests/test_headline\.py$',
-    '^\.\./tests/test_hints\.py$',
     '^\.\./tests/test_problem_doc\.py$',
-    '^\.\./tests/test_prompt_official\.py$',
     '^\.\./tests/test_rule_texts\.py$',
     '^\.\./tests/test_samples\.py$',
     '^\.\./tests/test_validator\.py$',
-    '^\.\./tests/test_zugferd_samples\.py$',
 ]
 # Ships with pydantic (no extra package): teaches mypy that Field(None, ...) is a default.
 plugins = ["pydantic.mypy"]

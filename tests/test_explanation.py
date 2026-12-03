@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,6 +74,8 @@ def pydantic_accepts(data: dict[str, Any]) -> bool:
 
 
 class SameAsContractTest(unittest.TestCase):
+    contract: Draft202012Validator
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.contract = validator_for(load_spec(), "/components/schemas/Explanation")

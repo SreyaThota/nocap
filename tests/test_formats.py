@@ -23,6 +23,7 @@ import tracemalloc
 import unittest
 import zlib
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -102,6 +103,8 @@ class BrokenFilesTest(unittest.TestCase):
 
 
 class ZugferdSamplesTest(unittest.TestCase):
+    sources: list[dict[str, Any]]
+
     @classmethod
     def setUpClass(cls) -> None:
         missing = fetch.problems()
@@ -119,7 +122,7 @@ class ZugferdSamplesTest(unittest.TestCase):
         self.assertEqual(d.profile_allowed, profile not in {"MINIMUM", "BASIC-WL"})
 
     def test_ferd_invoices_give_their_xml_and_profile(self) -> None:
-        seen = {}
+        seen: dict[str | None, int] = {}
         for s in (s for s in self.sources if s["kind"] == "zip"):
             root = fetch.FILES / s["dest"]
             for pdf in sorted(root.rglob("*_fx.pdf")):

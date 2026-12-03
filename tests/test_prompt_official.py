@@ -194,6 +194,9 @@ class RecordedOfficialReportsTest(unittest.TestCase):
 class EveryOfficialInvoiceTest(unittest.TestCase):
     """All 143 official invoices through the pinned validator now (needs Docker and the ZUGFeRD files)."""
 
+    invoices: dict[str, tuple[str, bytes]]
+    reports: dict[str, bytes]
+
     @classmethod
     def setUpClass(cls) -> None:
         missing = fetch.problems()
