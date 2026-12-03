@@ -267,6 +267,10 @@ def _last_sunday_0100_utc(year: int, month: int) -> datetime:
     return last - timedelta(days=(last.weekday() - 6) % 7)
 
 
+# The one line on stderr when no key is set; stdout stays pure JSON.
+API_OFF = "API off (no ANTHROPIC_API_KEY): every error is shown with KoSIT's own message"
+
+
 def main(
     argv: list[str],
     env: Mapping[str, str] = os.environ,
@@ -291,7 +295,7 @@ def main(
     day = args.day or berlin_today()
     explainer = explainer_from_env(env)
     if isinstance(explainer, ApiOff):
-        print("API off (no ANTHROPIC_API_KEY): every error is shown with KoSIT's own message", file=err)
+        print(API_OFF, file=err)
     try:
         checked = check_file(
             args.file.name, args.file.read_bytes(), checked_on=day, validate=validate, explainer=explainer
