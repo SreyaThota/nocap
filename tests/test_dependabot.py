@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 try:
-    import yaml
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 

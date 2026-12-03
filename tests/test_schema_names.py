@@ -27,6 +27,7 @@ from test_kosit import docker_available  # noqa: E402
 from nocap.kosit import IMAGE  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("schema_names", ROOT / "validator" / "schema_names.py")
+assert _spec is not None and _spec.loader is not None, "validator/schema_names.py is missing"
 schema_names = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(schema_names)
 

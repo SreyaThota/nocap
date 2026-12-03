@@ -24,6 +24,7 @@ import unittest
 from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -59,17 +60,18 @@ SOURCES = {
 PROFILE_NOT_ALLOWED = ZUGFERD / "corpus/MINIMUM/zugferd_2p1_MINIMUM_Rechnung.pdf"
 
 
-def load(name: str) -> dict:
-    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+def load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+    return data
 
 
-def summary(d: Detected) -> dict | None:
+def summary(d: Detected) -> dict[str, Any] | None:
     if d.xml is None or d.syntax is None:
         return None
     return invoice_summary((parse_ubl if d.syntax == "ubl" else parse_cii)(d.xml))
 
 
-def hints(d: Detected, created_at: str) -> list[dict]:
+def hints(d: Detected, created_at: str) -> list[dict[str, Any]]:
     if d.xml is None or d.syntax is None:
         return []
     invoice = (parse_ubl if d.syntax == "ubl" else parse_cii)(d.xml)
@@ -87,7 +89,7 @@ def checked_on(created_at: str) -> date:
     return moment.date()
 
 
-def file_block(path: Path, data: bytes, d: Detected) -> dict:
+def file_block(path: Path, data: bytes, d: Detected) -> dict[str, Any]:
     return {
         "name": path.name,
         "size_bytes": len(data),
@@ -96,7 +98,7 @@ def file_block(path: Path, data: bytes, d: Detected) -> dict:
     }
 
 
-def format_block(d: Detected) -> dict:
+def format_block(d: Detected) -> dict[str, Any]:
     return {
         "syntax": d.syntax,
         "container": d.container,

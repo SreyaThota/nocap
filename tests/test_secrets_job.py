@@ -13,9 +13,10 @@ Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. C
 import re
 import unittest
 from pathlib import Path
+from typing import Any
 
 try:
-    import yaml
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
@@ -23,11 +24,12 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 
 
-def secrets_job() -> dict:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["secrets"]
+def secrets_job() -> dict[str, Any]:
+    job: dict[str, Any] = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["secrets"]
+    return job
 
 
-def runs(job: dict) -> list[str]:
+def runs(job: dict[str, Any]) -> list[str]:
     return [step.get("run", "") for step in job["steps"]]
 
 

@@ -20,6 +20,7 @@ import sys
 import unittest
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -44,8 +45,9 @@ SOURCES = {
 }
 
 
-def load(name: str) -> dict:
-    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+def load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+    return data
 
 
 class PreKositExamplesTest(unittest.TestCase):

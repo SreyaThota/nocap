@@ -15,9 +15,10 @@ Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. C
 import re
 import unittest
 from pathlib import Path
+from typing import Any
 
 try:
-    import yaml
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
@@ -26,17 +27,20 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 LOCKS = ["backend/requirements.lock", "backend/requirements-dev.lock"]
 
 
-def workflow() -> dict:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+def workflow() -> dict[str | bool, Any]:
+    data: dict[str | bool, Any] = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    return data
 
 
-def triggers() -> dict:
+def triggers() -> dict[str, Any]:
     data = workflow()
-    return data.get("on", data.get(True))  # YAML 1.1 (PyYAML) reads the key `on` as True
+    found: dict[str, Any] = data["on"] if "on" in data else data[True]  # YAML 1.1 (PyYAML) reads the key `on` as True
+    return found
 
 
-def audit_job() -> dict:
-    return workflow()["jobs"]["audit"]
+def audit_job() -> dict[str, Any]:
+    job: dict[str, Any] = workflow()["jobs"]["audit"]
+    return job
 
 
 def ignores_without_reason(workflow: str) -> list[str]:

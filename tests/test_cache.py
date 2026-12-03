@@ -51,7 +51,7 @@ class Store(unittest.TestCase):
         self.cache = ExplanationCache(self.path)
 
     def claude(self, *script: object) -> tuple[ClaudeExplainer, FakeMessages]:
-        fake = FakeMessages(*script)  # type: ignore[arg-type]
+        fake = FakeMessages(*script)  # type: ignore[arg-type]  # Message | Exception, as in test_claude
         return ClaudeExplainer(fake.create, model="test-model", cache=self.cache), fake
 
 
@@ -154,7 +154,7 @@ class ExplainerTest(Store):
 
     def test_rejected_draft_is_not_cached(self) -> None:
         verdict = GOOD.model_copy(deep=True)
-        bad = message(verdict.content[0].text.replace("Please ask", "The invoice is invalid. Please ask"))  # type: ignore[union-attr]
+        bad = message(verdict.content[0].text.replace("Please ask", "The invoice is invalid. Please ask"))  # type: ignore[union-attr]  # GOOD's first block is text
         first, _ = self.claude(bad, bad)
         self.assertEqual(first.explain(FINDING), Explanation.unavailable())
         self.assertIsNone(self.cache.get(cache_key(ITEM, "test-model")))

@@ -12,13 +12,13 @@ failure in CI).
 
 import json
 import unittest
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 try:
-    import yaml
-    from jsonschema import Draft202012Validator
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
+    from jsonschema import Draft202012Validator  # type: ignore[import-untyped]  # types-jsonschema not locked
     from referencing import Registry, Resource
     from referencing.jsonschema import DRAFT202012
 except ImportError as exc:  # pragma: no cover - only without the dev lock
@@ -242,7 +242,7 @@ class SchemaIsStrictTest(unittest.TestCase):
 
     def test_rejects_a_not_covered_result_that_claims_more(self) -> None:
         # Proposal 7: not_covered means KoSIT was not asked and nothing is wrong or right; the code says why.
-        rejected = {
+        rejected: dict[str, Callable[[Any], object]] = {
             "a KoSIT verdict": lambda r: r["validation"].update(assessment="accept"),
             "a reject": lambda r: r["validation"].update(assessment="reject"),
             "an invalid_reason": lambda r: r["validation"].update(invalid_reason="unknown_document_type"),
@@ -316,7 +316,7 @@ class SchemaIsStrictTest(unittest.TestCase):
 
         self.assertTrue(self.result.is_valid(with_hint({})))
         values = load_example("result-valid-with-hints.json")["hints"][0]["values"]
-        rejected = {
+        rejected: dict[str, dict[str, Any]] = {
             "a sentence": {"message": "Payment is overdue"},
             "an unknown code": {"code": "unusual_vat_rate"},
             "a rule id": {"business_terms": ["BR-DE-15"]},
@@ -332,7 +332,7 @@ class SchemaIsStrictTest(unittest.TestCase):
 
     def test_rejects_a_summary_that_is_not_the_fixed_template_shape(self) -> None:
         # Proposal 6: one headline + detail per language, nothing else (no score, no free verdict).
-        rejected = {
+        rejected: dict[str, Callable[[Any], object]] = {
             "missing": lambda r: r.pop("summary"),
             "an invented field": lambda r: r["summary"].update(verdict="ok"),
             "an invented text field": lambda r: r["summary"]["en"].update(tip="Ask the sender."),

@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -30,9 +31,9 @@ from nocap import kosit  # noqa: E402
 from nocap.kosit import IMAGE, parse_report  # noqa: E402
 
 MAP = json.loads((ROOT / "backend" / "nocap" / "rule_map.json").read_text(encoding="utf-8"))
-RULES: dict = MAP["rules"]
-ROWS: dict = MAP["rows"]
-GROUPS: dict = {k: v for k, v in MAP["groups"].items() if k != "about"}
+RULES: dict[str, Any] = MAP["rules"]
+ROWS: dict[str, Any] = MAP["rows"]
+GROUPS: dict[str, Any] = {k: v for k, v in MAP["groups"].items() if k != "about"}
 CASES = json.loads((ROOT / "data" / "broken" / "cases.json").read_text(encoding="utf-8"))["cases"]
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
 FORMAT_CODES = re.compile(r"^(cvc-|generic-error$)")
@@ -191,6 +192,9 @@ class SavedReportTest(unittest.TestCase):
 class PinnedConfigurationTest(unittest.TestCase):
     """Read every mapped rule's text from the configuration inside the pinned image."""
 
+    _tmp: tempfile.TemporaryDirectory[str]
+    texts: dict[str, dict[str, set[str]]]  # rule id → xsl file name → rule texts
+
     @classmethod
     def setUpClass(cls) -> None:
         subprocess.run(
@@ -209,7 +213,7 @@ class PinnedConfigurationTest(unittest.TestCase):
             )
         finally:
             subprocess.run(["docker", "rm", name], capture_output=True)
-        cls.texts: dict[str, dict[str, set[str]]] = {}  # rule id → xsl file name → rule texts
+        cls.texts = {}
         for xsl in Path(cls._tmp.name).rglob("*.xsl"):
             source = xsl.read_text(encoding="utf-8")
             for m in re.finditer(r"<svrl:text>\s*\[([A-Za-z0-9-]+)\](.*?)</svrl:text>", source, re.DOTALL):

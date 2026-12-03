@@ -97,7 +97,7 @@ class FirstRunTest(unittest.TestCase):
         self.assertIn([OUT], argvs)
 
     def limit(self) -> str:
-        limits = set(re.findall(r"--max-usd ([\d.]+)", TEXT))
+        limits: set[str] = set(re.findall(r"--max-usd ([\d.]+)", TEXT))
         self.assertEqual(len(limits), 1, limits)  # the same limit everywhere on the page
         return limits.pop()
 

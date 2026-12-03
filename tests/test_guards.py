@@ -47,7 +47,7 @@ BR_S_02 = PromptInput(
     kosit_message=None,
 )
 
-GOOD = {
+GOOD: dict[str, Any] = {
     "who_should_fix_it": "sender",
     "de": {
         "what_is_wrong": "Eine Rechnungsposition ist mit dem Normalsatz besteuert (BT-151), aber die "

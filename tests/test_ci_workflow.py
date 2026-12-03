@@ -14,9 +14,10 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from typing import Any
 
 try:
-    import yaml
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
@@ -25,7 +26,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 BUILD_STEP = "Build KoSIT validator image"
 
 
-def steps() -> dict[str, dict]:
+def steps() -> dict[str, dict[str, Any]]:
     jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
     return {f"{job}: {s.get('name', '')}": s for job, j in jobs.items() for s in j["steps"]}
 

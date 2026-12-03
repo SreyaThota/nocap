@@ -28,6 +28,7 @@ def fake_result(run: int, skips: dict[str, str], failures: int = 0, errors: int 
     result = unittest.TestResult()
     result.testsRun = run
     for test_id, reason in skips.items():
+        # FakeTest only has id(), which is all ci.py reads; unittest's types want a real TestCase.
         result.addSkip(FakeTest(test_id), reason)  # type: ignore[arg-type]
     result.failures = [(FakeTest(f"test_x.T.test_fail_{i}"), "AssertionError") for i in range(failures)]  # type: ignore[misc]
     result.errors = [(FakeTest(f"test_x.T.test_error_{i}"), "RuntimeError") for i in range(errors)]  # type: ignore[misc]
@@ -64,7 +65,7 @@ class LocalRunTest(unittest.TestCase):
 
     def test_an_unexpected_success_fails(self) -> None:
         result = fake_result(3, {})
-        result.addUnexpectedSuccess(FakeTest("test_x.T.test_expected_to_fail"))  # type: ignore[arg-type]
+        result.addUnexpectedSuccess(FakeTest("test_x.T.test_expected_to_fail"))  # type: ignore[arg-type]  # FakeTest, see above
         self.assertEqual(
             ci.verdict(result, ci=False),
             (1, ["3 run, FAILED: 0 failures, 0 errors, 0 skips not allowed, 1 unexpected successes"]),
@@ -112,7 +113,7 @@ class KnownListIsRealTest(unittest.TestCase):
         for test_id, reason in ci.KNOWN_LOCAL_SKIPS.items():
             with self.subTest(test_id):
                 loaded = unittest.defaultTestLoader.loadTestsFromName(test_id)  # AttributeError if it is gone
-                self.assertEqual([test.id() for test in loaded], [test_id])
+                self.assertEqual([test.id() for test in loaded if isinstance(test, unittest.TestCase)], [test_id])
                 module = test_id.split(".")[0]
                 self.assertIn(f'"{reason}"', (TESTS / f"{module}.py").read_text(encoding="utf-8"))
 
