@@ -4,7 +4,9 @@ Reads the `audit` job in .github/workflows/ci.yml: it installs the locks the sam
 jobs and runs pip-audit on both lock files with their hashes, without letting pip resolve anything
 (the lock already says exactly what gets installed). An ignored advisory (`--ignore-vuln ID`) is
 only allowed with a comment `# ID: reason` in the workflow, so nobody silences a CVE without a
-written reason. The audit itself needs the network, so it runs in CI, not here.
+written reason. The audit also runs weekly on its own (a new advisory can appear for a lock nobody
+touched), and that schedule starts the audit only. The audit itself needs the network, so it runs
+in CI, not here.
 
 Needs PyYAML (backend/requirements-dev.lock); skipped (not passed) without it. CI fails on any skip
 (tests/ci.py).
@@ -24,8 +26,17 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 LOCKS = ["backend/requirements.lock", "backend/requirements-dev.lock"]
 
 
+def workflow() -> dict:
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+
+
+def triggers() -> dict:
+    data = workflow()
+    return data.get("on", data.get(True))  # YAML 1.1 (PyYAML) reads the key `on` as True
+
+
 def audit_job() -> dict:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["audit"]
+    return workflow()["jobs"]["audit"]
 
 
 def ignores_without_reason(workflow: str) -> list[str]:
@@ -63,6 +74,36 @@ class AuditJobTest(unittest.TestCase):
         explained = "# PYSEC-2023-74: only in a dev tool, never shipped\n" + bare
         self.assertEqual(ignores_without_reason(explained), [])
         self.assertEqual(ignores_without_reason("# PYSEC-2023-74:\n" + bare), ["PYSEC-2023-74"])
+
+
+class WeeklyAuditTest(unittest.TestCase):
+    def test_runs_weekly_and_by_hand(self) -> None:
+        on = triggers()
+        self.assertIn("workflow_dispatch", on)
+        [entry] = on["schedule"]
+        minute, hour, day_of_month, month, day_of_week = entry["cron"].split()
+        self.assertEqual((day_of_month, month), ("*", "*"))
+        self.assertRegex(day_of_week, r"^[0-6]$")  # one day a week, not daily
+        self.assertNotEqual(minute, "0")  # GitHub delays many schedules at the full hour
+        self.assertRegex(hour, r"^\d+$")
+
+    def test_push_and_pull_request_still_run_ci(self) -> None:
+        on = triggers()
+        self.assertIn("push", on)
+        self.assertEqual(on["pull_request"], {"branches": ["main"]})
+
+    def test_the_schedule_starts_the_audit_and_nothing_else(self) -> None:
+        jobs = workflow()["jobs"]
+        self.assertNotIn("if", jobs["audit"])
+        others = {name: job.get("if") for name, job in jobs.items() if name != "audit"}
+        self.assertTrue(others)
+        for name, condition in others.items():
+            self.assertEqual(condition, "github.event_name != 'schedule'", name)
+
+    def test_a_push_cannot_cancel_the_weekly_audit(self) -> None:
+        group = workflow()["concurrency"]["group"]
+        self.assertIn("${{ github.ref }}", group)
+        self.assertIn("${{ github.event_name }}", group)
 
 
 if __name__ == "__main__":
