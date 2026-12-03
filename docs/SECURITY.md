@@ -209,20 +209,29 @@ and in CI) installs with `--require-hashes`, so a different file is refused ([`M
 has a published advisory in the PyPI vulnerability database. Ignoring one needs its id and a written
 reason in the workflow: [`tests/test_audit_job.py`](../tests/test_audit_job.py)
 (`test_pip_audit_checks_both_locks_with_their_hashes`, `test_every_ignored_advisory_has_a_written_reason`,
-`test_the_schedule_starts_the_audit_and_nothing_else`). A new advisory can turn CI red on a commit
+`test_the_schedule_starts_audit_and_image_scan_nothing_else`). A new advisory can turn CI red on a commit
 that did not change; that is on purpose. The weekly run stops by itself after 60 days without
 activity in the repository (GitHub's rule for public repositories) and has to be switched on again
 in the Actions tab.
 
 *What is not:* only known, published vulnerabilities in Python packages from PyPI. Not our own code,
-not the frontend's npm packages, and not a flaw nobody has reported yet. The KoSIT validator's Docker
-image (Java runtime, its OS packages, the validator jar) is only listed, not checked: the CI
-`image-scan` job runs Trivy on it for every pull request and prints the findings by severity, but a
-finding does not fail CI yet ([`tests/test_image_scan_job.py`](../tests/test_image_scan_job.py),
-`test_reports_only_and_hides_nothing`).
+not the frontend's npm packages, and not a flaw nobody has reported yet.
+
+*The validator's Docker image:* every pull request and the weekly run scan the image built from
+[`validator/Dockerfile`](../validator/Dockerfile) with Trivy (pinned version, checksum verified). CI
+fails on a CRITICAL or HIGH known vulnerability for which a fixed version exists; all other findings
+are printed by severity but do not fail. Ignoring one needs its id, a reason and an expiry date in
+[`validator/.trivyignore`](../validator/.trivyignore)
+([`tests/test_image_scan_job.py`](../tests/test_image_scan_job.py),
+`test_the_gate_fails_on_critical_or_high_with_a_fix`, `test_every_ignored_id_has_a_reason_and_an_expiry_date`).
+*What is not covered:* vulnerabilities nobody has published yet, findings without a fixed version
+(listed only), and anything outside the image (the frontend, the host). Today's count: 0 CRITICAL,
+0 HIGH (run 47119870919, 3 Dec 2026).
 
 *What is kept up to date:* Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens one
-pull request a week that moves the GitHub Actions to their newest release. Every action is pinned to a
+pull request a week that moves the GitHub Actions to their newest release, and one that moves the
+validator's two base images to the newest digest of the same tag (never to another major version,
+such as Java 17 to 21; `test_base_images_weekly_in_one_pull_request_never_a_major_version`). Every action is pinned to a
 full commit SHA with its version as a comment, and Dependabot changes both together
 ([`tests/test_dependabot.py`](../tests/test_dependabot.py),
 `test_every_action_is_pinned_to_a_sha_with_its_version`). It only opens pull requests; CI runs on each,
