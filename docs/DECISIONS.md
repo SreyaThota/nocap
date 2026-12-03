@@ -455,3 +455,14 @@ Because: that's how pip-compile already behaves; the fix was making it explicit 
 pretending `make lock` updates. Naming the packages keeps each diff small enough to read: every
 moved version should be one you meant to move.
 Revisit when: we change the lock tool.
+
+## 2026-12-03 — Scan the validator image in CI, report only, with a slightly older Trivy
+Chose: a CI job that runs Trivy 0.76.2 (pinned by version and SHA-256) on the validator image for
+every pull request and prints the findings, without failing; over running it on my laptop, or a gate
+from day one
+Because: in CI anyone can see and re-run the scan, and nothing gets downloaded and run on my
+machine. A gate without numbers would be a guess: the first scan found 212 findings, almost all
+medium and in the base image's OS packages, so a "fail on anything" gate would just be red. 0.76.2
+instead of the two-day-old 0.77.0, because Trivy's own release pipeline was compromised once; a
+release that has been out a few weeks has had time to be looked at.
+Revisit when: the gate is decided from these numbers (planned next), or Trivy is updated.

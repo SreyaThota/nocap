@@ -68,9 +68,13 @@ class ImageBuildRetryTest(unittest.TestCase):
 
 
 class OnlyTheImageBuildRetriesTest(unittest.TestCase):
+    def test_the_image_scan_builds_with_the_same_script(self) -> None:
+        all_steps = steps()
+        self.assertEqual(all_steps[f"image-scan: {BUILD_STEP}"]["run"], all_steps[f"tests: {BUILD_STEP}"]["run"])
+
     def test_no_other_step_loops_or_retries(self) -> None:
         for name, step in steps().items():
-            if name == f"tests: {BUILD_STEP}":
+            if name in (f"tests: {BUILD_STEP}", f"image-scan: {BUILD_STEP}"):
                 continue
             with self.subTest(name):
                 run = step.get("run", "")

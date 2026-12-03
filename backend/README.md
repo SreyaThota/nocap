@@ -33,14 +33,20 @@ The first moves every package to its newest version that `pyproject.toml` allows
 the named packages (and whatever they need). Both run pip-compile inside the pinned Python 3.12
 image, so the result is the same on every machine. Docker must be running.
 
-Windows has no make. The same as `make lock UPGRADE=all`, in PowerShell from the repo root:
+Windows has no make. The same in PowerShell from the repo root; the first line says what to move
+(as written, everything, like `make lock UPGRADE=all`):
 
 ```powershell
-docker run --rm -v "${PWD}\backend:/src" -w /src python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b sh -c "pip install -q --root-user-action=ignore pip-tools==7.7.0 && pip-compile -q --strip-extras --generate-hashes --allow-unsafe --upgrade -o requirements.lock pyproject.toml && pip-compile -q --strip-extras --generate-hashes --allow-unsafe --upgrade --extra dev -o requirements-dev.lock pyproject.toml"
+$up = "--upgrade"
+docker run --rm -v "${PWD}\backend:/src" -w /src python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b sh -c "pip install -q --root-user-action=ignore pip-tools==7.7.0 && pip-compile -q --strip-extras --generate-hashes --allow-unsafe $up -o requirements.lock pyproject.toml && pip-compile -q --strip-extras --generate-hashes --allow-unsafe $up --extra dev -o requirements-dev.lock pyproject.toml"
 ```
 
-For single packages, replace each `--upgrade` with `--upgrade-package anthropic` (once per
-package, in both pip-compile calls).
+For single packages, set `$up` to one `--upgrade-package` per package before the `docker run`
+line, for example `$up = "--upgrade-package anthropic --upgrade-package pydantic"` (the same as
+`make lock UPGRADE="anthropic pydantic"`).
+
+To only see what would move, run it with `--upgrade`, read the diff (step 2), then put the locks
+back with `git checkout -- backend/requirements.lock backend/requirements-dev.lock`.
 
 ### 2. Read the diff
 
@@ -64,7 +70,8 @@ git diff backend/requirements.lock backend/requirements-dev.lock
 
 Make the `.venv` again from the new lock, exactly as in
 [docs/FIRST_RUN.md](../docs/FIRST_RUN.md#set-up-once-the-python-environment) (installing over the
-old one would leave removed packages behind):
+old one would leave removed packages behind). If `py -3.12 --version` finds no Python 3.12, install
+it first as FIRST_RUN.md says, before deleting `.venv`:
 
 ```powershell
 Remove-Item -Recurse -Force .venv

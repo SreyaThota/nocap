@@ -301,3 +301,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   documented, `make lock`, updates nothing (docs/FAILURES.md). It now takes `UPGRADE=all` or a list
   of packages; with it, 3 versions would move today.
 - Number: 544 tests pass on main, on Python 3.12, exit code 0; coverage 96.2 %.
+- The validator's Docker image is now scanned for known vulnerabilities on every pull request: a
+  new `image-scan` CI job runs Trivy (pinned version, checksum checked before it runs) on the image
+  built from `validator/Dockerfile` and prints the findings by severity. It reports only, it never
+  fails CI yet. First scan: 212 known vulnerabilities, 0 critical, 0 high, 200 medium, 12 low; 117
+  have a fixed version. 211 are in the operating-system packages of the Java base image, 1 in a Go
+  tool inside it, 0 in the KoSIT validator itself. So most fixes will come from a newer base image.
+- First real package update with the new how-to: httpx2 and httpcore2 2.16.2 -> 2.17.0,
+  opentelemetry-api 1.45.2 -> 1.45.3 (all pulled in by the Anthropic SDK), both lock files, every
+  pin hashed, audit still clean. Following the page on Windows showed three clumsy spots, fixed in
+  the same change: one variable now says what to update, how to only look at what would move, and
+  check for Python 3.12 before deleting the environment.

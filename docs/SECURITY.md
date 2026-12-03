@@ -212,8 +212,11 @@ reason in the workflow: [`tests/test_audit_job.py`](../tests/test_audit_job.py)
 `test_the_schedule_starts_the_audit_and_nothing_else`).
 
 *What is not:* only known, published vulnerabilities in Python packages from PyPI. Not our own code,
-not the KoSIT validator (Java) or its Docker image, not the frontend's npm packages, and not a flaw
-nobody has reported yet. A new advisory can turn CI red on a commit that did not change; that is
+not the frontend's npm packages, and not a flaw nobody has reported yet. The KoSIT validator's Docker
+image (Java runtime, its OS packages, the validator jar) is only listed, not checked: the CI
+`image-scan` job runs Trivy on it for every pull request and prints the findings by severity, but a
+finding does not fail CI yet ([`tests/test_image_scan_job.py`](../tests/test_image_scan_job.py),
+`test_reports_only_and_hides_nothing`). A new advisory can turn CI red on a commit that did not change; that is
 on purpose. The weekly run stops by itself after 60 days without activity in the repository
 (GitHub's rule for public repositories) and has to be switched on again in the Actions tab.
 
