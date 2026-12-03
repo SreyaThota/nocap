@@ -5,12 +5,15 @@ see README there). The end-to-end test runs the validator image and needs Docker
 (not passed) without it.
 """
 
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -255,6 +258,16 @@ class RunKositManyOfflineTest(unittest.TestCase):
         self.assertEqual([v.split(":/", 1)[1] for v in single if ":/" in v], ["in:ro", "out"])
         self.assertEqual([v.split(":/", 1)[1] for v in many if ":/" in v], ["in:ro", "out"])
 
+    def test_equality_ignores_the_batch_file_name_only_in_xml_step_findings(self) -> None:
+        r = report("ubl-no-buyer-reference")
+        f = r.findings[0]
+        xml = replace(f, step="xml", kosit_message="reading /in/invoice-20.xml: SXXP0003")
+        rule = replace(f, kosit_message="reading /in/invoice-20.xml")
+        fixed, n = as_single_run(replace(r, findings=[xml, rule]))
+        self.assertEqual(n, 1)
+        self.assertEqual(fixed.findings[0].kosit_message, "reading /in/invoice.xml: SXXP0003")
+        self.assertEqual(fixed.findings[1], rule)
+
     def test_no_docker_raises(self) -> None:
         with mock.patch("nocap.kosit.shutil.which", return_value=None), self.assertRaises(KositError):
             run_kosit_many([self.a])
@@ -277,12 +290,46 @@ class RunKositManyTest(unittest.TestCase):
         # The single runs are independent containers; a few at a time keeps this test short.
         with ThreadPoolExecutor(max_workers=4) as pool:
             single = dict(zip(paths, pool.map(run_kosit, paths), strict=True))
+        normalised: list[str] = []
         for path in paths:
             with self.subTest(path.name):
                 batch = many[path]
                 assert isinstance(batch, KositRun), batch
+                report, n = as_single_run(batch.report)
+                normalised += [path.name] * n
                 # Whole report: verdict, scenario, and every finding (rule id, severity, message, location).
-                self.assertEqual(batch.report, single[path].report)
+                self.assertEqual(report, single[path].report)
+        # The one allowed difference may only appear where it is expected: once per file that is
+        # not well-formed XML (today 1, ubl-truncated.xml). A new difference can't hide behind it.
+        not_well_formed = [p.name for p in paths if not well_formed(p)]
+        self.assertEqual(normalised, not_well_formed)
+        self.assertEqual(len(normalised), 1)
+
+
+# KoSIT names the file inside the container in its message for XML that is not well-formed:
+# `/in/invoice-<n>.xml` in a batch, `/in/invoice.xml` with run_kosit. Lead decision 2026-12-03:
+# only that path, only in step-`xml` findings, may be treated as equal; everything else is compared
+# byte for byte. This lives in the test on purpose; kosit.py reports what KoSIT says.
+BATCH_INPUT = re.compile(r"/in/invoice-\d+\.xml")
+
+
+def as_single_run(report: KositReport) -> tuple[KositReport, int]:
+    """The batch report as run_kosit would word it, and how many findings that changed."""
+    findings, changed = [], 0
+    for f in report.findings:
+        if f.step == "xml" and BATCH_INPUT.search(f.kosit_message):
+            f = replace(f, kosit_message=BATCH_INPUT.sub("/in/invoice.xml", f.kosit_message))
+            changed += 1
+        findings.append(f)
+    return replace(report, findings=findings), changed
+
+
+def well_formed(path: Path) -> bool:
+    try:
+        ET.parse(path)  # our own test files, not user input
+    except ET.ParseError:
+        return False
+    return True
 
 
 if __name__ == "__main__":

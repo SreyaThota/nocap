@@ -68,7 +68,7 @@ from nocap.evaluation import (  # noqa: E402
     self_check,
 )
 from nocap.explanation import ExplanationDraft  # noqa: E402
-from nocap.kosit import parse_report, run_kosit  # noqa: E402
+from nocap.kosit import KositRun, parse_report, run_kosit_many  # noqa: E402
 from nocap.prompt import PROMPT_VERSION, PromptInput, prompt_input  # noqa: E402
 
 CASES = load_references()
@@ -150,8 +150,10 @@ class TestSetTest(unittest.TestCase):
     @unittest.skipUnless(docker_available(), "Docker is not available")
     def test_inputs_are_exactly_what_kosit_produces_now(self) -> None:
         sources = dict(broken_reports())
-        for name in TOLERATED_ERRORS:
-            sources[name] = run_kosit(SAMPLES / name).report_xml
+        # The official samples with tolerated errors (all well-formed) share one container.
+        for path, run in run_kosit_many(SAMPLES / name for name in TOLERATED_ERRORS).items():
+            assert isinstance(run, KositRun), run
+            sources[path.relative_to(SAMPLES).as_posix()] = run.report_xml
         found = inputs_from(sources)
         self.assertEqual({c.input: set(c.sources) for c in CASES}, found)
 

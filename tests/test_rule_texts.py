@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from test_kosit import docker_available  # noqa: E402
 
 from nocap.grounding import grounding, matches  # noqa: E402
-from nocap.kosit import IMAGE, parse_report, run_kosit  # noqa: E402
+from nocap.kosit import IMAGE, KositError, KositRun, parse_report, run_kosit_many  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("rule_texts", ROOT / "validator" / "rule_texts.py")
 rule_texts = importlib.util.module_from_spec(_spec)
@@ -146,13 +146,21 @@ class GeneratorTest(unittest.TestCase):
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class GeneratedFromImageTest(unittest.TestCase):
-    def test_committed_file_is_what_the_pinned_image_gives(self) -> None:
+    broken: dict[Path, KositRun | KositError]
+
+    @classmethod
+    def setUpClass(cls) -> None:
         subprocess.run(
             ["docker", "build", "-q", "-t", IMAGE, str(ROOT / "validator")],
             check=True,
             capture_output=True,
             timeout=600,
         )
+        # One container for all broken files (seconds instead of minutes); only business-rule
+        # messages are checked below, so the batch's container file names don't matter here.
+        cls.broken = run_kosit_many(sorted((ROOT / "data" / "broken").glob("*.xml")))
+
+    def test_committed_file_is_what_the_pinned_image_gives(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             name = subprocess.run(
                 ["docker", "create", IMAGE], check=True, capture_output=True, text=True
@@ -166,8 +174,10 @@ class GeneratedFromImageTest(unittest.TestCase):
 
     def test_every_broken_file_message_is_a_rule_text(self) -> None:
         rules: set[str] = set()
-        for path in sorted((ROOT / "data" / "broken").glob("*.xml")):
-            for f in run_kosit(path).report.findings:
+        for path, run in self.broken.items():
+            if isinstance(run, KositError):
+                self.fail(f"{path.name}: {run}")
+            for f in run.report.findings:
                 if f.step != "business_rules":
                     continue
                 with self.subTest(f"{path.name} {f.rule_id}"):
