@@ -309,5 +309,6 @@ def main(
 
 if __name__ == "__main__":
     # UTF-8 whatever the console's code page is: names and addresses in invoices are German.
+    # typeshed types sys.stdout as TextIO, which has no reconfigure(); at run time it is a TextIOWrapper.
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     sys.exit(main(sys.argv[1:]))

@@ -137,6 +137,7 @@ def main() -> int:
     if len(sys.argv) != 2:
         print("usage: rule_texts.py <config dir>", file=sys.stderr)
         return 2
+    # typeshed types sys.stdout as TextIO, which has no reconfigure(); at run time it is a TextIOWrapper.
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     sys.stdout.write(dumps(build(Path(sys.argv[1]))))
     return 0

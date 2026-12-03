@@ -19,6 +19,7 @@ import time
 import urllib.request
 import zipfile
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 FILES = HERE / "files"
@@ -28,8 +29,9 @@ ATTEMPTS = 3
 EXTRACTED_MARKER = ".extracted-sha256"
 
 
-def load_manifest() -> list[dict]:
-    return json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))["sources"]
+def load_manifest() -> list[dict[str, Any]]:
+    sources: list[dict[str, Any]] = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))["sources"]
+    return sources
 
 
 def sha256_of(path: Path) -> str:
@@ -40,11 +42,11 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
-def is_verified(path: Path, source: dict) -> bool:
+def is_verified(path: Path, source: dict[str, Any]) -> bool:
     return path.is_file() and sha256_of(path) == source["sha256"]
 
 
-def download(source: dict, target: Path) -> None:
+def download(source: dict[str, Any], target: Path) -> None:
     """Download to a temporary name, verify, then rename, so a half-written file never counts."""
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
@@ -65,7 +67,7 @@ def download(source: dict, target: Path) -> None:
     partial.replace(target)
 
 
-def extract(source: dict, archive: Path) -> None:
+def extract(source: dict[str, Any], archive: Path) -> None:
     dest = FILES / source["dest"]
     if dest.exists():
         shutil.rmtree(dest)
@@ -79,12 +81,12 @@ def extract(source: dict, archive: Path) -> None:
     (dest / EXTRACTED_MARKER).write_text(source["sha256"], encoding="ascii")
 
 
-def zip_path(source: dict) -> Path:
+def zip_path(source: dict[str, Any]) -> Path:
     return DOWNLOADS / f"{source['id']}.zip"
 
 
-def is_extracted(source: dict) -> bool:
-    marker = FILES / source["dest"] / EXTRACTED_MARKER
+def is_extracted(source: dict[str, Any]) -> bool:
+    marker: Path = FILES / source["dest"] / EXTRACTED_MARKER
     return marker.is_file() and marker.read_text(encoding="ascii") == source["sha256"]
 
 
