@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any
 
 try:
-    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
-    from jsonschema import Draft202012Validator  # type: ignore[import-untyped]  # types-jsonschema not locked
+    import yaml
+    from jsonschema import Draft202012Validator
     from referencing import Registry, Resource
     from referencing.jsonschema import DRAFT202012
 except ImportError as exc:  # pragma: no cover - only without the dev lock

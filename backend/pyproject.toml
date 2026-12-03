@@ -23,6 +23,8 @@ dev = [
     "jsonschema>=4.23",    # check contracts/examples/*.json against the OpenAPI 3.1 schemas
     "ruff>=0.8",           # lint + format check
     "mypy>=1.13",          # type check backend/
+    "types-PyYAML>=6",     # mypy: typeshed hints for PyYAML (it ships none)
+    "types-jsonschema>=4.23",  # mypy: typeshed hints for jsonschema (it ships none)
     "pip-audit>=2.7",      # CI audit job: known vulnerabilities (CVEs) in the locked packages
     "coverage>=7.6",       # CI tests job: which lines of backend/nocap the tests run (a floor, not a target)
 ]
