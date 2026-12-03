@@ -208,3 +208,11 @@ reason in the workflow: [`tests/test_audit_job.py`](../tests/test_audit_job.py)
 not the KoSIT validator (Java) or its Docker image, not the frontend's npm packages, and not a flaw
 nobody has reported yet. A new advisory can turn CI red on a commit that did not change; that is
 on purpose.
+
+*What is kept up to date:* Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens one
+pull request a week that moves the GitHub Actions to their newest release. Every action is pinned to a
+full commit SHA with its version as a comment, and Dependabot changes both together
+([`tests/test_dependabot.py`](../tests/test_dependabot.py),
+`test_every_action_is_pinned_to_a_sha_with_its_version`). It only opens pull requests; CI runs on each,
+and nothing merges without review. Python packages are not updated by Dependabot: it would not
+regenerate our hashed lock files, so they are updated by hand with `make lock`.
