@@ -224,8 +224,8 @@ the lock file, CI), so every local "all tests pass" so far was on a version noth
 Nothing was broken by it, but nothing would have warned either.
 Fixed by: docs/FIRST_RUN.md now sets up a 3.12 environment by hand (Windows has no `make`) and its
 last check line must print `Python 3.12.`; the same commands were run for real in a clean folder
-with 3.12 (all hashes OK, full test suite green). The laptop's own environment is being rebuilt on
-3.12. Lesson: "it works on my machine" means little until you check which machine, down to the
+with 3.12 (all hashes OK, full test suite green). The laptop's own environment was rebuilt on
+3.12.15 on 3 Dec, and the full suite passes there. Lesson: "it works on my machine" means little until you check which machine, down to the
 interpreter version.
 
 ## 2026-12-02 — The local test run always "failed"

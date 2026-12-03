@@ -252,3 +252,21 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Screenshot: TODO
 - Open question: still the API key, spending cap and what may be sent to Anthropic, my decisions
   before the first real explanation.
+
+## 2026-12-03
+- The second half of the AI goal, "the app works with the API off", now has a test that runs
+  the check exactly as a user would: `python -m nocap.result` as its own process, no API key in
+  its environment, the real validator in Docker, on one invoice with VAT-relevant errors and one
+  valid one. It must exit 0, print the full result with every error shown in the validator's own
+  words, and print exactly one "API off" line and nothing else on stderr. Its output must also
+  equal what the code produces from the stored validator reports the other tests use, so the
+  same test notices when those stored reports go stale. Number: 15 s for both files.
+- docs/AI.md now takes the AI goal clause by clause (German, English, clear, works with the API
+  off) and names the test that proves each one today, and what only the first real model run can
+  show: the model's score, real cost, whether prompt caching happens. A test keeps that table in
+  step with the code and with docs/EVAL.md.
+- The laptop's test environment is rebuilt on Python 3.12.15 from the hashed lock file, the same
+  version as CI. The full suite passes on it.
+- README: replaced the "Phase 0" line with what works today and what doesn't (no website yet, no
+  real model call yet).
+- Number: 489 tests pass on main after the merges (485 before), on Python 3.12, exit code 0.
