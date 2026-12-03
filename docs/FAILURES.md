@@ -259,3 +259,15 @@ Fixed by: testing with a realistic key before writing "an Anthropic key among th
 Nothing in the real repository was involved.
 Lesson: a "prove it goes red" test only counts if the bad input looks like the real thing. A
 scanner matching formats will miss a key of the wrong shape, real or fake.
+
+## 2026-12-03 — The documented update command updated nothing
+What happened: docs/SECURITY.md said the Python packages are "updated by hand with `make lock`".
+While writing the step-by-step for it, I ran it: the regenerated lock files were byte for byte the
+same as before. pip-compile keeps every version that is already in the output file and only adds
+what is missing. That is right after adding a package, but it means the documented update never
+moved a single version. With `--upgrade`, 3 pinned versions would have moved that day.
+Fixed by: `make lock UPGRADE=all` or `UPGRADE="pkg ..."` (passes `--upgrade` / `--upgrade-package`
+to both lock files), a how-to in backend/README.md, and tests that check the page against the
+Makefile and the CI commands. No versions changed in that same change; that's a separate commit.
+Lesson: a maintenance command that is never run is a claim, not a process. Run it once before
+writing it down.

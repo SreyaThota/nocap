@@ -288,3 +288,16 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - The dependency audit also runs every Monday on main without a push, so a new advisory on an
   unchanged lock shows within a week.
 - Number: 525 tests pass on main, on Python 3.12, exit code 0; coverage 95.8 %.
+- The type checker (mypy, strict) already covered the app code; it now checks every Python file
+  outside `tests/` (25 -> 29 files, 13 small fixes in two data scripts, no new ignores). A test
+  keeps it that way: strict stays on, a new script can't be left out, and every `type: ignore`
+  names its error and says why. `tests/` itself isn't checked yet (about 190 errors, mostly JSON
+  fixtures read as plain dicts).
+- The one real gap the coverage report showed: no test fed the parser an unreadable yes/no field
+  (the charge-or-allowance indicator). Tested now on the official sample in both formats: the
+  parser never guesses, names the field as unreadable and still reads the amount. No code change
+  was needed. Coverage 95.8 % -> 96.2 %, floor raised to 96.
+- Wrote down how to update the locked Python packages by hand, and found that the command I had
+  documented, `make lock`, updates nothing (docs/FAILURES.md). It now takes `UPGRADE=all` or a list
+  of packages; with it, 3 versions would move today.
+- Number: 544 tests pass on main, on Python 3.12, exit code 0; coverage 96.2 %.

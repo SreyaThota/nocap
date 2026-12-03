@@ -429,3 +429,29 @@ concurrency group (one per branch, cancel in progress) would have let a push to 
 weekly run, so the group now includes the event type. GitHub pauses schedules in public repos after
 60 days without activity; SECURITY.md says so.
 Revisit when: the project deploys (then the same schedule can check the running image).
+
+## 2026-12-03 — Strict type checks on every Python file except the tests
+Chose: mypy `strict` over the app, the validator helper scripts and the data scripts, with a test
+that fails if strict is turned off, a committed `.py` file is left out, or a `type: ignore` has no
+error code and reason; over strict on the app only, or including `tests/` now
+Because: strict was already on for the app, but two data scripts had slipped past it (13 errors,
+all from JSON read as plain dicts). Including `tests/` would be about 190 fixes, which is its own
+piece of work, not a side effect. The three remaining ignores are on `sys.stdout.reconfigure`,
+which the type stubs don't know about.
+Revisit when: `tests/` is typed step by step (planned).
+
+## 2026-12-03 — Coverage floor raised to 96 %, and 8 known local skips
+Chose: raise the floor from 95 to 96 after a real test (unreadable yes/no fields) moved the total
+to 96.2 %; allow one more named local skip (a Makefile test needs `make`, which Windows lacks)
+Because: the rule from the coverage decision holds: the floor follows the measured total rounded
+down, raised by hand when real tests move it, never chased. The skip list is still exact (test id
+plus reason) and CI still allows none.
+Revisit when: the next real tests cross 97 %.
+
+## 2026-12-03 — Lock files are updated only when you name what to update
+Chose: `make lock UPGRADE=all` or `make lock UPGRADE="pkg ..."`, with plain `make lock` keeping
+every pin, and version moves committed separately as `build(deps): ...`
+Because: that's how pip-compile already behaves; the fix was making it explicit instead of
+pretending `make lock` updates. Naming the packages keeps each diff small enough to read: every
+moved version should be one you meant to move.
+Revisit when: we change the lock tool.
