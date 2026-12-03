@@ -9,6 +9,7 @@ import json
 import re
 import unittest
 from pathlib import Path
+from typing import Any
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "contracts" / "examples"
 
@@ -26,15 +27,16 @@ HINT_CODES = {"payment_overdue", "due_before_issue", "issue_date_in_future", "po
 BUSINESS_TERM = re.compile(r"^B[TG]-\d+$")
 
 
-def load(name: str) -> dict:
-    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+def load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+    return data
 
 
 def names(prefix: str) -> list[str]:
     return sorted(p.name for p in EXAMPLES.glob(f"{prefix}*.json"))
 
 
-def derive_outcome(assessment: str, findings: list[dict]) -> str:
+def derive_outcome(assessment: str, findings: list[dict[str, Any]]) -> str:
     """Red only if KoSIT rejects. Yellow if KoSIT accepts but reports an error or warning.
 
     Proposal 4 (b): NoCap's hints are not an argument. Only KoSIT decides the colour.
@@ -46,7 +48,7 @@ def derive_outcome(assessment: str, findings: list[dict]) -> str:
     return "valid"
 
 
-def derive_invalid_reason(findings: list[dict], scenario: str | None) -> str:
+def derive_invalid_reason(findings: list[dict[str, Any]], scenario: str | None) -> str:
     """Worst category wins; an unmapped rule is never silently treated as harmless.
 
     Proposal 2: well-formed XML for which KoSIT has no XRechnung scenario is
@@ -142,7 +144,7 @@ class ResultExamplesTest(unittest.TestCase):
                     self.assertTrue(f["kosit_message"])
                     self.assert_explanation(f)
 
-    def assert_explanation(self, f: dict) -> None:
+    def assert_explanation(self, f: dict[str, Any]) -> None:
         e = f["explanation"]
         if f["severity"] != "error":
             self.assertIsNone(e)

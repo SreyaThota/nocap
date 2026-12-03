@@ -17,9 +17,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 try:
-    import yaml
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
@@ -33,19 +34,21 @@ trivy_counts = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(trivy_counts)
 
 
-def workflow() -> dict:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+def workflow() -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    return data
 
 
-def scan_job() -> dict:
-    return workflow()["jobs"]["image-scan"]
+def scan_job() -> dict[str, Any]:
+    job: dict[str, Any] = workflow()["jobs"]["image-scan"]
+    return job
 
 
 def script() -> str:
     return "\n".join(step.get("run", "") for step in scan_job()["steps"])
 
 
-def vulnerability(severity: str, fixed: str = "") -> dict:
+def vulnerability(severity: str, fixed: str = "") -> dict[str, str]:
     return {"VulnerabilityID": "CVE-2026-0001", "Severity": severity, "FixedVersion": fixed}
 
 
@@ -102,7 +105,8 @@ class TrivyCountsTest(unittest.TestCase):
         self.assertEqual(dict(fixable), {"HIGH": 1, "CRITICAL": 1})
 
     def test_an_empty_report_is_all_zero(self) -> None:
-        for report in ({}, {"Results": None}, {"Results": []}):
+        empty: list[dict[str, Any]] = [{}, {"Results": None}, {"Results": []}]
+        for report in empty:
             table = trivy_counts.table(*trivy_counts.count(report))
             self.assertIn("| CRITICAL | 0 | 0 |", table)
             self.assertIn("| **Total** | **0** | **0** |", table)

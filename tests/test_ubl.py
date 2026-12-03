@@ -342,9 +342,9 @@ class UnreadableAndHostileTest(unittest.TestCase):
 
     def test_model_is_frozen_and_rejects_invented_fields(self) -> None:
         with self.assertRaises(ValidationError):
-            Invoice(syntax="ubl", made_up="x")  # type: ignore[call-arg]
+            Invoice(syntax="ubl", made_up="x")  # type: ignore[call-arg]  # the invented field is the point
         with self.assertRaises(ValidationError):
-            EXPECTED_01_01A.number = "other"  # type: ignore[misc]
+            EXPECTED_01_01A.number = "other"  # type: ignore[misc]  # writing to a frozen model is the point
 
 
 class CreditNoteTest(unittest.TestCase):

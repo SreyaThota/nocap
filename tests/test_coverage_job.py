@@ -19,10 +19,11 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from typing import Any
 
 try:
     import coverage  # noqa: F401  (only checks it is installed; the test runs it as a module)
-    import yaml
+    import yaml  # type: ignore[import-untyped]  # no hints in PyYAML; types-PyYAML not locked
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the locked dependencies (make venv): {exc}") from exc
 
@@ -32,12 +33,14 @@ PYPROJECT = ROOT / "backend" / "pyproject.toml"
 RCFILE = "--rcfile=backend/pyproject.toml"
 
 
-def tests_steps() -> list[dict]:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["tests"]["steps"]
+def tests_steps() -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["tests"]["steps"]
+    return found
 
 
-def coverage_config() -> dict:
-    return tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["tool"]["coverage"]
+def coverage_config() -> dict[str, Any]:
+    config: dict[str, Any] = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["tool"]["coverage"]
+    return config
 
 
 class CoverageStepsTest(unittest.TestCase):

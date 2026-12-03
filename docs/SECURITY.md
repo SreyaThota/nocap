@@ -209,16 +209,17 @@ and in CI) installs with `--require-hashes`, so a different file is refused ([`M
 has a published advisory in the PyPI vulnerability database. Ignoring one needs its id and a written
 reason in the workflow: [`tests/test_audit_job.py`](../tests/test_audit_job.py)
 (`test_pip_audit_checks_both_locks_with_their_hashes`, `test_every_ignored_advisory_has_a_written_reason`,
-`test_the_schedule_starts_the_audit_and_nothing_else`).
+`test_the_schedule_starts_the_audit_and_nothing_else`). A new advisory can turn CI red on a commit
+that did not change; that is on purpose. The weekly run stops by itself after 60 days without
+activity in the repository (GitHub's rule for public repositories) and has to be switched on again
+in the Actions tab.
 
 *What is not:* only known, published vulnerabilities in Python packages from PyPI. Not our own code,
 not the frontend's npm packages, and not a flaw nobody has reported yet. The KoSIT validator's Docker
 image (Java runtime, its OS packages, the validator jar) is only listed, not checked: the CI
 `image-scan` job runs Trivy on it for every pull request and prints the findings by severity, but a
 finding does not fail CI yet ([`tests/test_image_scan_job.py`](../tests/test_image_scan_job.py),
-`test_reports_only_and_hides_nothing`). A new advisory can turn CI red on a commit that did not change; that is
-on purpose. The weekly run stops by itself after 60 days without activity in the repository
-(GitHub's rule for public repositories) and has to be switched on again in the Actions tab.
+`test_reports_only_and_hides_nothing`).
 
 *What is kept up to date:* Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens one
 pull request a week that moves the GitHub Actions to their newest release. Every action is pinned to a

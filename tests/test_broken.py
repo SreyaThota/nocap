@@ -24,6 +24,7 @@ IMAGE = "nocap-validator:1.6.3-xr3.0.2-2026-08-31"
 NS = {"rep": "http://www.xoev.de/de/validator/varl/1"}
 
 _spec = importlib.util.spec_from_file_location("broken_generate", BROKEN / "generate.py")
+assert _spec is not None and _spec.loader is not None, "data/broken/generate.py is missing"
 generate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(generate)
 CASES = generate.load_cases()
@@ -114,6 +115,9 @@ def broken_reports() -> dict[str, bytes]:
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class BrokenValidationTest(unittest.TestCase):
+    raw: dict[str, bytes]
+    reports: dict[str, ET.Element]
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.raw = broken_reports()

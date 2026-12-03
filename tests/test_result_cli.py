@@ -29,20 +29,20 @@ from test_pre_kosit import FIXTURES  # noqa: E402
 from test_result import never_called, present, recorded  # noqa: E402
 
 from nocap.kosit import KositError, KositRun  # noqa: E402
-from nocap.result import berlin_today, check_file, main  # noqa: E402
+from nocap.result import Validate, berlin_today, check_file, main  # noqa: E402
 
 DAY = "2026-12-02"
 NO_KEY: dict[str, str] = {}
 
 
-def run(argv: list[str], validate=never_called, env=NO_KEY) -> tuple[int, str, str]:  # noqa: ANN001
+def run(argv: list[str], validate: Validate = never_called, env: dict[str, str] = NO_KEY) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
     code = main(argv, env, validate=validate, out=out, err=err)
     return code, out.getvalue(), err.getvalue()
 
 
 class CompletedChecksExitZeroTest(unittest.TestCase):
-    def assert_prints_the_body(self, path: Path, validate, outcome: str) -> None:  # noqa: ANN001
+    def assert_prints_the_body(self, path: Path, validate: Validate, outcome: str) -> None:
         code, out, err = run([str(path), "--day", DAY], validate)
         self.assertEqual(code, 0, err)
         body = json.loads(out)

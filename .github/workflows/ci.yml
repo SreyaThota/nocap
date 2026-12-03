@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install locked dev tools
         run: make venv
-      - name: mypy (strict, backend/)
+      - name: mypy (strict, every Python file; see exclude in backend/pyproject.toml)
         working-directory: backend
         run: ../.venv/bin/mypy
 

@@ -61,7 +61,7 @@ def record(model: str = HAIKU, **changes: object) -> CallRecord:
         cache_read_tokens=900,
         cache_write_tokens=0,
     )
-    return replace(base, **changes)  # type: ignore[arg-type]
+    return replace(base, **changes)  # type: ignore[arg-type]  # each test passes a real CallRecord field
 
 
 class PriceTableTest(unittest.TestCase):

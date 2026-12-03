@@ -22,6 +22,11 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from jsonschema import Draft202012Validator  # type: ignore[import-untyped]  # types-jsonschema not locked
+except ImportError as exc:  # pragma: no cover - only without the dev lock
+    raise unittest.SkipTest(f"needs the dev dependencies (make venv): {exc}") from exc
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -37,7 +42,7 @@ from nocap.explanation import Explanation, ExplanationText  # noqa: E402
 from nocap.formats import detect  # noqa: E402
 from nocap.hints import PreviousCheck  # noqa: E402
 from nocap.kosit import Finding, KositRun, parse_report  # noqa: E402
-from nocap.result import ApiOff, Checked, check_file, result_document  # noqa: E402
+from nocap.result import ApiOff, Checked, Validate, check_file, result_document  # noqa: E402
 from nocap.ubl import parse_ubl  # noqa: E402
 
 UNAVAILABLE = Explanation.unavailable().model_dump(mode="json")
@@ -47,10 +52,11 @@ NOW = datetime(2026, 11, 29, 10, 21, 30, tzinfo=UTC)
 
 
 def load(name: str) -> dict[str, Any]:
-    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+    data: dict[str, Any] = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+    return data
 
 
-def recorded(report_name: str):  # noqa: ANN201 - a Validate
+def recorded(report_name: str) -> Validate:
     raw = (REPORTS / report_name).read_bytes()
     return lambda xml: KositRun(report=parse_report(raw), report_xml=raw, report_html=b"")
 
@@ -97,6 +103,8 @@ class Broken:
 
 
 class ExamplesTest(unittest.TestCase):
+    schema: Draft202012Validator
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.schema = validator_for(load_spec(), "/components/schemas/CheckResult")
@@ -161,7 +169,10 @@ class ExplanationsTest(unittest.TestCase):
     def test_ready_explanations_are_shown_and_never_change_the_verdict(self) -> None:
         off, ready = self.check(ApiOff()), self.check(Ready())
         self.assertEqual({f["explanation"]["status"] for f in ready["findings"] if f["explanation"]}, {"ready"})
-        strip = lambda body: {**body, "findings": [{**f, "explanation": None} for f in body["findings"]]}  # noqa: E731
+
+        def strip(body: dict[str, Any]) -> dict[str, Any]:
+            return {**body, "findings": [{**f, "explanation": None} for f in body["findings"]]}
+
         self.assertEqual(strip(ready), strip(off))
         example = load("result-invalid-vat-relevant.json")
         validator_for(load_spec(), "/components/schemas/CheckResult").validate(
@@ -299,6 +310,7 @@ class NotCoveredTest(unittest.TestCase):
 class RealValidatorTest(unittest.TestCase):
     ID = "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93"
     NOW = datetime(2026, 11, 29, 21, 0, tzinfo=UTC)
+    schema: Draft202012Validator
 
     @classmethod
     def setUpClass(cls) -> None:

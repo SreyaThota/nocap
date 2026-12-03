@@ -96,7 +96,7 @@ class FakeMessages:
 
 
 def explainer(*script: Message | Exception) -> tuple[ClaudeExplainer, FakeMessages, list[CallRecord]]:
-    fake, records = FakeMessages(*script), []
+    fake, records = FakeMessages(*script), list[CallRecord]()
     return ClaudeExplainer(fake.create, model="test-model", on_call=records.append), fake, records
 
 
@@ -308,8 +308,8 @@ class SwitchTest(unittest.TestCase):
         for extra, model in cases:
             with self.subTest(extra=extra):
                 claude = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", **extra})
-                self.assertIsInstance(claude, ClaudeExplainer)
-                self.assertEqual(claude.model, model)  # type: ignore[attr-defined]
+                assert isinstance(claude, ClaudeExplainer)
+                self.assertEqual(claude.model, model)
         self.assertEqual(DEFAULT_MODEL, "claude-haiku-5-5")  # cheapest first: docs/DECISIONS.md 2026-11-29
 
     def test_without_a_key_the_sdk_is_never_loaded(self) -> None:

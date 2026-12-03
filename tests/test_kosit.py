@@ -15,12 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from nocap.kosit import IMAGE, KositError, parse_report, run_kosit  # noqa: E402
+from nocap.kosit import IMAGE, KositError, KositReport, parse_report, run_kosit  # noqa: E402
 
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
 
 
-def report(name: str):
+def report(name: str) -> KositReport:
     return parse_report((REPORTS / f"{name}-report.xml").read_bytes())
 
 
@@ -40,6 +40,7 @@ class ParseReportTest(unittest.TestCase):
         error, warning, info = r.findings
         self.assertEqual((error.rule_id, error.severity, error.tolerated), ("BR-CO-16", "error", True))
         self.assertEqual(error.business_terms, ["BT-115", "BT-112", "BT-113", "BT-114"])
+        assert error.location.xpath is not None
         self.assertTrue(error.location.xpath.endswith("}LegalMonetaryTotal[1]"))
         self.assertEqual((warning.rule_id, warning.category, warning.tolerated), ("UBL-CR-470", None, False))
         self.assertEqual(info.rule_id, "BR-DE-TMP-32")
