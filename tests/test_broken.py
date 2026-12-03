@@ -6,12 +6,15 @@
    expected error-level rules. Warnings and information messages are not pinned. Each file also
    gets the result type tests/test_rule_map.py expects for it (format / VAT-relevant / other /
    unclassified).
+3. One docker command (stdlib only): no Python file builds its own `docker run` for KoSIT except
+   nocap/kosit.py and the listed exceptions.
 """
 
 import importlib.util
+import re
 import shutil
 import subprocess
-import tempfile
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 from functools import cache
@@ -69,48 +72,53 @@ class BrokenFilesTest(unittest.TestCase):
             generate.build(case)
 
 
+# A Python argument list that starts a docker container ("docker" then "run"), across line breaks.
+DOCKER_RUN = re.compile(r"""["']docker["'],\s*["']run["'],""")
+# Python files that still build their own docker command, and why. May only shrink: these two assert
+# KoSIT's exit code, which run_kosit / run_kosit_many deliberately don't return (success is judged
+# per report), so moving them would change what they check.
+OWN_DOCKER_RUN = {
+    "tests/test_samples.py": "asserts exit code 0 for the whole batch of official samples",
+    "tests/test_validator.py": "Phase 0 command-line check, asserts exit code 0 / non-zero",
+}
+
+
+class OneDockerCommandTest(unittest.TestCase):
+    """The docker command for KoSIT is built in one place, nocap.kosit._docker_run, so flags can't drift."""
+
+    def test_only_kosit_py_builds_the_docker_run_command(self) -> None:
+        files = subprocess.run(
+            ["git", "ls-files", "*.py"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.split()
+        found = {f: len(DOCKER_RUN.findall((ROOT / f).read_text(encoding="utf-8"))) for f in files}
+        found = {f: n for f, n in found.items() if n}
+        self.assertEqual(found, {"backend/nocap/kosit.py": 1} | dict.fromkeys(OWN_DOCKER_RUN, 1))
+
+    def test_the_pattern_finds_a_docker_command(self) -> None:
+        # Guards the test above: it would pass on any tree if the pattern matched nothing.
+        self.assertEqual(len(DOCKER_RUN.findall('[\n    "docker",\n    "run",\n    "--rm",\n]')), 1)
+
+
 @cache
 def broken_reports() -> dict[str, bytes]:
-    """KoSIT's report for every broken file, by case id. One container run per test process."""
+    """KoSIT's report for every broken file, by case id. One container run per test process.
+
+    Runs through nocap.kosit.run_kosit_many, so the docker command is the app's own (one command in
+    the repo, see OneDockerCommandTest). Inside the container each file is /in/invoice-N.xml, not its
+    case id; KoSIT prints that path only in the message for a file that is not well-formed XML
+    (ubl-truncated). No caller compares these bytes to a recorded message: they read rule ids,
+    verdicts and scenarios, or the masked prompt input, where the path is already masked.
+    A file without a usable report is left out (test_every_file_has_a_report then fails).
+    """
+    # Imported here so part 1 of this file stays stdlib only.
+    sys.path.insert(0, str(ROOT / "backend"))
+    from nocap.kosit import KositRun, run_kosit_many
+
     subprocess.run(
         ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
     )
-    with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp)
-        # The container runs as its own non-root user (uid 10001). A temp dir is 0700 and owned by
-        # us, so on Linux KoSIT could not write its report (Docker Desktop ignores this, CI does not).
-        out.chmod(0o777)
-        # One container run for all files; exit code is non-zero by design (all are rejected).
-        subprocess.run(
-            [
-                "docker",
-                "run",
-                "--rm",
-                "--network",
-                "none",
-                "--read-only",
-                "--tmpfs",
-                "/tmp",
-                "--tmpfs",
-                "/jansi:exec,size=4m",
-                "-v",
-                f"{BROKEN}:/in:ro",
-                "-v",
-                f"{out}:/out",
-                IMAGE,
-                *(f"/in/{case['id']}.xml" for case in CASES),
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=600,
-        )
-        return {
-            case["id"]: (out / f"{case['id']}-report.xml").read_bytes()
-            for case in CASES
-            if (out / f"{case['id']}-report.xml").exists()
-        }
+    runs = run_kosit_many(BROKEN / f"{case['id']}.xml" for case in CASES)
+    return {path.stem: run.report_xml for path, run in runs.items() if isinstance(run, KositRun)}
 
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
@@ -140,8 +148,6 @@ class BrokenValidationTest(unittest.TestCase):
 
     def test_every_file_gets_the_expected_result_type(self) -> None:
         # Imported here so part 1 of this file stays stdlib only.
-        import sys
-
         sys.path.insert(0, str(ROOT / "backend"))
         sys.path.insert(0, str(ROOT / "tests"))
         from test_rule_map import EXPECTED_REASON, RULES

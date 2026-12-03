@@ -36,7 +36,7 @@ from test_broken import IMAGE, VALIDATOR_DIR, docker_available  # noqa: E402
 from test_zugferd_samples import fetch  # noqa: E402
 
 from nocap.formats import detect  # noqa: E402
-from nocap.kosit import Finding, parse_report  # noqa: E402
+from nocap.kosit import Finding, KositRun, parse_report, run_kosit_many  # noqa: E402
 from nocap.prompt import mask_message, prompt_input, user_message  # noqa: E402
 from nocap.safexml import parse  # noqa: E402
 
@@ -94,47 +94,20 @@ def official_invoices() -> dict[str, tuple[str, bytes]]:
 
 @cache
 def official_reports() -> dict[str, bytes]:
-    """KoSIT's report for every official invoice, by short name. One container run for all."""
+    """KoSIT's report for every official invoice, by short name. One container run for all.
+
+    Same docker command as the app (nocap.kosit.run_kosit_many). A file without a usable report is
+    left out; the tests that use this check every name has one.
+    """
     invoices = official_invoices()
     subprocess.run(
         ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
     )
     with tempfile.TemporaryDirectory() as tmp:
-        in_dir, out = Path(tmp, "in"), Path(tmp, "out")
-        in_dir.mkdir()
-        out.mkdir()
-        # The container runs as its own non-root user (uid 10001); see test_broken.broken_reports.
-        out.chmod(0o777)
         for name, (_, xml) in invoices.items():
-            (in_dir / f"{name}.xml").write_bytes(xml)
-        # Exit code is non-zero by design: KoSIT rejects the ZUGFeRD profiles it has no scenario for.
-        subprocess.run(
-            [
-                "docker",
-                "run",
-                "--rm",
-                "--network",
-                "none",
-                "--read-only",
-                "--tmpfs",
-                "/tmp",
-                "--tmpfs",
-                "/jansi:exec,size=4m",
-                "-v",
-                f"{in_dir}:/in:ro",
-                "-v",
-                f"{out}:/out",
-                IMAGE,
-                *(f"/in/{name}.xml" for name in invoices),
-            ],
-            capture_output=True,
-            timeout=900,
-        )
-        return {
-            name: (out / f"{name}-report.xml").read_bytes()
-            for name in invoices
-            if (out / f"{name}-report.xml").exists()
-        }
+            Path(tmp, f"{name}.xml").write_bytes(xml)
+        runs = run_kosit_many((Path(tmp, f"{name}.xml") for name in invoices), timeout=900)
+    return {path.stem: run.report_xml for path, run in runs.items() if isinstance(run, KositRun)}
 
 
 class Leaks:
