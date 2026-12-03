@@ -13,9 +13,13 @@ and for each error the explanation `unavailable` (the UI then shows kosit_messag
    tests/test_broken.py use (one run each per process). Each result must validate against the
    contract's CheckResult and be complete; the totals are pinned so a change in what KoSIT or the
    detection says shows here.
+3. End to end, exactly what a user runs: `python -m nocap.result FILE` as its own process, no key in
+   its environment, real KoSIT in Docker, on one red invoice (business-rule errors) and one green.
+   Exit 0, the whole result on stdout, the one API-off line on stderr and nothing else there.
 """
 
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -30,13 +34,14 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from test_broken import broken_reports, docker_available  # noqa: E402
+from test_example_sources import SOURCES as KOSIT_SOURCES  # noqa: E402
 from test_openapi import load_spec, validator_for  # noqa: E402
 from test_prompt_official import XRECHNUNG, official_invoices, official_reports  # noqa: E402
 from test_zugferd_samples import fetch  # noqa: E402
 
 from nocap.explanation import Explanation  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
-from nocap.result import ApiOff, check_file, explainer_from_env, result_document  # noqa: E402
+from nocap.result import API_OFF, ApiOff, check_file, explainer_from_env, result_document  # noqa: E402
 
 UNAVAILABLE = Explanation.unavailable().model_dump(mode="json")
 BROKEN = ROOT / "data" / "broken"
@@ -165,6 +170,60 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
             },
         )
         self.assertEqual(errors, 43)  # every one of them `unavailable` (test above)
+
+
+class RealEntryPointTest(unittest.TestCase):
+    """The Phase 2 done-when "the app works with the API off", run the way a user runs it."""
+
+    def run_check(self, path: Path) -> tuple[dict[str, Any], str]:
+        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        proc = subprocess.run(
+            [sys.executable, "-m", "nocap.result", str(path), "--day", DAY.isoformat()],
+            cwd=ROOT / "backend",
+            capture_output=True,
+            env=env,
+            timeout=300,
+        )
+        stderr = proc.stderr.decode("utf-8", "replace")
+        self.assertEqual(proc.returncode, 0, stderr)
+        return json.loads(proc.stdout.decode("utf-8")), stderr
+
+    def test_python_m_nocap_result_without_a_key(self) -> None:
+        if not docker_available():
+            message = "needs Docker: the real entry point runs KoSIT in its container"
+            if os.environ.get("NOCAP_REQUIRE_SAMPLES") == "1":
+                raise AssertionError(message)
+            self.skipTest(message)
+        schema = validator_for(load_spec(), "/components/schemas/CheckResult")
+        cases = {
+            "result-invalid-vat-relevant.json": ("invalid", "vat_relevant_rule_error"),
+            "result-valid.json": ("valid", None),
+        }
+        for example, (outcome, reason) in cases.items():
+            path, report = KOSIT_SOURCES[example]
+            with self.subTest(path.name):
+                body, stderr = self.run_check(path)
+                self.assertNotIn("Traceback", stderr)
+                self.assertEqual(stderr.splitlines(), [API_OFF])
+                validation = body["validation"]
+                self.assertEqual((validation["outcome"], validation["invalid_reason"]), (outcome, reason))
+                severities = Counter(f["severity"] for f in body["findings"])
+                self.assertEqual(validation["counts"], {s: severities[s] for s in ("error", "warning", "information")})
+                self.assertEqual(severities["error"] > 0, outcome == "invalid")
+                for f in body["findings"]:
+                    self.assertTrue(f["kosit_message"].strip(), f["id"])
+                    self.assertEqual(f["explanation"], UNAVAILABLE if f["severity"] == "error" else None)
+                # The live KoSIT run says what the recorded report every other test uses says.
+                raw = (ROOT / "tests" / "fixtures" / "kosit-reports" / report).read_bytes()
+                recorded = check_file(
+                    path.name,
+                    path.read_bytes(),
+                    checked_on=DAY,
+                    validate=lambda xml, raw=raw: KositRun(parse_report(raw), raw, b""),
+                    explainer=explainer_from_env({}),
+                )
+                self.assertEqual(body, json.loads(json.dumps(recorded.body)))
+                schema.validate(result_document(ID, NOW, NOW, NOW, recorded))
 
 
 if __name__ == "__main__":

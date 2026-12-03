@@ -367,3 +367,13 @@ Chose: rebuild the laptop's environment on Python 3.12 from the hashed lock, ove
 Because: the lock file is compiled for 3.12, and a test result is only worth something if it ran
 on the version that ships. It is a local change only: no new dependency, about 3 minutes.
 Revisit when: the project moves to a newer Python in pyproject, the lock and CI together.
+
+## 2026-12-03 — "Works with the API off" is proved by the real command, not by an in-process fake
+Chose: run `python -m nocap.result` as its own process with no key and the real validator in
+Docker, and compare its output with the in-process result built from the stored validator report,
+over another in-process test with injected fakes
+Because: the in-process tests already showed the logic; what they couldn't show is that the
+command a user types starts, finds no key, says so once and still prints a complete result. Comparing
+with the stored report also catches stored reports drifting from what the live validator says.
+It costs about 15 s per CI run.
+Revisit when: there is an HTTP API (Phase 4); then the same proof runs through the endpoint.
