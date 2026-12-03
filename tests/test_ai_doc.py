@@ -8,6 +8,9 @@
 3. Every number and version the doc quotes equals the code's: versions, limits, model, counts.
 4. The prompt-caching answer (section 8): the minimum pinned to the docs page, the prompt size
    and the break-even recomputed from the code and the price table.
+5. The goal, clause by clause (section 10): one row per clause, in order, each naming at least one
+   test (which exists, by 1.); the API-off row names the end-to-end test; and the doc says a model
+   score is missing exactly as long as docs/EVAL.md has no measured model row.
 """
 
 import ast
@@ -168,6 +171,35 @@ class AiDocTest(unittest.TestCase):
 
     def test_says_no_real_call_yet(self) -> None:
         self.assertIn("No real API call has been made", TEXT)
+
+
+class GoalEvidenceTest(unittest.TestCase):
+    CLAUSES = ["Explanations in German", "... and in English", "Clear", "The app works with the API off"]
+
+    def section(self) -> str:
+        start = TEXT.index("## 10. ")
+        return TEXT[start : TEXT.index("\n## ", start + 1)]
+
+    def rows(self) -> list[list[str]]:
+        lines = [line for line in self.section().splitlines() if line.startswith("| ")]
+        return [[cell.strip() for cell in line.strip("|").split(" | ")] for line in lines[1:]]
+
+    def test_one_row_per_clause_each_with_a_test(self) -> None:
+        rows = self.rows()
+        self.assertEqual([row[0] for row in rows], self.CLAUSES)
+        for clause, proved, _ in rows:
+            with self.subTest(clause):
+                self.assertRegex(proved, PROVED_BY)
+
+    def test_api_off_is_proved_by_the_real_entry_point(self) -> None:
+        proved = self.rows()[-1][1]
+        self.assertIn("(`RealEntryPointTest.test_python_m_nocap_result_without_a_key`)", proved)
+
+    def test_says_a_model_score_is_missing_exactly_while_eval_md_has_none(self) -> None:
+        eval_md = (ROOT / "docs" / "EVAL.md").read_text(encoding="utf-8")
+        unmeasured = eval_md.count("TODO: not measured")
+        self.assertIn(unmeasured, (0, 2), "EVAL.md: one model measured, the other not? Update section 10")
+        self.assertEqual("are TODO" in self.section(), unmeasured == 2)
 
 
 if __name__ == "__main__":
