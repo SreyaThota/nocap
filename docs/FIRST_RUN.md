@@ -38,8 +38,12 @@ see whether Windows has it:
 py -3.12 --version
 ```
 
-If that says no suitable runtime was found, install Python 3.12 for Windows (64-bit, any 3.12.x)
-from python.org first; 3.13 or 3.14 are not what CI tests. Then:
+If that says no suitable runtime was found (with the newer Python install manager the words are
+`No runtime installed that matches 3.12. Try running "py install 3.12".`), install Python 3.12 for
+Windows (64-bit, any 3.12.x) first: `py install 3.12` where py offers it, otherwise from
+python.org. 3.13 or 3.14 are not what CI tests. Do not run the next lines until `py -3.12 --version`
+prints 3.12: without it the venv is never created and PowerShell only says
+`The module '.venv' could not be loaded`. Then:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -48,7 +52,7 @@ py -3.12 -m venv .venv
 ```
 
 The install downloads every package in the lock and checks each file against its SHA-256 in the
-lock, so nothing else gets in (about 2.5 minutes). pip may print a notice that a newer pip exists;
+lock, so nothing else gets in (2.5 to 4 minutes; 242 s on 2026-12-03). pip may print a notice that a newer pip exists;
 ignore it. The last line must print `Python 3.12.` and an anthropic version. If it prints 3.13 or
 3.14, delete `.venv` and create it again with `py -3.12`.
 
