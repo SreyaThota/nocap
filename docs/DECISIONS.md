@@ -506,7 +506,8 @@ everything, or leaving the four copies as they were
 Because: four copies of the same docker flags can drift apart without anyone noticing. The command-line
 check is the proof that "one official file validates from the command line", so it should stay exactly
 that. The test for the 86 official samples only needs "every report says accept", which the report says
-more precisely than one exit code for the whole batch (a failure can name the file). Status today: two
-copies are moved; the samples test is the next one, until then it is on the test's short list of
-exceptions, which may only shrink.
+more precisely than one exit code for the whole batch (a failure can name the file). Status: done on
+3 Dec. Three copies are moved, the command-line check is the only exception left, and a separate test
+checks that the command-line scripts (Makefile, validate.ps1) carry the same hardening flags as the
+app's command.
 Revisit when: the command-line check is no longer needed, or the validator gets a different entry point.

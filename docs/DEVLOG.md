@@ -354,3 +354,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   green, but validator/README.md still listed the old version, so the docs would have been wrong. It
   comes back together with the README change and a test that keeps the two in sync.
 - Number: 584 tests pass on main, exit code 0 (618 s locally).
+- Every test module is now type-checked strictly: the list of excluded test files is empty (it started
+  at 212 errors two days ago). The empty list and its test stay, so excluding a file again is a
+  visible change.
+- The test for the 86 official samples now runs through the app's own validator command and checks
+  that every single report says "accept", so a failure names the file instead of one exit code for
+  the whole batch. The command-line check from the first week is the only test with its own docker
+  command left, on purpose: it is the proof that a file validates from the command line.
+- A new test checks that the command-line scripts (Makefile, validate.ps1) use the same hardening flags
+  as the app (no network, read-only file system, the two temp folders). It reads the flags from the
+  app's code, so the test has no copy of its own that could drift. No difference found.
+- Number: 586 tests pass on main, exit code 0 (644 s locally).
