@@ -4,20 +4,30 @@
 # Third-party actions are pinned by commit SHA (a tag can be moved, a commit cannot).
 name: ci
 
+# The weekly schedule runs only the `audit` job (every other job has `if: github.event_name !=
+# 'schedule'`): the code did not change, but the advisory database did, so a new vulnerability in an
+# unchanged lock shows up within a week. GitHub runs schedules on the default branch (main) only,
+# notifies whoever last changed the cron line, and pauses them in a public repository after 60 days
+# without activity. workflow_dispatch runs everything by hand (Actions tab, "Run workflow").
 on:
   push:
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC; not on the hour, when GitHub delays many schedules
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# One group per ref and event: a push to main never cancels the weekly audit, or the other way round.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -30,6 +40,7 @@ jobs:
         run: .venv/bin/ruff format --config backend/pyproject.toml --check .
 
   types:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -56,7 +67,39 @@ jobs:
       - name: pip-audit (known vulnerabilities in the locked packages)
         run: .venv/bin/pip-audit --require-hashes --disable-pip -r backend/requirements.lock -r backend/requirements-dev.lock
 
+  # Fails when any commit in the repository's history contains something that looks like a secret
+  # (API keys, tokens, private keys: gitleaks' built-in rules). fetch-depth: 0 checks out every
+  # commit, so a key that was added and later deleted is still found. gitleaks is a single binary
+  # from its GitHub release, pinned by version and SHA-256 (not the gitleaks-action: it wraps the
+  # same binary and needs a licence key for repositories owned by an organisation). --redact keeps a
+  # found secret out of the CI log. Merge commits carry no diff of their own, so gitleaks reads the
+  # commits that add content (107 of 192 on 3 Dec 2026, the other 85 are merges). An allowlist entry (.gitleaks.toml or .gitleaksignore) needs a `# why` comment
+  # (tests/test_secrets_job.py).
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (checksum verified)
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tarball"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+      - name: gitleaks (every commit in the history)
+        run: |
+          "$RUNNER_TEMP/gitleaks" version
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --exit-code 1 .
+
   tests:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -100,11 +143,17 @@ jobs:
       # tests/ci.py fails on any skipped test: in CI, Docker, make and the samples must all be there.
       # CI is already "true" on GitHub runners; set here too because it is what makes ci.py strict
       # (without it, the known local skips like "make is not available" would be allowed).
+      # Runs under coverage.py, which keeps ci.py's exit code. Settings: [tool.coverage.*] in
+      # backend/pyproject.toml (only backend/nocap counts, only code in this one process).
       - name: Tests
         env:
           CI: "true"
           NOCAP_REQUIRE_SAMPLES: "1"
-        run: .venv/bin/python tests/ci.py
+        run: .venv/bin/python -m coverage run --rcfile=backend/pyproject.toml tests/ci.py
+
+      # Prints the per-module table and fails when the total is below fail_under (a floor, not a target).
+      - name: Coverage report
+        run: .venv/bin/python -m coverage report --rcfile=backend/pyproject.toml
 
       # Scores the explanation references and any committed model recordings. No API call.
       - name: Explanation eval (offline)

@@ -249,3 +249,13 @@ Fixed by: padding both versions with zeros. The operator test now pins pip's ans
 comparison with pip's own `SpecifierSet` over 108 spec/version pairs gave 0 differences.
 Lesson: a test that pins its own expectations needs those expectations checked against the real
 thing once, or it locks a mistake in.
+
+## 2026-12-03 — My fake key was not found by the secret scanner
+What happened: to prove the new gitleaks job can fail, I committed a made-up Anthropic key in a
+scratch repository. gitleaks said "no leaks found". The random part I had generated was shorter than
+the 93 characters its `anthropic-api-key` rule expects, so it simply didn't look like a key. With a
+full-length fake key it was found (`RuleID: anthropic-api-key`, the secret redacted in the output).
+Fixed by: testing with a realistic key before writing "an Anthropic key among them" in SECURITY.md.
+Nothing in the real repository was involved.
+Lesson: a "prove it goes red" test only counts if the bad input looks like the real thing. A
+scanner matching formats will miss a key of the wrong shape, real or fake.

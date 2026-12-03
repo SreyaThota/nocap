@@ -277,3 +277,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   vulnerability database and fails on any finding. First result: 0 known vulnerabilities. Ignoring
   an advisory needs a written reason, enforced by a test.
 - Number: 502 tests pass on main, on Python 3.12, exit code 0.
+- CI now measures test coverage: 95.8 % of `backend/nocap` with branch coverage, the same number
+  in CI and on the laptop. The floor is 95 %, so it can't quietly drop; nobody writes tests just to
+  raise it. The three least-covered files and why are written next to the setting.
+- Dependabot opens one pull request a week that moves the pinned GitHub Actions to their newest
+  release. Python packages stay manual: it can't regenerate our hashed lock files.
+- A new `secrets` CI job scans the whole git history with gitleaks (pinned version, checksum checked
+  before it runs). First scan: 0 findings. My first fake key didn't trigger it at all
+  (docs/FAILURES.md).
+- The dependency audit also runs every Monday on main without a push, so a new advisory on an
+  unchanged lock shows within a week.
+- Number: 525 tests pass on main, on Python 3.12, exit code 0; coverage 95.8 %.
