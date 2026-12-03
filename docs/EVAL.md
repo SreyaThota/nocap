@@ -162,6 +162,43 @@ checks, and what fails in the rest.
 The self-check proves the references, the word lists and the production guards agree with each
 other. If a guard gets stricter and rejects a reference, CI fails before any model is blamed.
 
+### What the eval does not cover
+
+32/32 above says nothing about the rules that have no case. Counted from
+[`backend/nocap/rule_texts.json`](../backend/nocap/rule_texts.json) (every rule of the pinned
+XRechnung configuration, read out of the validator image), the 32 cases and
+[`data/broken/cases.json`](../data/broken/cases.json); a test recomputes every number here
+([`tests/test_eval_scope.py`](../tests/test_eval_scope.py)), so it fails when a case or the
+configuration changes and this section doesn't.
+
+- **463** rules in the pinned configuration can report an error (flag `fatal`, which KoSIT reports
+  as an error; BR-51 is fatal in one syntax and a warning in the other and counts once). The
+  other 1,183 rules only ever report a warning or information.
+- **463 of 463** have an official text in rule_texts.json. That is by construction, not by effort:
+  the file is read out of the same configuration. Schema and XML errors (`cvc-*`, `generic-error`)
+  have no rule text at all; the model only sees KoSIT's masked message for those.
+- **27 of 463** (6 %) error-level rules are exercised by the eval: the 32 cases are 28 rule inputs
+  for 27 rules (BR-CO-16 twice, with and without `tolerated`), plus the 4 schema/XML inputs.
+  data/broken alone triggers 24 of them; the other 3 (BR-CL-10, BR-CL-13, BR-CL-21) come from
+  official samples where KoSIT tolerates them.
+
+A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 6 have a case.
+The five largest with **no case at all**, each with its first rule's official text:
+
+| Family | Error-level rules | First rule (official text) |
+|---|---|---|
+| BR | 58 | [BR-01]-An Invoice shall have a Specification identifier (BT-24). |
+| UBL-SR | 54 | [UBL-SR-01]-Contract identifier shall occur maximum once. |
+| CII-SR | 42 | [CII-SR-009] - GuidelineSpecifiedDocumentContextParameter must exist exactly once |
+| BR-DEC | 21 | [BR-DEC-01]-The allowed maximum number of decimals for the Document level allowance amount (BT-92) is 2. |
+| BR-O | 14 | [BR-O-01]-An Invoice that contains an Invoice line (BG-25), a Document level allowance (BG-20) or a Document level charge (BG-21) where the VAT category code (BT-151, BT-95 or BT-102) is "Not subject to VAT" shall contain exactly one VAT breakdown group (BG-23) with the VAT category code (BT-118) equal to "Not subject to VAT". |
+
+The biggest gap is BR, the core EN 16931 rules (mandatory fields such as the invoice number): a
+broken file that removes a mandatory field can hit the XML schema first (no invoice number in UBL
+is `cvc-complex-type.2.4.a`, not BR-02), so the BR rule never fires. The cases were chosen for VAT
+and German XRechnung fields (above), not for breadth, so a score on these 32 says how a model explains *those*
+rules, not KoSIT's errors in general.
+
 ### What did not work / limits
 
 - The first version had fewer cases than planned (22, not ~30), because the test files only
