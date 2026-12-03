@@ -497,3 +497,16 @@ container folder; verdicts, rule ids and every other message are identical. Maki
 possible with one output folder. The count makes sure the placeholder can't hide any new difference, and
 the app keeps checking each upload alone, so users never see the batched message.
 Revisit when: a validator update changes its messages, or the count stops matching.
+
+## 2026-12-03 — One docker command for the validator, with one deliberate exception
+Chose: every test that runs the validator goes through the app's own function (`nocap/kosit.py`), and a
+test fails if any other Python file builds a `docker run` command; the one exception is the command-line
+check from the first week, which keeps its own raw command and checks the process exit code; over moving
+everything, or leaving the four copies as they were
+Because: four copies of the same docker flags can drift apart without anyone noticing. The command-line
+check is the proof that "one official file validates from the command line", so it should stay exactly
+that. The test for the 86 official samples only needs "every report says accept", which the report says
+more precisely than one exit code for the whole batch (a failure can name the file). Status today: two
+copies are moved; the samples test is the next one, until then it is on the test's short list of
+exceptions, which may only shrink.
+Revisit when: the command-line check is no longer needed, or the validator gets a different entry point.

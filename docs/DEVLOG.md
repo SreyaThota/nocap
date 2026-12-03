@@ -343,3 +343,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Six more test modules are type-checked (strict errors in the remaining excluded tests: 123 -> 84),
   and the type checker uses the published hints for defusedxml too.
 - Number: 578 tests pass on main, exit code 0 (627 s locally).
+- Two more test helpers now start the validator through the app's own function instead of their own
+  copy of the docker command. A new test fails if any Python file builds its own `docker run`. It
+  found 4 copies, not 2: two of them check the process exit code, so I kept them as written exceptions
+  for now (docs/DECISIONS.md).
+- The image scan now says what it measured against: "Measured with Trivy 0.76.2, vulnerability DB v2
+  updated 2026-12-03T13:06:23Z", above the table. Same image, newer database: 115 known
+  vulnerabilities, 44 with a fix (17 with a fix this morning), still 0 critical and 0 high.
+- Did not merge Dependabot's first base-image update (alpine 3.22 -> 3.24 in the build stage): CI was
+  green, but validator/README.md still listed the old version, so the docs would have been wrong. It
+  comes back together with the README change and a test that keeps the two in sync.
+- Number: 584 tests pass on main, exit code 0 (618 s locally).
