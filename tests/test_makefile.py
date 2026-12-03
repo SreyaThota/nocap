@@ -6,6 +6,7 @@ Needs GNU make (and Docker for the real run); skipped (not passed) when they are
 e.g. on Windows without make. CI fails on any skip (tests/ci.py).
 """
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -57,6 +58,22 @@ class RootMakefileTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("cd backend && ../.venv/bin/python -m nocap.evaluation", proc.stdout)
         self.assertNotIn("record", proc.stdout)
+
+    def test_lock_keeps_the_pins_unless_told_to_upgrade(self) -> None:
+        cases = {
+            (): [],
+            ("UPGRADE=all",): ["--upgrade"],
+            ("UPGRADE=anthropic pydantic",): ["--upgrade-package", "anthropic", "--upgrade-package", "pydantic"],
+        }
+        for args, upgrade in cases.items():
+            with self.subTest(args=args):
+                proc = make("-n", "lock", *args)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                compiles = re.findall(r"pip-compile (.*?) pyproject\.toml", proc.stdout)
+                self.assertEqual(len(compiles), 2, proc.stdout)  # runtime lock and dev lock, both upgraded alike
+                for flags in compiles:
+                    words = flags.split()
+                    self.assertEqual([w for w in words if w.startswith("--upgrade") or w in upgrade], upgrade)
 
 
 @unittest.skipUnless(shutil.which("make") and docker_available(), "make or Docker is not available")
