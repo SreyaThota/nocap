@@ -324,3 +324,8 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   invoice. One start with all 26 files took 7 s. Decided to batch it in the tests (docs/DECISIONS.md).
 - Decided the image-scan gate: CI will fail on critical or high findings that have a fix (docs/DECISIONS.md).
 - Number: 561 tests pass on main, on Python 3.12, exit code 0 (530 s; slowest test 159 s).
+- Built the batched validator call for the tests: 26 broken invoices in one container take 8.4 s
+  instead of 148 s one by one. The test that compares it with the one-file call found 25 of 26 reports
+  identical and one message different (docs/FAILURES.md), so it is not used by the slow tests yet.
+- The type checker now uses the published type hints for PyYAML and jsonschema (dev-only packages,
+  pinned with hashes). 11 "no type hints here" exceptions in the tests are gone.

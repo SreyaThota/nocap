@@ -487,3 +487,13 @@ time is Java starting and loading the rules, not checking. The app still checks 
 start. Both functions build the same docker command from one place, and a test checks they give the
 same result for every broken file.
 Revisit when: the app ever checks several files at once (then it could use the same function).
+
+## 2026-12-03 — The batch-vs-single comparison ignores only the container file name
+Chose: when comparing the batched validator run with the one-file run, replace the container input path
+(`/in/<name>.xml`) with a placeholder in XML parse error messages only, and assert how many messages that
+touched; over changing the validator call so the names match, or dropping the batching
+Because: the only difference across 26 broken invoices is the file name the validator prints about its own
+container folder; verdicts, rule ids and every other message are identical. Making the names match isn't
+possible with one output folder. The count makes sure the placeholder can't hide any new difference, and
+the app keeps checking each upload alone, so users never see the batched message.
+Revisit when: a validator update changes its messages, or the count stops matching.

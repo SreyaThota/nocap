@@ -293,3 +293,14 @@ failed it as soon as both met.
 Fixed by: merging main into the second branch and typing that one file before merging it.
 Lesson: a check that covers the whole repository makes any concurrently merged new file a failure on the
 other branch. Whoever merges second fixes it; "every new test module is born typed" only holds from now on.
+
+## 2026-12-03 — The batched validator run gave one different error message
+Error: for the one broken invoice that isn't well-formed XML, the validator's message named the file
+inside the container: `IOException while reading resource /in/invoice-20.xml: SXXP0003 ...` in the batch,
+`/in/invoice.xml` when checked alone. The other 25 of 26 reports were identical (verdict, rule ids, messages).
+Tried: giving every batched file the same name in its own folder. It doesn't work: the validator writes
+all reports into one output folder, named after the input file, so they would overwrite each other.
+Fixed by: not yet merged. The comparison will ignore exactly that container file name, only in XML
+parse errors, and count how often it did, so it can't hide a new difference (docs/DECISIONS.md).
+Lesson: "same result" needs a definition before the test is written. The comparison test was written
+first and stopped the change instead of being quietly loosened.
