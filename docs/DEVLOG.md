@@ -329,3 +329,17 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   identical and one message different (docs/FAILURES.md), so it is not used by the slow tests yet.
 - The type checker now uses the published type hints for PyYAML and jsonschema (dev-only packages,
   pinned with hashes). 11 "no type hints here" exceptions in the tests are gone.
+- Merged the batched validator call for the three slowest tests. Locally: the broken-invoice rule
+  text test 148 s -> 14 s, the example-source check 45 s -> 12 s, the evaluation inputs 38 s -> 18 s.
+  The new test that compares batched and single runs for all 26 broken invoices takes about 2 minutes
+  itself, so the CI tests job went from 7:10 to 5:21, not more. The app still checks one upload per
+  validator start.
+- The image scan is now a gate: CI fails on a critical or high finding that has a fixed version.
+  To be sure it works, I lowered it to medium on a throwaway commit, watched it fail, and reverted.
+  It also runs in the weekly Monday job, and Dependabot now proposes new builds of the validator's
+  base images (same tag, never a new Java major version). Surprise: the same image showed 112 known
+  vulnerabilities one run and 115 ten minutes later. Trivy downloads its database on every run, so
+  the count can change without our code changing.
+- Six more test modules are type-checked (strict errors in the remaining excluded tests: 123 -> 84),
+  and the type checker uses the published hints for defusedxml too.
+- Number: 578 tests pass on main, exit code 0 (627 s locally).

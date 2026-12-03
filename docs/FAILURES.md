@@ -300,7 +300,8 @@ inside the container: `IOException while reading resource /in/invoice-20.xml: SX
 `/in/invoice.xml` when checked alone. The other 25 of 26 reports were identical (verdict, rule ids, messages).
 Tried: giving every batched file the same name in its own folder. It doesn't work: the validator writes
 all reports into one output folder, named after the input file, so they would overwrite each other.
-Fixed by: not yet merged. The comparison will ignore exactly that container file name, only in XML
-parse errors, and count how often it did, so it can't hide a new difference (docs/DECISIONS.md).
+Fixed by: the comparison ignores exactly that container file name, only in XML parse errors, and
+asserts how often it did (today once, for the one file that isn't well-formed XML), so it can't hide
+a new difference (docs/DECISIONS.md). Merged on 3 Dec with all 26 files compared in CI.
 Lesson: "same result" needs a definition before the test is written. The comparison test was written
 first and stopped the change instead of being quietly loosened.
