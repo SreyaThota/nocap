@@ -17,10 +17,16 @@
 #                (from backend/; step by step in docs/FIRST_RUN.md)
 # make lock      regenerate both lock files after editing backend/pyproject.toml. Runs pip-compile
 #                inside the pinned Python 3.12 image, so the pins match CI, not the laptop's Python.
+#                pip-compile keeps every pin that is already in a lock, so this alone updates nothing:
+#                make lock UPGRADE=all            every package to its newest allowed version
+#                make lock UPGRADE="anthropic"    only the named packages (and what they need)
+#                Step by step, also for Windows without make: backend/README.md
 
 PYTHON_IMAGE := python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
 PIP_TOOLS    := pip-tools==7.7.0
 COMPILE      := pip-compile -q --strip-extras --generate-hashes --allow-unsafe
+UPGRADE      :=
+UPGRADE_ARGS := $(if $(filter all,$(UPGRADE)),--upgrade,$(foreach p,$(UPGRADE),--upgrade-package $(p)))
 
 .PHONY: validate validator-image samples venv lint types lock cost-report eval
 
@@ -55,5 +61,5 @@ eval:
 lock:
 	docker run --rm -v "$(CURDIR)/backend":/src -w /src $(PYTHON_IMAGE) sh -c '\
 		pip install -q --root-user-action=ignore "$(PIP_TOOLS)" && \
-		$(COMPILE) -o requirements.lock pyproject.toml && \
-		$(COMPILE) --extra dev -o requirements-dev.lock pyproject.toml'
+		$(COMPILE) $(UPGRADE_ARGS) -o requirements.lock pyproject.toml && \
+		$(COMPILE) $(UPGRADE_ARGS) --extra dev -o requirements-dev.lock pyproject.toml'

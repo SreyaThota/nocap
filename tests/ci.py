@@ -27,6 +27,7 @@ KNOWN_LOCAL_SKIPS: dict[str, str] = {
     "test_makefile.RootMakefileTest.test_cost_report_reads_the_log_by_absolute_path": "make is not available",
     "test_makefile.RootMakefileTest.test_cost_report_without_a_log_fails_with_usage": "make is not available",
     "test_makefile.RootMakefileTest.test_eval_scores_offline_from_backend": "make is not available",
+    "test_makefile.RootMakefileTest.test_lock_keeps_the_pins_unless_told_to_upgrade": "make is not available",
     "test_makefile.RootMakefileTest.test_missing_file_argument_fails_with_usage": "make is not available",
     "test_makefile.RootMakefileTest.test_relative_file_is_mounted_from_its_absolute_folder": "make is not available",
     "test_makefile.RootMakefileRealRunTest.test_validate_writes_reports_into_a_new_out_folder": (

@@ -37,7 +37,7 @@ def fake_result(run: int, skips: dict[str, str], failures: int = 0, errors: int 
 class LocalRunTest(unittest.TestCase):
     def test_all_known_skips_with_their_reason_exit_0(self) -> None:
         code, lines = ci.verdict(fake_result(446, dict(ci.KNOWN_LOCAL_SKIPS)), ci=False)
-        self.assertEqual((code, lines), (0, ["446 run, OK, 7 known local skips"]))
+        self.assertEqual((code, lines), (0, ["446 run, OK, 8 known local skips"]))
 
     def test_no_skips_exit_0(self) -> None:
         self.assertEqual(ci.verdict(fake_result(10, {}), ci=False), (0, ["10 run, OK, 0 known local skips"]))
@@ -86,7 +86,7 @@ class CiRunTest(unittest.TestCase):
     def test_every_known_skip_counts_in_ci(self) -> None:
         code, lines = ci.verdict(fake_result(446, dict(ci.KNOWN_LOCAL_SKIPS)), ci=True)
         self.assertEqual(code, 1)
-        self.assertEqual(lines[-1], "446 run, FAILED: 0 failures, 0 errors, 7 skips not allowed")
+        self.assertEqual(lines[-1], "446 run, FAILED: 0 failures, 0 errors, 8 skips not allowed")
 
     def test_no_skips_in_ci_exit_0(self) -> None:
         self.assertEqual(ci.verdict(fake_result(446, {}), ci=True), (0, ["446 run, OK, 0 known local skips"]))

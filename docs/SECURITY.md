@@ -223,4 +223,6 @@ full commit SHA with its version as a comment, and Dependabot changes both toget
 ([`tests/test_dependabot.py`](../tests/test_dependabot.py),
 `test_every_action_is_pinned_to_a_sha_with_its_version`). It only opens pull requests; CI runs on each,
 and nothing merges without review. Python packages are not updated by Dependabot: it would not
-regenerate our hashed lock files, so they are updated by hand with `make lock`.
+regenerate our hashed lock files, so they are updated by hand with `make lock UPGRADE=...` (plain
+`make lock` keeps every pin): step by step, with what to check in the diff, in
+[`backend/README.md`](../backend/README.md#updating-python-packages-by-hand).
