@@ -3,6 +3,9 @@
 KoSIT is the only judge of validity. This module never decides validity itself: `assessment`
 is copied from the report, and `outcome` / `invalid_reason` are derived from it with the rules
 written down in contracts (tests/test_contract_examples.py on be/P0-10).
+
+The app validates with run_kosit (one upload, one container). run_kosit_many exists for tests
+and batch checks only: same docker command, many files in one container.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -225,59 +229,118 @@ class KositRun:
     report_html: bytes
 
 
+def _docker_run(
+    in_dir: Path, out_dir: Path, names: list[str], *, image: str, timeout: float
+) -> subprocess.CompletedProcess[str]:
+    """The one docker command for KoSIT (no network, read-only, non-root, pinned image).
+
+    run_kosit and run_kosit_many both call this, so their flags and mounts can't drift apart.
+    `names` are our own fixed file names inside in_dir, never a user's file name.
+    """
+    # The container runs as its own non-root user (uid 10001), not as us. On Linux it can only
+    # use the mounts if they are open to "other". That is safe because the temp folder around
+    # them stays 0700: other users on the host can't reach anything inside it, only the container
+    # (which gets in/ and out/ mounted directly) can. Docker Desktop on Windows ignores these bits.
+    in_dir.chmod(0o755)
+    for name in names:
+        (in_dir / name).chmod(0o644)
+    out_dir.chmod(0o777)
+    try:
+        return subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--read-only",
+                "--tmpfs",
+                "/tmp",
+                "--tmpfs",
+                "/jansi:exec,size=4m",
+                "-v",
+                f"{in_dir}:/in:ro",
+                "-v",
+                f"{out_dir}:/out",
+                image,
+                *(f"/in/{name}" for name in names),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise KositError(f"validator timed out after {timeout:.0f} s") from exc
+
+
+def _read_run(out_dir: Path, name: str, proc: subprocess.CompletedProcess[str]) -> KositRun:
+    """KoSIT's reports for one input file (`name` without .xml). KositError if there is no usable one."""
+    report_xml = out_dir / f"{name}-report.xml"
+    if not report_xml.exists():
+        raise KositError(f"validator wrote no report (exit {proc.returncode}): {proc.stderr[-500:]}")
+    data = report_xml.read_bytes()
+    html_path = out_dir / f"{name}-report.html"
+    html = html_path.read_bytes() if html_path.exists() else b""
+    return KositRun(report=parse_report(data), report_xml=data, report_html=html)
+
+
+def _dirs(tmp: str) -> tuple[Path, Path]:
+    in_dir, out_dir = Path(tmp, "in"), Path(tmp, "out")
+    in_dir.mkdir()
+    out_dir.mkdir()
+    return in_dir, out_dir
+
+
 def run_kosit(path: Path, *, image: str = IMAGE, timeout: float = 180) -> KositRun:
     """Validate one XML file with the pinned validator image (no network, read-only, non-root).
 
-    The file is copied into a fresh folder under a fixed name, so the uploaded file name never
-    reaches the docker command line. Raises KositError if Docker or the validator fails; a
-    rejected invoice is a normal result, not an exception.
+    This is the app's path: one upload = one file = one container. The file is copied into a
+    fresh folder under a fixed name, so the uploaded file name never reaches the docker command
+    line. Raises KositError if Docker or the validator fails; a rejected invoice is a normal
+    result, not an exception.
     """
     if shutil.which("docker") is None:
         raise KositError("docker is not installed")
     with tempfile.TemporaryDirectory(prefix="nocap-kosit-") as tmp:
-        in_dir, out_dir = Path(tmp, "in"), Path(tmp, "out")
-        in_dir.mkdir()
-        out_dir.mkdir()
+        in_dir, out_dir = _dirs(tmp)
         shutil.copyfile(path, in_dir / "invoice.xml")
-        # The container runs as its own non-root user (uid 10001), not as us. On Linux it can only
-        # use the mounts if they are open to "other". That is safe because `tmp` itself stays 0700:
-        # other users on the host can't reach anything inside it, only the container (which gets
-        # in/ and out/ mounted directly) can. Docker Desktop on Windows ignores these bits.
-        in_dir.chmod(0o755)
-        (in_dir / "invoice.xml").chmod(0o644)
-        out_dir.chmod(0o777)
-        try:
-            proc = subprocess.run(
-                [
-                    "docker",
-                    "run",
-                    "--rm",
-                    "--network",
-                    "none",
-                    "--read-only",
-                    "--tmpfs",
-                    "/tmp",
-                    "--tmpfs",
-                    "/jansi:exec,size=4m",
-                    "-v",
-                    f"{in_dir}:/in:ro",
-                    "-v",
-                    f"{out_dir}:/out",
-                    image,
-                    "/in/invoice.xml",
-                ],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise KositError(f"validator timed out after {timeout:.0f} s") from exc
-        report_xml = out_dir / "invoice-report.xml"
-        if not report_xml.exists():
-            raise KositError(f"validator wrote no report (exit {proc.returncode}): {proc.stderr[-500:]}")
-        data = report_xml.read_bytes()
-        html_path = out_dir / "invoice-report.html"
-        html = html_path.read_bytes() if html_path.exists() else b""
-    return KositRun(report=parse_report(data), report_xml=data, report_html=html)
+        proc = _docker_run(in_dir, out_dir, ["invoice.xml"], image=image, timeout=timeout)
+        return _read_run(out_dir, "invoice", proc)
+
+
+def run_kosit_many(
+    paths: Iterable[Path], *, image: str = IMAGE, timeout: float = 600
+) -> dict[Path, KositRun | KositError]:
+    """Validate many files in ONE container. For tests and batch checks only; the app uses run_kosit.
+
+    Why: a container start (JVM + loading the XRechnung configuration) takes a few seconds, the
+    check itself milliseconds, so 26 files in one run instead of 26 runs saves minutes in CI.
+    Same docker command as run_kosit (_docker_run). KoSIT's exit code here is the number of
+    rejected files, so it says nothing about success: each file is judged by its own report. A
+    file that can't be copied or gets no usable report is a KositError for that file only, the
+    others keep their results. Docker missing or the whole run timing out raises KositError.
+    """
+    if shutil.which("docker") is None:
+        raise KositError("docker is not installed")
+    unique = list(dict.fromkeys(paths))
+    results: dict[Path, KositRun | KositError] = {}
+    with tempfile.TemporaryDirectory(prefix="nocap-kosit-") as tmp:
+        in_dir, out_dir = _dirs(tmp)
+        names: dict[Path, str] = {}
+        for i, path in enumerate(unique):
+            try:
+                shutil.copyfile(path, in_dir / f"invoice-{i}.xml")
+            except OSError as exc:
+                results[path] = KositError(f"could not read {path.name}: {exc.strerror or exc}")
+                continue
+            names[path] = f"invoice-{i}"
+        if names:
+            proc = _docker_run(in_dir, out_dir, [f"{n}.xml" for n in names.values()], image=image, timeout=timeout)
+            for path, name in names.items():
+                try:
+                    results[path] = _read_run(out_dir, name, proc)
+                except KositError as exc:
+                    results[path] = exc
+    return {path: results[path] for path in unique}
