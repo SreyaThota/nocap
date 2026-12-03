@@ -23,6 +23,7 @@ dev = [
     "jsonschema>=4.23",    # check contracts/examples/*.json against the OpenAPI 3.1 schemas
     "ruff>=0.8",           # lint + format check
     "mypy>=1.13",          # type check backend/
+    "pip-audit>=2.7",      # CI audit job: known vulnerabilities (CVEs) in the locked packages
 ]
 
 [tool.setuptools.packages.find]

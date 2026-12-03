@@ -40,6 +40,22 @@ jobs:
         working-directory: backend
         run: ../.venv/bin/mypy
 
+  # Fails when any package in the locks has a known vulnerability (PyPI advisory database, via
+  # pip-audit). --disable-pip: nothing is resolved or installed for the check, the locks already
+  # name every package and version, and --require-hashes refuses a lock line without its hashes.
+  # It knows only published advisories for PyPI packages; it does not look at our own code.
+  # To ignore an advisory, add `--ignore-vuln ID` and a comment line `# ID: why` right here
+  # (tests/test_audit_job.py fails on an ignore without a reason).
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install locked dev tools
+        run: make venv
+      - name: pip-audit (known vulnerabilities in the locked packages)
+        run: .venv/bin/pip-audit --require-hashes --disable-pip -r backend/requirements.lock -r backend/requirements-dev.lock
+
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
