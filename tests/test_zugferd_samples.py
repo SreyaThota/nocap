@@ -22,12 +22,14 @@ import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 ZUGFERD = ROOT / "data" / "samples" / "zugferd"
 
 _spec = importlib.util.spec_from_file_location("zugferd_fetch", ZUGFERD / "fetch.py")
+assert _spec and _spec.loader
 fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fetch)
 
@@ -64,6 +66,7 @@ def profile_urn_in_xml(xml: Path) -> str:
     element = ET.parse(xml).find(
         "rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", CII_NS
     )
+    assert element is not None and element.text is not None, f"no profile URN in {xml}"
     return element.text.strip()
 
 
@@ -122,6 +125,8 @@ class FetchSafetyTest(unittest.TestCase):
 
 
 class DownloadedSamplesTest(unittest.TestCase):
+    sources: list[dict[str, Any]]
+
     @classmethod
     def setUpClass(cls) -> None:
         missing = fetch.problems()

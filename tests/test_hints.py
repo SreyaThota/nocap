@@ -203,6 +203,8 @@ class DuplicateHintTest(unittest.TestCase):
 class RealFilesTest(unittest.TestCase):
     """Every official invoice NoCap can parse, checked on its own issue date."""
 
+    parsed: dict[str, Invoice]
+
     @classmethod
     def setUpClass(cls) -> None:
         missing = fetch.problems()
@@ -211,7 +213,7 @@ class RealFilesTest(unittest.TestCase):
             if os.environ.get("NOCAP_REQUIRE_SAMPLES") == "1":
                 raise AssertionError(message)
             raise unittest.SkipTest(message)
-        cls.parsed: dict[str, Invoice] = {}
+        cls.parsed = {}
         for path in sorted(XRECHNUNG.rglob("*.xml")) + sorted(fetch.FILES.rglob("*.pdf")):
             d = detect(path.read_bytes())
             if d.xml is not None and d.syntax is not None:

@@ -107,7 +107,9 @@ def flat(data: object, prefix: str = "") -> dict[str, object]:
 def comparable(invoice: Invoice) -> dict[str, object]:
     data = flat(invoice.model_dump(exclude={"syntax"}))
     for name in _OPTIONAL_TOTALS:
-        data[f"totals.{name}"] = zero(data[f"totals.{name}"])  # type: ignore[arg-type]
+        value = data[f"totals.{name}"]
+        assert value is None or isinstance(value, Decimal), (name, value)
+        data[f"totals.{name}"] = zero(value)
     return data
 
 
@@ -318,6 +320,8 @@ class ZugferdTest(unittest.TestCase):
     # charges in the model, so BR-CO-12 can't be recomputed from the model for these two files.
     LOGISTICS_CHARGES = {"X11_01_Kostenrechnung_fx.pdf", "X19_01_Warenrechnung_fx.pdf"}
 
+    parsed: dict[str, tuple[str | None, Invoice, bytes]]
+
     @classmethod
     def setUpClass(cls) -> None:
         missing = fetch.problems()
@@ -326,7 +330,7 @@ class ZugferdTest(unittest.TestCase):
             if os.environ.get("NOCAP_REQUIRE_SAMPLES") == "1":
                 raise AssertionError(message)
             raise unittest.SkipTest(message)
-        cls.parsed: dict[str, tuple[str | None, Invoice, bytes]] = {}
+        cls.parsed = {}
         for pdf in sorted(fetch.FILES.rglob("*.pdf")):
             d = detect(pdf.read_bytes())
             if d.xml is not None:
