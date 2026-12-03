@@ -65,9 +65,10 @@ source_pkgs = ["nocap"]
 branch = true
 
 [tool.coverage.report]
-# A floor, not a target: the measured CI total rounded down to a whole percent (P2-53). It stops the
-# number from quietly falling; nobody writes a test just to raise it. Raise it by hand when real tests do.
-fail_under = 95
+# A floor, not a target: the measured CI total rounded down to a whole percent (P2-53: 95.8 %,
+# P2-59: 96.2 %). It stops the number from quietly falling; nobody writes a test just to raise it.
+# Raise it by hand when real tests do.
+fail_under = 96
 show_missing = false
 skip_covered = false
 precision = 1

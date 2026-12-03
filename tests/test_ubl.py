@@ -276,6 +276,41 @@ class UnreadableAndHostileTest(unittest.TestCase):
                 self.assertEqual(inv.totals.payable, Decimal(value))
                 self.assertEqual(inv.unreadable, ())
 
+    def test_unreadable_charge_indicator_keeps_the_amount_and_names_both_bts(self) -> None:
+        data = (XRECHNUNG / "standard" / "02.01a-INVOICE_ubl.xml").read_bytes()  # one charge, one allowance
+        tag = "<cbc:ChargeIndicator>{}</cbc:ChargeIndicator>"
+        for bad in ("nein", "False", "no", "2", "true false"):  # xs:boolean is lower case true/false/1/0 only
+            with self.subTest(bad):
+                inv = parse_ubl(edit(data, tag.format("false"), tag.format(bad)))
+                charge, allowance = inv.allowances_charges
+                self.assertIs(charge.is_charge, True)
+                self.assertIsNone(allowance.is_charge)  # never guessed as allowance or charge
+                self.assertEqual((allowance.amount, allowance.reason), (Decimal("0"), "Fixed long term"))
+                self.assertEqual(inv.unreadable, ("BG-20/BG-21",))
+        # With the indicator unreadable, a broken amount or rate names both BTs it could be.
+        allowance_block = "\r\n".join(  # the official sample uses CRLF
+            [
+                "Fixed long term</cbc:AllowanceChargeReason>",
+                "      <cbc:MultiplierFactorNumeric>0</cbc:MultiplierFactorNumeric>",
+                '      <cbc:Amount currencyID="EUR">{}</cbc:Amount>',
+                '      <cbc:BaseAmount currencyID="EUR">0</cbc:BaseAmount>',
+                "      <cac:TaxCategory>",
+                "      <cbc:ID>E</cbc:ID>",
+                "          <cbc:Percent>{}</cbc:Percent>",
+            ]
+        )
+        broken = edit(data, tag.format("false"), tag.format("nein"))
+        broken = edit(broken, allowance_block.format("0", "0"), allowance_block.format("0,00", "0 %"))
+        inv = parse_ubl(broken)
+        self.assertIsNone(inv.allowances_charges[1].amount)
+        self.assertEqual(inv.unreadable, ("BG-20/BG-21", "BT-92/BT-99", "BT-96/BT-103"))
+        # xs:boolean forms that are fine; an empty element counts as missing, like every other field
+        for good, value in (("0", False), ("1", True), (" false ", False), ("", None)):
+            with self.subTest(good):
+                inv = parse_ubl(edit(data, tag.format("false"), tag.format(good)))
+                self.assertIs(inv.allowances_charges[1].is_charge, value)
+                self.assertEqual(inv.unreadable, ())
+
     def test_impossible_or_non_iso_dates_are_unreadable(self) -> None:
         data = SAMPLE_01_01A.read_bytes()
         for bad in ("2016-02-30", "20160404", "2016-W14-1", "04.04.2016"):
