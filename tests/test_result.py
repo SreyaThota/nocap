@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from jsonschema import Draft202012Validator  # type: ignore[import-untyped]  # types-jsonschema not locked
+    from jsonschema import Draft202012Validator
 except ImportError as exc:  # pragma: no cover - only without the dev lock
     raise unittest.SkipTest(f"needs the dev dependencies (make venv): {exc}") from exc
 
