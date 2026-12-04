@@ -80,8 +80,7 @@ class DraftText(BaseModel):
 
 
 class ExplanationDraft(BaseModel):
-    """The model's answer (or a written reference), before our checks. Becomes an Explanation only
-    through ready()."""
+    """The model's answer, before our checks. Becomes an Explanation only through ready()."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -90,6 +89,7 @@ class ExplanationDraft(BaseModel):
     en: DraftText
 
     def ready(self, source: Source = "model") -> Explanation:
+        # A written reference (nocap.written) has the same shape and becomes ready with source="reference".
         return Explanation(
             status="ready",
             source=source,
