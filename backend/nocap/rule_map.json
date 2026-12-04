@@ -285,6 +285,30 @@
       "category_source": null,
       "affects": {},
       "reason": "XRechnung rule on the Skonto format inside BT-20 payment terms. BT-20 is not in the table and BT-115 appears only on the conditional Endrechnung row. BMF 2026 Rn. 23 (L-18) speaks of EN 16931 core rules only, so we do not call it 'other' without a source."
+    },
+    "BR-27": {
+      "layer": "en16931",
+      "rule_terms": ["BT-146"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Forbids a negative item net price. BT-146 is on the Nr. 7 row, but the rule fails on the sign of a price that is there, not on a missing or inconsistent Entgelt; the line amount (BT-131) can still be right. In doubt."
+    },
+    "BR-30": {
+      "layer": "en16931",
+      "rule_terms": ["BT-134", "BT-135"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks the order of the invoice line period dates (BT-134, BT-135). They are on none of the rows read into this map, but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18."
+    },
+    "BR-62": {
+      "layer": "en16931",
+      "rule_terms": ["BT-34"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks that the seller electronic address (BT-34) has a scheme identifier. BT-34 is on none of the rows read into this map, but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18."
     }
   }
 }

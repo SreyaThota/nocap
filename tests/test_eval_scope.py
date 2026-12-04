@@ -137,6 +137,19 @@ class EvalScopeTest(unittest.TestCase):
         self.assertIn(f"data/broken alone triggers {len(from_broken)} of them", self.doc)
         self.assertIn(f"the other {len(elsewhere)} ({', '.join(elsewhere)})", self.doc)
 
+    def test_broken_files_beyond_the_eval(self) -> None:
+        # data/broken is the test data; the eval is the part of it with a checked reference.
+        broken = broken_rule_ids() & self.errors
+        beyond = sorted(broken - set(self.inputs), key=_natural)
+        in_eval = len(broken) - len(beyond)
+        share = f"**{len(broken)} of {len(self.errors)}** error-level rules are triggered by data/broken"
+        self.assertIn(share, self.doc)
+        self.assertIn(f"The {len(beyond)} beyond the eval's {in_eval} are {', '.join(beyond)}", self.doc)
+        core = [r for r in beyond if family(r) == "BR"]
+        size = sum(1 for r in self.errors if family(r) == "BR")
+        flat = " ".join(self.doc.split())
+        self.assertIn(f"data/broken now has a file for {len(core)} of its {size} rules", flat)
+
     def test_family_counts(self) -> None:
         families = {family(r) for r in self.errors}
         covered = {family(r) for r in set(self.inputs) & self.errors}
@@ -155,6 +168,27 @@ class EvalScopeTest(unittest.TestCase):
         self.assertEqual(family("BR-DE-CVD-06-a"), "BR-DE-CVD")
         self.assertEqual(family("PEPPOL-EN16931-R054"), "PEPPOL-EN16931")
         self.assertEqual(family("CII-SR-009"), "CII-SR")
+
+
+class WrittenCoverageTest(unittest.TestCase):
+    """EVAL.md "Baseline": how many error-level rules get a written explanation with the API off
+    (nocap.written: only ticked business-rule cases, see `checked` in references.json)."""
+
+    def test_written_coverage_line(self) -> None:
+        data = _load(REFERENCES)
+        cases, checked = data["cases"], data["checked"]
+        assert isinstance(cases, list) and isinstance(checked, list)
+        business = [c for c in cases if c["input"]["step"] == "business_rules"]
+        now = {c["input"]["rule_id"] for c in business if c["id"] in checked} & error_rules()
+        most = {c["input"]["rule_id"] for c in business} & error_rules()
+        twice = sorted(r for r, n in Counter(c["input"]["rule_id"] for c in business).items() if n > 1)
+        total = len(error_rules())
+        text = " ".join(DOC.read_text(encoding="utf-8").split())
+        self.assertIn(f"**{len(now)} of {total}** error-level rules get a written explanation today", text)
+        self.assertIn(f"({len(checked)} cases ticked)", text)
+        self.assertIn(f"at most **{len(most)} of {total}** once all {len(business)} business-rule cases", text)
+        self.assertIn(f"({', '.join(twice)} is two cases)", text)
+        self.assertIn(f"The {len(cases) - len(business)} schema/XML cases never get one", text)
 
 
 if __name__ == "__main__":

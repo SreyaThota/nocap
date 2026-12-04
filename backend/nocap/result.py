@@ -6,9 +6,12 @@ the invoice summary from the XML → headline from the verdict (nocap.headline, 
 template, no model) → explain each error → sanity hints → JSON.
 
 KoSIT decides validity; this module only copies its verdict. Explanations come from an Explainer.
-With the API off (ApiOff, the default) every error's explanation is `unavailable` and the UI shows
-KoSIT's own message; everything else in the result is the same. An explainer that fails also gives
-`unavailable`: an explanation is help on top of the result, so it can never cost the user the result.
+With the API off (ApiOff, the default) an error's explanation is `unavailable` and the UI shows
+KoSIT's own message, unless Sreya has checked a written explanation for exactly that rule input
+(nocap.written, `source: reference`); everything else in the result is the same. With the API on,
+the model answers first and the written explanation is only the fallback. An explainer that fails
+also gives `unavailable`: an explanation is help on top of the result, so it can never cost the
+user the result.
 
 Sanity hints (nocap.hints, Proposal 4) sit next to the findings and never change the colour. They
 depend on the day of the check, so the caller passes that day; a file decided before KoSIT gets none
@@ -49,6 +52,7 @@ from nocap.kosit import Finding, KositError, KositRun, run_kosit
 from nocap.model import Invoice
 from nocap.summary import invoice_summary, specification
 from nocap.ubl import parse_ubl
+from nocap.written import ModelThenReference, ReferenceExplainer
 
 logger = logging.getLogger("nocap.result")
 
@@ -58,28 +62,36 @@ class Explainer(Protocol):
 
 
 class ApiOff:
-    """No API key: nothing leaves NoCap, and every error is shown with KoSIT's own message."""
+    """No API key: nothing leaves NoCap. An error gets its checked written explanation if `written`
+    has one (nocap.written), otherwise `unavailable` and the UI shows KoSIT's own message."""
+
+    def __init__(self, written: ReferenceExplainer | None = None) -> None:
+        self.written = written
 
     def explain(self, finding: Finding) -> Explanation:
-        return Explanation.unavailable()
+        return self.written.explain(finding) if self.written else Explanation.unavailable()
 
 
-def explainer_from_env(env: Mapping[str, str] = os.environ) -> Explainer:
+def explainer_from_env(env: Mapping[str, str] = os.environ) -> ApiOff | ModelThenReference:
     """ANTHROPIC_API_KEY set → Claude (model from NOCAP_MODEL); not set → ApiOff. Nothing else turns it on.
+
+    Both fall back to the checked written explanations (nocap.written, references.json `checked`).
 
     The SDK is imported only here, after the key check, so a NoCap without a key never loads it.
     Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache) and
     logs one cost line per request (nocap.costs).
     """
+    written = ReferenceExplainer.from_file()
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
-        return ApiOff()
+        return ApiOff(written)
     from nocap.cache import ExplanationCache
     from nocap.claude import DEFAULT_MODEL, ClaudeExplainer
     from nocap.costs import log_call
 
     model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-    return ClaudeExplainer.from_key(key, model=model, cache=ExplanationCache.from_env(env), on_call=log_call)
+    claude = ClaudeExplainer.from_key(key, model=model, cache=ExplanationCache.from_env(env), on_call=log_call)
+    return ModelThenReference(claude, written)
 
 
 Validate = Callable[[bytes], KositRun]
@@ -268,7 +280,10 @@ def _last_sunday_0100_utc(year: int, month: int) -> datetime:
 
 
 # The one line on stderr when no key is set; stdout stays pure JSON.
-API_OFF = "API off (no ANTHROPIC_API_KEY): every error is shown with KoSIT's own message"
+API_OFF = (
+    "API off (no ANTHROPIC_API_KEY): an error gets a hand-checked written explanation where one exists,"
+    " otherwise KoSIT's own message"
+)
 
 
 def main(

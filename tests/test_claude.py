@@ -50,6 +50,7 @@ from nocap.explanation import MAX_TEXT, Explanation, output_schema  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
 from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_input, user_message  # noqa: E402
 from nocap.result import ApiOff, check_file, explainer_from_env  # noqa: E402
+from nocap.written import ModelThenReference  # noqa: E402
 
 PATH, REPORT = KOSIT_SOURCES["result-invalid-vat-relevant.json"]
 REPORT_XML = (REPORTS / REPORT).read_bytes()
@@ -57,7 +58,7 @@ FINDING = next(f for f in parse_report(REPORT_XML).findings if f.severity == "er
 
 # A draft that passes the guards for FINDING (BR-S-02); see tests/test_guards.py.
 TEXT = DRAFT["en"]
-READY = Explanation.model_validate({"status": "ready", **DRAFT})
+READY = Explanation.model_validate({"status": "ready", "source": "model", **DRAFT})
 UNAVAILABLE = Explanation.unavailable()
 USAGE = {"input_tokens": 250, "output_tokens": 700, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 0}
 
@@ -307,7 +308,9 @@ class SwitchTest(unittest.TestCase):
         ]
         for extra, model in cases:
             with self.subTest(extra=extra):
-                claude = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", **extra})
+                wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", **extra})
+                assert isinstance(wrapped, ModelThenReference)  # model first, then the written fallback
+                claude = wrapped.model
                 assert isinstance(claude, ClaudeExplainer)
                 self.assertEqual(claude.model, model)
         self.assertEqual(DEFAULT_MODEL, "claude-haiku-5-5")  # cheapest first: docs/DECISIONS.md 2026-11-29

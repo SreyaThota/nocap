@@ -37,6 +37,7 @@ from nocap.guards import GUARDS_VERSION  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
 from nocap.prompt import PROMPT_VERSION, prompt_input  # noqa: E402
 from nocap.result import ApiOff, check_file, explainer_from_env  # noqa: E402
+from nocap.written import ModelThenReference  # noqa: E402
 
 ITEM = prompt_input(FINDING)
 
@@ -208,7 +209,9 @@ class SwitchTest(unittest.TestCase):
         ]
         for extra, path in cases:
             with self.subTest(extra=extra):
-                claude = explainer_from_env({**on, **extra})
+                wrapped = explainer_from_env({**on, **extra})
+                assert isinstance(wrapped, ModelThenReference)  # model first, then the written fallback
+                claude = wrapped.model
                 assert isinstance(claude, ClaudeExplainer)
                 assert claude.cache is not None
                 self.assertEqual(claude.cache.path, path)

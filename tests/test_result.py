@@ -94,7 +94,7 @@ class Ready:
     def explain(self, finding: Finding) -> Explanation:
         self.calls.append(finding.id)
         text = ExplanationText(what_is_wrong="w", why_it_matters="m", what_to_do="d")
-        return Explanation(status="ready", who_should_fix_it="sender", de=text, en=text)
+        return Explanation(status="ready", source="model", who_should_fix_it="sender", de=text, en=text)
 
 
 class Broken:

@@ -6,9 +6,13 @@
 3. The generator never ticks a box.
 4. Regenerating keeps the review: ticks of unchanged cases and every Note: line; a changed case
    loses its tick; a case with notes that disappeared stops the run instead of losing them.
+5. The ticks are the gate for written explanations (nocap.written): `checked` in references.json is
+   exactly the ticked case ids of the committed sheet, and the generator writes it.
 """
 
 import io
+import json
+import shutil
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -19,7 +23,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from nocap.evaluation import LANGUAGES, load_references  # noqa: E402
+from nocap.evaluation import LANGUAGES, REFERENCES, load_references  # noqa: E402
 from nocap.review_sheet import (  # noqa: E402
     BOX,
     FIELDS,
@@ -29,7 +33,9 @@ from nocap.review_sheet import (  # noqa: E402
     keep_review,
     main,
     review_sheet,
+    ticked,
 )
+from nocap.written import load_checked  # noqa: E402
 
 CASES = load_references()
 SHEET = ROOT / "docs" / "EVAL_REVIEW.md"
@@ -59,6 +65,10 @@ class CommittedSheetTest(unittest.TestCase):
         changed = [replace(first, reference=draft), *CASES[1:]]
         committed = SHEET.read_text(encoding="utf-8")
         self.assertNotEqual(generated_part(committed), generated_part(review_sheet(changed)))
+
+    def test_checked_list_is_exactly_the_ticks(self) -> None:
+        # Only a tick on the sheet may switch on a written explanation (nothing is ticked today).
+        self.assertEqual(sorted(load_checked()), sorted(ticked(SHEET.read_text(encoding="utf-8"))))
 
 
 class ContentTest(unittest.TestCase):
@@ -115,30 +125,39 @@ class KeepReviewTest(unittest.TestCase):
             keep_review(review_sheet(CASES[1:]), old)
 
     def test_cli_keeps_review_and_refuses_to_lose_notes(self) -> None:
+        before = REFERENCES.read_bytes()
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "sheet.md"
+            # A copy: ticking here must never switch on a written explanation in the real data.
+            refs = Path(shutil.copy(REFERENCES, Path(tmp) / "references.json"))
+
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(main([str(out)]), 0)
+                self.assertEqual(main([str(out)], refs), 0)
+            self.assertEqual(json.loads(refs.read_text(encoding="utf-8"))["checked"], [])
             reviewed = add_note(tick(out.read_text(encoding="utf-8"), "BR-DE-3"), "BR-DE-3", "Note: ok")
             out.write_text(reviewed, encoding="utf-8", newline="\n")
             with redirect_stdout(io.StringIO()) as said:
-                self.assertEqual(main([str(out)]), 0)
+                self.assertEqual(main([str(out)], refs), 0)
             self.assertIn("1 of 32 ticked", said.getvalue())
+            self.assertIn("checked = BR-DE-3", said.getvalue())
+            self.assertEqual(json.loads(refs.read_text(encoding="utf-8"))["checked"], ["BR-DE-3"])
+            self.assertEqual(load_references(refs), CASES)  # only the list changed
             regenerated = out.read_text(encoding="utf-8")
             section = regenerated.split("## BR-DE-3\n")[1].split("\n## ")[0]
             self.assertIn(TICKED, section)
             self.assertIn("Note: ok", section)  # moved to the end of its case, never lost
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(main([str(out)]), 0)
+                self.assertEqual(main([str(out)], refs), 0)
             self.assertEqual(out.read_text(encoding="utf-8"), regenerated)
             reviewed = regenerated
 
             orphan = reviewed + "\n## NO-SUCH-CASE\n\nNote: keep me\n"
             out.write_text(orphan, encoding="utf-8", newline="\n")
             with redirect_stderr(io.StringIO()) as err:
-                self.assertEqual(main([str(out)]), 1)
+                self.assertEqual(main([str(out)], refs), 1)
             self.assertIn("NO-SUCH-CASE", err.getvalue())
             self.assertEqual(out.read_text(encoding="utf-8"), orphan)
+        self.assertEqual(REFERENCES.read_bytes(), before)
 
     def test_cli_usage(self) -> None:
         with redirect_stderr(io.StringIO()):

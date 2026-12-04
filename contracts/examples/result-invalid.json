@@ -74,6 +74,7 @@
       "kosit_message": "[BR-DE-15] Das Element \"Buyer reference\" (BT-10) muss übermittelt werden.",
       "explanation": {
         "status": "ready",
+        "source": "model",
         "who_should_fix_it": "sender",
         "de": {
           "what_is_wrong": "Die Rechnung enthält keine Käuferreferenz (BT-10, „Buyer reference“). XRechnung schreibt dieses Feld vor.",

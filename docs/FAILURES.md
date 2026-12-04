@@ -305,3 +305,22 @@ asserts how often it did (today once, for the one file that isn't well-formed XM
 a new difference (docs/DECISIONS.md). Merged on 3 Dec with all 26 files compared in CI.
 Lesson: "same result" needs a definition before the test is written. The comparison test was written
 first and stopped the change instead of being quietly loosened.
+
+## 2026-12-04 — Running the tests switched on an unchecked explanation
+Error: after one test run, `data/eval/references.json` said `"checked": ["BR-DE-3"]`. The review-sheet
+test ticks a box and runs the generator, and the generator now also writes the ticked ids into the real
+references file. That list is exactly what lets a written explanation reach users, so running the tests
+would have switched one on without my review.
+Fixed by: the test works on a temporary copy and asserts the real file is byte-identical afterwards.
+Caught before it was committed.
+Lesson: once a file is a gate, a test that writes to it is a bug, not a side effect. Tests that run a
+"real" command get a copy of every file that command writes.
+
+## 2026-12-04 — A docstring was part of the prompt
+Error: the first full test run failed with `the prompt changed but PROMPT_VERSION is still explain-v1`.
+A comment-style edit to the docstring of the model's answer schema had changed the prompt: in pydantic,
+the docstring becomes the schema's `description`, and that schema is sent to the model. The cost upper
+bound moved (11.59 -> 11.60 USD) and the demo page changed with it.
+Fixed by: the note became a code comment; the prompt is byte-identical to before.
+Lesson: anything that ends up in the request is prompt, including docstrings. The prompt-version test
+caught it, which is why it exists.

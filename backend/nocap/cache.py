@@ -99,7 +99,7 @@ class ExplanationCache:
             explanation = Explanation.model_validate_json(row[0])
         except ValidationError:
             return None  # a damaged row: ask the model again, and put() overwrites it
-        return explanation if explanation.status == "ready" else None
+        return explanation if explanation.status == "ready" and explanation.source == "model" else None
 
     def put(self, key: str, item: PromptInput, model: str, explanation: Explanation) -> None:
         if explanation.status != "ready":
