@@ -2,7 +2,7 @@
 # Usage:  make validate FILE=validator/fixtures/01.01a-INVOICE_ubl.xml
 # FILE may be relative to the repo root; it is made absolute before handing it on,
 # because validator/Makefile runs in validator/ and mounts the file's folder into Docker.
-# Windows without make: .\validator\validate.ps1 -File <path>
+# Windows without make: powershell -ExecutionPolicy Bypass -File .\validator\validate.ps1 -File <path>
 #
 # make samples   downloads the pinned ZUGFeRD samples (not committed; see data/samples/SOURCES.md).
 #                Windows without make: python data\samples\zugferd\fetch.py
