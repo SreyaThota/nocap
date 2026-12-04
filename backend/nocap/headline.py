@@ -18,7 +18,7 @@ docs/PROBLEM.md ("What this means for NoCap"):
 it is not_covered, so a reader of the result can branch on one value. `detail` counts KoSIT's
 messages when KoSIT was asked, and otherwise says why the file was not checked.
 
-Contract: `summary` in CheckResult (contracts/openapi.yaml 0.1.4, schema ResultSummary), filled by
+Contract: `summary` in CheckResult (contracts/openapi.yaml 0.1.5, schema ResultSummary), filled by
 nocap.result.check_file; the PDF export (Phase 4) uses the same sentences.
 """
 

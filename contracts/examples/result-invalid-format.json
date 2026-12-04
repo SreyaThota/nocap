@@ -72,6 +72,7 @@
       "kosit_message": "'04.04.2016' is not a valid value for 'date'.",
       "explanation": {
         "status": "unavailable",
+        "source": null,
         "who_should_fix_it": null,
         "de": null,
         "en": null
@@ -93,6 +94,7 @@
       "kosit_message": "Element 'cbc:IssueDate' must have no element [children], and the value must be valid.",
       "explanation": {
         "status": "unavailable",
+        "source": null,
         "who_should_fix_it": null,
         "de": null,
         "en": null

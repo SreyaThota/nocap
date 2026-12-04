@@ -77,10 +77,19 @@
       },
       "kosit_message": "[BR-S-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Standard rated\" shall contain the Seller VAT Identifier (BT-31), the Seller tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63).",
       "explanation": {
-        "status": "unavailable",
-        "who_should_fix_it": null,
-        "de": null,
-        "en": null
+        "status": "ready",
+        "source": "reference",
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung hat eine Position mit der Umsatzsteuerkategorie „Standard rated“ (BT-151), aber sie enthält weder die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) noch seine Steuernummer (BT-32) noch die Umsatzsteuer-Identifikationsnummer seines Steuervertreters (BT-63).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Hat eine Position den Normalsatz, verlangt die Regel eine dieser Nummern.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit der Umsatzsteuer-Identifikationsnummer oder der Steuernummer des Verkäufers."
+        },
+        "en": {
+          "what_is_wrong": "The invoice has a line with the VAT category \"standard rated\" (BT-151), but it gives none of the seller's VAT identifier (BT-31), the seller's tax registration identifier (BT-32) or the VAT identifier of the seller's tax representative (BT-63).",
+          "why_it_matters": "The invoice is missing something the law requires. When an invoice line is standard rated, the rule asks for one of these identifiers.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the seller's VAT identifier or tax registration identifier."
+        }
       }
     },
     {
@@ -104,10 +113,19 @@
       },
       "kosit_message": "[BR-S-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Standard rated\" shall contain the Seller VAT Identifier (BT-31), the Seller tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63).",
       "explanation": {
-        "status": "unavailable",
-        "who_should_fix_it": null,
-        "de": null,
-        "en": null
+        "status": "ready",
+        "source": "reference",
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung hat eine Position mit der Umsatzsteuerkategorie „Standard rated“ (BT-151), aber sie enthält weder die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) noch seine Steuernummer (BT-32) noch die Umsatzsteuer-Identifikationsnummer seines Steuervertreters (BT-63).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Hat eine Position den Normalsatz, verlangt die Regel eine dieser Nummern.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit der Umsatzsteuer-Identifikationsnummer oder der Steuernummer des Verkäufers."
+        },
+        "en": {
+          "what_is_wrong": "The invoice has a line with the VAT category \"standard rated\" (BT-151), but it gives none of the seller's VAT identifier (BT-31), the seller's tax registration identifier (BT-32) or the VAT identifier of the seller's tax representative (BT-63).",
+          "why_it_matters": "The invoice is missing something the law requires. When an invoice line is standard rated, the rule asks for one of these identifiers.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the seller's VAT identifier or tax registration identifier."
+        }
       }
     },
     {
@@ -129,10 +147,19 @@
       },
       "kosit_message": "[BR-DE-16] Wenn in einer Rechnung die Steuercodes S, Z, E, AE, K, G, L oder M verwendet werden, muss mindestens eines der Elemente \"Seller VAT identifier\" (BT-31), \"Seller tax registration identifier\" (BT-32)\n          oder \"SELLER TAX REPRESENTATIVE PARTY\" (BG-11) übermittelt werden.",
       "explanation": {
-        "status": "unavailable",
-        "who_should_fix_it": null,
-        "de": null,
-        "en": null
+        "status": "ready",
+        "source": "reference",
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung verwendet einen Steuercode (zum Beispiel S, Z oder E), enthält aber weder die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) noch seine Steuernummer (BT-32) noch Angaben zu einem Steuervertreter (BG-11).",
+          "why_it_matters": "Der Rechnung fehlt etwas, das das Gesetz verlangt. Bei diesen Steuercodes verlangt die Regel mindestens eine dieser Angaben zum Verkäufer.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit der Umsatzsteuer-Identifikationsnummer oder der Steuernummer des Verkäufers."
+        },
+        "en": {
+          "what_is_wrong": "The invoice uses a VAT category code (such as S, Z or E) but contains none of the seller's VAT identifier (BT-31), the seller's tax registration identifier (BT-32) or details of a seller tax representative (BG-11).",
+          "why_it_matters": "The invoice is missing something the law requires. With these VAT category codes, the rule asks for at least one of these details about the seller.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the seller's VAT identifier or tax registration identifier."
+        }
       }
     },
     {

@@ -13,17 +13,22 @@ The generator never ticks a box. When OUT already exists, the review is carried 
 must be checked again, so its tick is dropped and named on stdout). Regenerating never throws away
 a note; if a case with notes no longer exists, it refuses to write. tests/test_review_sheet.py
 fails when the committed sheet differs from what the generator gives (ticks and notes aside).
+
+The ticks are also what switches written explanations on (nocap.written): after writing the sheet,
+the generator writes the ticked case ids into `checked` in references.json, and only those cases
+may ever be shown to a user. Nothing else writes that list; a test checks it equals the ticks.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from collections.abc import Iterable
 from pathlib import Path
 
 from nocap.cli import Parser, missing_folder, parse, refuse
-from nocap.evaluation import LANGUAGES, Case, load_references
+from nocap.evaluation import LANGUAGES, REFERENCES, Case, load_references
 
 BOX = "- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right"
 TICKED = BOX.replace("- [ ]", "- [x]", 1)
@@ -138,7 +143,23 @@ def generated_part(text: str) -> str:
     return "\n".join(line for line in lines if line.strip() and not line.startswith(NOTE))
 
 
-def main(argv: list[str]) -> int:
+def ticked(text: str) -> list[str]:
+    """The case ids whose box is ticked in a sheet, in sheet order."""
+    return [case_id for case_id, section in _sections(text).items() if _review(section)[0]]
+
+
+def write_checked(ids: list[str], path: Path = REFERENCES) -> bool:
+    """Set `checked` in references.json to these ids; True if the file changed. Keeps the file's
+    format (2-space indent, UTF-8 as is), so the diff shows only the list."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data["checked"] == ids:
+        return False
+    data["checked"] = ids
+    path.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    return True
+
+
+def main(argv: list[str], references: Path = REFERENCES) -> int:
     parser = Parser(
         "python -m nocap.review_sheet",
         "Write every eval reference on one page with a box to tick per case. An existing OUT keeps its"
@@ -151,7 +172,7 @@ def main(argv: list[str]) -> int:
     out: Path = args.out
     if problem := missing_folder(out):
         return refuse(parser.prog, problem)
-    text = review_sheet(load_references())
+    text = review_sheet(load_references(references))
     if out.exists():
         try:
             text, dropped = keep_review(text, out.read_text(encoding="utf-8"))
@@ -162,6 +183,9 @@ def main(argv: list[str]) -> int:
             print(f"{case_id}: tick removed, the case changed since it was checked")
     out.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {out} ({text.count(TICKED)} of {text.count(BOX) + text.count(TICKED)} ticked)")
+    checked = ticked(text)
+    if write_checked(checked, references):
+        print(f"wrote {references.name}: checked = {', '.join(checked) or '(none)'}")
     return 0
 
 
