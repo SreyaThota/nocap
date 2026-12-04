@@ -380,3 +380,21 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - Decided how NoCap can explain errors with the API off: with the written reference explanations from
   the eval, but only the ones I have checked by hand. Not built yet.
 - Number: 596 tests pass on main, exit code 0 (499 s locally).
+
+## 2026-12-04
+- Written explanations are built, behind my own tick. Every explanation now says who wrote it
+  (`source: model` or `reference`). With the API off, an error gets a written reference explanation only
+  if its whole input matches exactly, it passes the same checks a model answer gets, and I have ticked
+  it in the review sheet. Today 0 are ticked, so nothing changes for a user yet; at most 27 of the 463
+  error-level rules can ever get one this way. API contract 0.1.4 -> 0.1.5.
+- Three new broken test invoices for the core EN 16931 rules, which had none: a negative item price
+  (BR-27), a line period that ends before it starts (BR-30) and a seller e-address without its scheme
+  (BR-62). Each keeps every element and changes one value, so the XML schema passes and the business
+  rule is what fails. The validator reports exactly one error for each. The test files now hit 27 of
+  the 463 error-level rules (24 before).
+- Surprise from the validator: with a negative price but the line amount unchanged, the sign is the
+  error, and "quantity x price is not the line amount" is only a warning.
+- Decided how to test broken ZUGFeRD PDFs without redistributing the official samples, which have no
+  licence: a small PDF I build myself around a broken copy of an Apache-2.0 test invoice. Not built yet.
+- The Windows execution-policy docs change is waiting: two of its new tests assume Windows PowerShell
+  and failed on the Linux CI runner.
