@@ -19,8 +19,9 @@ input that our test files produce. A prompt input is exactly what the model is s
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- the 26 broken files in [`data/broken`](../data/broken) → 28 inputs (some rules fail in several
-  files with the same input, e.g. BR-CO-15 in four);
+- 26 of the 29 broken files in [`data/broken`](../data/broken) → 28 inputs (some rules fail in several
+  files with the same input, e.g. BR-CO-15 in four); the other 3 are not in the eval yet (see "What the
+  eval does not cover");
 - the 4 official KoSIT samples with errors KoSIT tolerates → 4 inputs (BR-CL-10, BR-CL-13, BR-CL-21,
   and BR-CO-16 a second time, now with `tolerated: true`).
 
@@ -192,6 +193,11 @@ configuration changes and this section doesn't.
   for 27 rules (BR-CO-16 twice, with and without `tolerated`), plus the 4 schema/XML inputs.
   data/broken alone triggers 24 of them; the other 3 (BR-CL-10, BR-CL-13, BR-CL-21) come from
   official samples where KoSIT tolerates them.
+- **27 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
+  them). The 3 beyond the eval's 24 are BR-27, BR-30, BR-62: the first files for the core BR family.
+  They are not eval cases yet, because a case needs a reference Sreya has checked; until then
+  `NOT_IN_EVAL_YET` in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them, and a test
+  fails if one of them gives any other error.
 
 A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 6 have a case.
 The five largest with **no case at all**, each with its first rule's official text:
@@ -206,7 +212,10 @@ The five largest with **no case at all**, each with its first rule's official te
 
 The biggest gap is BR, the core EN 16931 rules (mandatory fields such as the invoice number): a
 broken file that removes a mandatory field can hit the XML schema first (no invoice number in UBL
-is `cvc-complex-type.2.4.a`, not BR-02), so the BR rule never fires. The cases were chosen for VAT
+is `cvc-complex-type.2.4.a`, not BR-02), so the BR rule never fires. data/broken now has a file for
+3 of its 58 rules, each a value that is there but wrong (a negative item price, a line period that
+ends before it starts, a seller e-address without its scheme), so the schema passes and the BR rule
+is what fails; the eval has none of them yet. The cases were chosen for VAT
 and German XRechnung fields (above), not for breadth, so a score on these 32 says how a model explains *those*
 rules, not KoSIT's errors in general.
 

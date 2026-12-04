@@ -137,6 +137,19 @@ class EvalScopeTest(unittest.TestCase):
         self.assertIn(f"data/broken alone triggers {len(from_broken)} of them", self.doc)
         self.assertIn(f"the other {len(elsewhere)} ({', '.join(elsewhere)})", self.doc)
 
+    def test_broken_files_beyond_the_eval(self) -> None:
+        # data/broken is the test data; the eval is the part of it with a checked reference.
+        broken = broken_rule_ids() & self.errors
+        beyond = sorted(broken - set(self.inputs), key=_natural)
+        in_eval = len(broken) - len(beyond)
+        share = f"**{len(broken)} of {len(self.errors)}** error-level rules are triggered by data/broken"
+        self.assertIn(share, self.doc)
+        self.assertIn(f"The {len(beyond)} beyond the eval's {in_eval} are {', '.join(beyond)}", self.doc)
+        core = [r for r in beyond if family(r) == "BR"]
+        size = sum(1 for r in self.errors if family(r) == "BR")
+        flat = " ".join(self.doc.split())
+        self.assertIn(f"data/broken now has a file for {len(core)} of its {size} rules", flat)
+
     def test_family_counts(self) -> None:
         families = {family(r) for r in self.errors}
         covered = {family(r) for r in set(self.inputs) & self.errors}

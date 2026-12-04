@@ -32,6 +32,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-exemption-reason-on-standard-rate` | VAT exemption reason (BT-120) on the standard-rated breakdown | BR-S-10 |
 | `ubl-malformed-skonto` | Skonto line in the payment terms (BT-20) with a decimal comma | BR-DE-18 |
 | `ubl-no-buyer-city` | Buyer city (BT-52) removed | BR-DE-8 |
+| `ubl-negative-item-price` | Item net price (BT-146) of the second line written as -26.07 | BR-27 (plus warning PEPPOL-EN16931-R120) |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -41,6 +42,8 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-no-seller-postcode` | Seller post code (BT-38) removed | BR-DE-4 |
 | `cii-wrong-vat-rate` | VAT breakdown rate (BT-119) 19 while the lines say 7 | BR-CO-17, BR-S-08, BR-S-09 |
 | `cii-no-buyer-postcode` | Buyer post code (BT-53) removed | BR-DE-9 |
+| `cii-line-period-end-before-start` | Line period (BT-134/135) ends 31.12.2015, starts 01.01.2016 | BR-30 |
+| `cii-seller-e-address-without-scheme` | Seller electronic address (BT-34) without its `schemeID` | BR-62 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
 ## What these files taught us
@@ -58,3 +61,10 @@ exactly the listed error-level rules (warnings and information messages are not 
   tests `TaxableAmount - 1 < sum < TaxableAmount + 1`. A UBL copy of 01.01a with the taxable amount
   0.10 too high was accepted, 1.00 too high was rejected. Removing the payment terms (no due date
   either) was accepted too. So "KoSIT found nothing" is not "every amount is right" (L-14).
+- **Core rules need a value that is there but wrong.** Removing a mandatory field often fails the
+  XML schema before any BR rule runs (no invoice number in UBL is `cvc-complex-type.2.4.a`, not
+  BR-02). The three BR files keep every element and change one value: a negative price (BR-27),
+  a line period that ends before it starts (BR-30), an e-address without its scheme (BR-62).
+- **The sign is an error, the arithmetic only a warning.** With the second line's price at -26.07
+  and its line amount still 26.07, KoSIT's error is BR-27 (negative price). That quantity × price
+  no longer gives the line amount is only PEPPOL-EN16931-R120, a warning.

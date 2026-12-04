@@ -57,6 +57,7 @@ EXPECTED_REASON = {
     "ubl-exemption-reason-on-standard-rate": "unclassified_rule_error",
     "ubl-malformed-skonto": "unclassified_rule_error",
     "ubl-no-buyer-city": "vat_relevant_rule_error",
+    "ubl-negative-item-price": "unclassified_rule_error",
     "ubl-truncated": "format_error",
     "cii-no-buyer-reference": "other_rule_error_only",
     "cii-iso-date-format": "unclassified_rule_error",
@@ -66,6 +67,8 @@ EXPECTED_REASON = {
     "cii-no-seller-postcode": "vat_relevant_rule_error",
     "cii-wrong-vat-rate": "vat_relevant_rule_error",
     "cii-no-buyer-postcode": "vat_relevant_rule_error",
+    "cii-line-period-end-before-start": "unclassified_rule_error",
+    "cii-seller-e-address-without-scheme": "unclassified_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 

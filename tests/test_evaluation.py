@@ -80,6 +80,14 @@ RAW = json.loads(REFERENCES.read_text(encoding="utf-8"))
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
 BROKEN = ROOT / "data" / "broken"
+# Broken files whose rule has no eval case yet: a case needs a reference Sreya has checked, so these
+# stay out until she writes or ticks one. Each must give exactly this one error, so the list can't
+# hide anything else (docs/EVAL.md "What the eval does not cover").
+NOT_IN_EVAL_YET = {
+    "ubl-negative-item-price": "BR-27",
+    "cii-line-period-end-before-start": "BR-30",
+    "cii-seller-e-address-without-scheme": "BR-62",
+}
 
 
 def inputs_from(sources: dict[str, bytes]) -> dict[PromptInput, set[str]]:
@@ -143,7 +151,7 @@ class TestSetTest(unittest.TestCase):
                 self.assertLessEqual(sources, set(by_input[item].sources))
 
     def test_sources_are_broken_files_or_samples_with_tolerated_errors(self) -> None:
-        broken = {p.stem for p in BROKEN.glob("*.xml")}
+        broken = {p.stem for p in BROKEN.glob("*.xml")} - set(NOT_IN_EVAL_YET)
         for case in CASES:
             with self.subTest(case.id):
                 allowed = set(TOLERATED_ERRORS) if case.input.tolerated else broken
@@ -153,12 +161,24 @@ class TestSetTest(unittest.TestCase):
     @unittest.skipUnless(docker_available(), "Docker is not available")
     def test_inputs_are_exactly_what_kosit_produces_now(self) -> None:
         sources = dict(broken_reports())
+        left_out = {name: sources.pop(name) for name in NOT_IN_EVAL_YET}
+        for name, rule_id in NOT_IN_EVAL_YET.items():
+            with self.subTest(name):
+                self.assertEqual([i.rule_id for i in inputs_from({name: left_out[name]})], [rule_id])
+                self.assertNotIn(rule_id, {c.input.rule_id for c in CASES})
         # The official samples with tolerated errors (all well-formed) share one container.
         for path, run in run_kosit_many(SAMPLES / name for name in TOLERATED_ERRORS).items():
             assert isinstance(run, KositRun), run
             sources[path.relative_to(SAMPLES).as_posix()] = run.report_xml
         found = inputs_from(sources)
         self.assertEqual({c.input: set(c.sources) for c in CASES}, found)
+
+    def test_files_not_in_the_eval_yet_are_real_broken_files(self) -> None:
+        cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
+        expected = {c["id"]: c["expected"]["errors"] for c in cases}
+        for name, rule_id in NOT_IN_EVAL_YET.items():
+            with self.subTest(name):
+                self.assertEqual(expected[name], [rule_id])
 
 
 class ReferenceTest(unittest.TestCase):
