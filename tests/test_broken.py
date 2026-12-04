@@ -31,6 +31,7 @@ assert _spec is not None and _spec.loader is not None, "data/broken/generate.py 
 generate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(generate)
 CASES = generate.load_cases()
+PDF_CASES = [case for case in CASES if case.get("pdf")]
 
 
 def docker_available() -> bool:
@@ -55,12 +56,20 @@ class BrokenFilesTest(unittest.TestCase):
 
     def test_files_match_generator(self) -> None:
         for case in CASES:
-            with self.subTest(case["id"]):
-                self.assertEqual((BROKEN / f"{case['id']}.xml").read_bytes(), generate.build(case))
+            for name, data in generate.outputs(case).items():
+                with self.subTest(name):
+                    self.assertEqual((BROKEN / name).read_bytes(), data)
 
     def test_no_file_without_a_case(self) -> None:
         on_disk = sorted(p.stem for p in BROKEN.glob("*.xml"))
         self.assertEqual(on_disk, sorted(case["id"] for case in CASES))
+        pdfs = sorted(p.stem for p in BROKEN.glob("*.pdf"))
+        self.assertEqual(pdfs, sorted(case["id"] for case in PDF_CASES))
+
+    def test_pdf_is_the_same_bytes_for_the_same_xml(self) -> None:
+        # No date or random /ID in it, so --check can compare bytes.
+        self.assertEqual(generate.build_pdf(b"<x/>"), generate.build_pdf(b"<x/>"))
+        self.assertNotEqual(generate.build_pdf(b"<x/>"), generate.build_pdf(b"<y/>"))
 
     def test_edit_that_matches_twice_is_refused(self) -> None:
         case = {
@@ -160,6 +169,48 @@ class BrokenValidationTest(unittest.TestCase):
                 for f in r.findings:
                     if f.rule_id in RULES:
                         self.assertLessEqual(set(f.business_terms), set(RULES[f.rule_id]["rule_terms"]), f.rule_id)
+
+
+class BrokenPdfTest(unittest.TestCase):
+    """The broken ZUGFeRD PDFs (cases with "pdf": true) through NoCap's own PDF path.
+
+    1. NoCap's reader (pypdf, nocap.formats.detect) finds the attached factur-x.xml, reads profile
+       EN16931 from BT-24, and the XML it extracts is the committed <id>.xml byte for byte.
+    2. With Docker: check_file on the PDF, with the app's own KoSIT call (run_kosit, one container
+       per file as for an upload), gives exactly the case's expected error rules.
+    """
+
+    def test_there_are_broken_pdfs(self) -> None:
+        self.assertEqual(len(PDF_CASES), 2)
+
+    def test_the_extracted_xml_is_the_committed_xml(self) -> None:
+        sys.path.insert(0, str(ROOT / "backend"))
+        from nocap.formats import detect
+
+        for case in PDF_CASES:
+            with self.subTest(case["id"]):
+                found = detect((BROKEN / f"{case['id']}.pdf").read_bytes())
+                self.assertEqual((found.container, found.syntax, found.profile), ("pdf", "cii", "EN16931"))
+                self.assertEqual(found.embedded_name, "factur-x.xml")
+                self.assertIsNone(found.problem)
+                self.assertEqual(found.xml, (BROKEN / f"{case['id']}.xml").read_bytes())
+
+    @unittest.skipUnless(docker_available(), "Docker is not available")
+    def test_the_real_result_path_reports_the_expected_rules(self) -> None:
+        sys.path.insert(0, str(ROOT / "backend"))
+        from datetime import date
+
+        from nocap.result import check_file
+
+        broken_reports()  # builds the pinned image if needed (cached per process)
+        for case in PDF_CASES:
+            with self.subTest(case["id"]):
+                name = f"{case['id']}.pdf"
+                body = check_file(name, (BROKEN / name).read_bytes(), checked_on=date(2026, 12, 4)).body
+                self.assertEqual((body["format"]["container"], body["format"]["profile"]), ("pdf", "EN16931"))
+                self.assertEqual(body["validation"]["assessment"], "reject")
+                errors = sorted({f["rule_id"] for f in body["findings"] if f["severity"] == "error"})
+                self.assertEqual(errors, case["expected"]["errors"])
 
 
 if __name__ == "__main__":

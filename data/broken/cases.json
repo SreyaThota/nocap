@@ -515,6 +515,52 @@
       }
     },
     {
+      "id": "zugferd-en16931-unknown-payment-means-code",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: payment means type code (BT-81) 999, which is not in the UNCL 4461 code list (58 = SEPA credit transfer)",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "<ram:TypeCode>58</ram:TypeCode>",
+          "replace": "<ram:TypeCode>999</ram:TypeCode>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CL-16"
+        ]
+      }
+    },
+    {
+      "id": "zugferd-en16931-line-period-end-before-start",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: invoice line period end date (BT-135) 31.12.2015, before its start date 01.01.2016",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "<udt:DateTimeString format=\"102\">20161231</udt:DateTimeString>",
+          "replace": "<udt:DateTimeString format=\"102\">20151231</udt:DateTimeString>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-30"
+        ]
+      }
+    },
+    {
       "id": "not-an-invoice",
       "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<note>\n  <to>Buchhaltung</to>\n  <body>Synthetic file: well-formed XML that is not an invoice in any syntax.</body>\n</note>\n",
       "why": "Well-formed XML, but neither UBL nor CII; no validation scenario matches",

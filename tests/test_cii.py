@@ -212,11 +212,14 @@ class BrokenFilesTest(unittest.TestCase):
         "cii-no-buyer-postcode": {"buyer.postcode": None},
         "cii-line-period-end-before-start": {},  # line periods are not in the model
         "cii-seller-e-address-without-scheme": {},  # electronic addresses are not in the model
+        # ZUGFeRD EN 16931: BT-24 is the profile's id instead of XRechnung's, plus one value.
+        "zugferd-en16931-unknown-payment-means-code": {"customization_id": "urn:cen.eu:en16931:2017"},
+        "zugferd-en16931-line-period-end-before-start": {"customization_id": "urn:cen.eu:en16931:2017"},
     }
 
     def test_every_broken_cii_file_is_covered(self) -> None:
         cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
-        cii = {c["id"] for c in cases if c["id"].startswith("cii-")}
+        cii = {c["id"] for c in cases if c["id"].startswith(("cii-", "zugferd-"))}
         self.assertEqual(cii, set(self.EXPECTED_CHANGES))
         self.assertTrue(
             all(c["source"] == "xrechnung/standard/01.01a-INVOICE_uncefact.xml" for c in cases if c["id"] in cii)

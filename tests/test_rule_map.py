@@ -69,6 +69,8 @@ EXPECTED_REASON = {
     "cii-no-buyer-postcode": "vat_relevant_rule_error",
     "cii-line-period-end-before-start": "unclassified_rule_error",
     "cii-seller-e-address-without-scheme": "unclassified_rule_error",
+    "zugferd-en16931-unknown-payment-means-code": "unclassified_rule_error",
+    "zugferd-en16931-line-period-end-before-start": "unclassified_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 

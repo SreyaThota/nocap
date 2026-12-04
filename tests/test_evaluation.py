@@ -87,6 +87,8 @@ NOT_IN_EVAL_YET = {
     "ubl-negative-item-price": "BR-27",
     "cii-line-period-end-before-start": "BR-30",
     "cii-seller-e-address-without-scheme": "BR-62",
+    "zugferd-en16931-line-period-end-before-start": "BR-30",
+    "zugferd-en16931-unknown-payment-means-code": "BR-CL-16",
 }
 
 
