@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.4
+  version: 0.1.5
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -1103,14 +1103,22 @@ components:
     Explanation:
       type: object
       additionalProperties: false
-      required: [status, who_should_fix_it, de, en]
+      required: [status, source, who_should_fix_it, de, en]
       description: >
         Plain-language explanation of one error. pending = still being written; unavailable = AI is off or
-        failed, show kosit_message instead. The explanation never changes the assessment.
+        failed and there is no checked written explanation, show kosit_message instead. The explanation
+        never changes the assessment.
       properties:
         status:
           type: string
           enum: [pending, ready, unavailable]
+        source:
+          type: [string, "null"]
+          enum: [model, reference, null]
+          description: >
+            Who wrote a ready explanation. model = the AI model (passed NoCap's checks); reference = a
+            hand-checked written explanation for exactly this rule (used when the AI is off or gave none),
+            the UI says it is not AI. null unless status is ready.
         who_should_fix_it:
           type: [string, "null"]
           enum: [sender, recipient, both, null]
@@ -1128,6 +1136,8 @@ components:
             const: ready
       then:
         properties:
+          source:
+            type: string
           who_should_fix_it:
             type: string
           de:
@@ -1136,6 +1146,8 @@ components:
             type: object
       else:
         properties:
+          source:
+            type: "null"
           who_should_fix_it:
             type: "null"
           de:

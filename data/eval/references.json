@@ -1,6 +1,7 @@
 {
   "about": "Reference explanations for the explanation eval (docs/EVAL.md): one per distinct prompt input that the broken files (data/broken) and the official samples with tolerated errors produce. Written from the input alone (rule text, or KoSIT's masked message). German text: TODO(de-review).",
   "hand_checked_by": "TODO(Sreya)",
+  "checked": [],
   "cases": [
     {
       "id": "BR-CL-01",

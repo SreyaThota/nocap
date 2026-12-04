@@ -151,6 +151,17 @@ KoSIT's own message and no explanation (`unavailable`). That scores **0/32 answe
 so the real question for a model is not "does it beat 0" but how many of its answers pass all four
 checks, and what fails in the rest.
 
+Written explanations do not change that row. With the API off (or when the model gives none), a
+reference from this eval can be shown instead, marked `source: reference`
+([`backend/nocap/written.py`](../backend/nocap/written.py)), but only for a business-rule case whose
+box is ticked in [EVAL_REVIEW.md](EVAL_REVIEW.md), and only on an exact match of the whole model
+input. It is not scored here: its answers are the answer key, so it would pass by construction.
+Coverage instead: with the API off, **0 of 463** error-level rules get a written explanation today
+(0 cases ticked); at most **27 of 463** once all 28 business-rule cases are ticked (BR-CO-16 is two
+cases). The 4 schema/XML cases never get one: their input names one particular file's elements. How
+often real invoices hit these rules is unknown (no real usage yet). A test recomputes these numbers:
+[`tests/test_eval_scope.py`](../tests/test_eval_scope.py) (`WrittenCoverageTest`).
+
 ### Results
 
 | Date | What | Prompt | answered | guards | who | grounded | all four |

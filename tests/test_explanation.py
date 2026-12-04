@@ -28,19 +28,24 @@ from test_openapi import EXAMPLES, load_spec, validator_for  # noqa: E402
 from nocap.explanation import MAX_TEXT, Explanation, ExplanationDraft, output_schema  # noqa: E402
 
 TEXT = {"what_is_wrong": "a", "why_it_matters": "b", "what_to_do": "c"}
-READY = {"status": "ready", "who_should_fix_it": "sender", "de": TEXT, "en": TEXT}
-EMPTY = {"who_should_fix_it": None, "de": None, "en": None}
+READY = {"status": "ready", "source": "model", "who_should_fix_it": "sender", "de": TEXT, "en": TEXT}
+EMPTY = {"source": None, "who_should_fix_it": None, "de": None, "en": None}
 
 # (case, explanation, contract accepts it)
 CASES: list[tuple[str, dict[str, Any], bool]] = [
     ("ready", READY, True),
     ("ready, recipient", {**READY, "who_should_fix_it": "recipient"}, True),
     ("ready, both", {**READY, "who_should_fix_it": "both"}, True),
+    ("ready, written reference", {**READY, "source": "reference"}, True),
     ("pending", {"status": "pending", **EMPTY}, True),
     ("unavailable", {"status": "unavailable", **EMPTY}, True),
     ("ready without de", {**READY, "de": None}, False),
     ("ready without en", {**READY, "en": None}, False),
     ("ready without who", {**READY, "who_should_fix_it": None}, False),
+    ("ready without source", {**READY, "source": None}, False),
+    ("ready, source missing", {k: v for k, v in READY.items() if k != "source"}, False),
+    ("unknown source", {**READY, "source": "human"}, False),
+    ("unavailable with source", {"status": "unavailable", **EMPTY, "source": "reference"}, False),
     ("pending with text", {"status": "pending", **EMPTY, "en": TEXT}, False),
     ("unavailable with who", {"status": "unavailable", **EMPTY, "who_should_fix_it": "sender"}, False),
     ("unknown status", {"status": "done", **EMPTY}, False),
@@ -49,7 +54,7 @@ CASES: list[tuple[str, dict[str, Any], bool]] = [
     ("extra text field", {**READY, "de": {**TEXT, "source": "x"}}, False),
     ("empty text", {**READY, "en": {**TEXT, "what_to_do": ""}}, False),
     ("missing text field", {**READY, "en": {"what_is_wrong": "a", "why_it_matters": "b"}}, False),
-    ("missing status", {"who_should_fix_it": "sender", "de": TEXT, "en": TEXT}, False),
+    ("missing status", {"source": "model", "who_should_fix_it": "sender", "de": TEXT, "en": TEXT}, False),
 ]
 
 
@@ -109,7 +114,13 @@ class DraftTest(unittest.TestCase):
         )
         ready = draft.ready().model_dump(mode="json")
         validator_for(load_spec(), "/components/schemas/Explanation").validate(ready)
-        self.assertEqual(ready, READY)  # surrounding blanks are stripped
+        self.assertEqual(ready, READY)  # surrounding blanks are stripped; source defaults to model
+
+    def test_a_written_reference_says_so(self) -> None:
+        draft = ExplanationDraft.model_validate({"who_should_fix_it": "sender", "de": TEXT, "en": TEXT})
+        ready = draft.ready(source="reference").model_dump(mode="json")
+        validator_for(load_spec(), "/components/schemas/Explanation").validate(ready)
+        self.assertEqual(ready, {**READY, "source": "reference"})
 
     def test_bad_drafts_are_rejected(self) -> None:
         good = {"who_should_fix_it": "sender", "de": TEXT, "en": TEXT}

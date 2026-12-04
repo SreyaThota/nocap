@@ -44,6 +44,7 @@ from nocap.costs import PRICE_SOURCE, PRICES, PRICES_READ_ON, Price, call_line, 
 from nocap.explanation import Explanation  # noqa: E402
 from nocap.kosit import Finding, KositRun, parse_report  # noqa: E402
 from nocap.result import check_file, explainer_from_env  # noqa: E402
+from nocap.written import ModelThenReference  # noqa: E402
 
 HAIKU, OPUS = "claude-haiku-5-5", "claude-opus-5-5"
 
@@ -155,7 +156,9 @@ class WiringTest(unittest.TestCase):
         self.assertIsNone(records[1].input_tokens)
 
     def test_env_switch_logs_each_call(self) -> None:
-        claude = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key"})
+        wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key"})
+        assert isinstance(wrapped, ModelThenReference)  # model first, then the written fallback
+        claude = wrapped.model
         assert isinstance(claude, ClaudeExplainer)
         self.assertIs(claude._on_call, log_call)
 

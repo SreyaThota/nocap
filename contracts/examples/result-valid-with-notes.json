@@ -77,6 +77,7 @@
       "kosit_message": "[BR-CO-16]-Amount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114).",
       "explanation": {
         "status": "unavailable",
+        "source": null,
         "who_should_fix_it": null,
         "de": null,
         "en": null
