@@ -311,6 +311,24 @@
       }
     },
     {
+      "id": "ubl-negative-item-price",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Item net price (BT-146) of the second line written as -26.07",
+      "edits": [
+        {
+          "find": "<cbc:PriceAmount currencyID=\"EUR\">26.07</cbc:PriceAmount>",
+          "replace": "<cbc:PriceAmount currencyID=\"EUR\">-26.07</cbc:PriceAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-27"
+        ]
+      }
+    },
+    {
       "id": "cii-no-buyer-reference",
       "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
       "why": "Buyer reference (BT-10, Leitweg-ID) removed",
@@ -457,6 +475,42 @@
         "scenario_matched": true,
         "errors": [
           "BR-DE-9"
+        ]
+      }
+    },
+    {
+      "id": "cii-line-period-end-before-start",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Invoice line period end date (BT-135) 31.12.2015, before its start date 01.01.2016",
+      "edits": [
+        {
+          "find": "<udt:DateTimeString format=\"102\">20161231</udt:DateTimeString>",
+          "replace": "<udt:DateTimeString format=\"102\">20151231</udt:DateTimeString>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-30"
+        ]
+      }
+    },
+    {
+      "id": "cii-seller-e-address-without-scheme",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Seller electronic address (BT-34) without its scheme identifier (schemeID EM)",
+      "edits": [
+        {
+          "find": "<ram:URIID schemeID=\"EM\">seller@email.de</ram:URIID>",
+          "replace": "<ram:URIID>seller@email.de</ram:URIID>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-62"
         ]
       }
     },

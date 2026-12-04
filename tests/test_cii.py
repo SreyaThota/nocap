@@ -210,6 +210,8 @@ class BrokenFilesTest(unittest.TestCase):
         "cii-no-seller-postcode": {"seller.postcode": None},
         "cii-wrong-vat-rate": {"vat_breakdown.0.rate": Decimal("19")},
         "cii-no-buyer-postcode": {"buyer.postcode": None},
+        "cii-line-period-end-before-start": {},  # line periods are not in the model
+        "cii-seller-e-address-without-scheme": {},  # electronic addresses are not in the model
     }
 
     def test_every_broken_cii_file_is_covered(self) -> None:
