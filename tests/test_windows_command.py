@@ -27,6 +27,8 @@ PREFIX = "powershell -ExecutionPolicy Bypass -File "
 RUN = re.compile(r"(\S*validate\.ps1) -File ")
 # Built from two parts so this file never matches its own search.
 PERMANENT = "Set-" + "ExecutionPolicy"
+# Both PowerShells name the failing cmdlet; only Windows PowerShell 5.1 also prints its error id.
+RESOLVE_PATH = "Resolve-Path"
 
 
 def tracked(*patterns: str) -> list[Path]:
@@ -89,8 +91,9 @@ class DocumentedCommandRunsTest(unittest.TestCase):
     """Runs the README line on a missing invoice: the script must load and stop at Resolve-Path.
 
     No Docker needed: the script resolves the file before it builds anything. A refused script
-    fails with the error id UnauthorizedAccess instead. The error ids are checked, not the message, because
-    the message is translated on a German Windows.
+    fails with the error id UnauthorizedAccess instead. The cmdlet name and error id are checked, not
+    the message, because the message is translated on a German Windows. The cmdlet name, not its error
+    id ResolvePathCommand: pwsh 7 (CI) prints errors in its short view, which leaves the id out.
     """
 
     def run_line(self, line: str) -> subprocess.CompletedProcess[str]:
@@ -104,7 +107,7 @@ class DocumentedCommandRunsTest(unittest.TestCase):
         line = readme_command().rsplit(" ", 1)[0] + " .\\does-not-exist.xml"
         done = self.run_line(line)
         self.assertNotEqual(done.returncode, 0)
-        self.assertIn("ResolvePathCommand", done.stderr)
+        self.assertIn(RESOLVE_PATH, done.stderr)
         self.assertNotIn("UnauthorizedAccess", done.stderr)
 
     def test_without_bypass_windows_refuses_the_script(self) -> None:
@@ -116,9 +119,9 @@ class DocumentedCommandRunsTest(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         if sys.platform == "win32":
             self.assertIn("UnauthorizedAccess", done.stderr)
-            self.assertNotIn("ResolvePathCommand", done.stderr)
+            self.assertNotIn(RESOLVE_PATH, done.stderr)
         else:
-            self.assertIn("ResolvePathCommand", done.stderr)
+            self.assertIn(RESOLVE_PATH, done.stderr)
 
 
 if __name__ == "__main__":
