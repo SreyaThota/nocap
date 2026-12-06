@@ -37,6 +37,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-buyer-country-three-letters` | Buyer country code (BT-55) `DEU` instead of `DE` | BR-CL-14 |
 | `ubl-no-payable-amount` | Amount due for payment (BT-115) removed | cvc-complex-type.2.4.b (schema) |
 | `ubl-amount-without-currency` | Amount due for payment (BT-115) without its `currencyID` attribute | cvc-complex-type.4 (schema) |
+| `ubl-exempt-without-reason` | From 02.02a (VAT category E (exempt) only): the VAT exemption reason code (BT-121) removed from the VAT breakdown; the sample has no reason text (BT-120) | BR-E-10 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -88,6 +89,12 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   or `cvc-pattern-valid`; it reaches the business rules (BR-CL-…) instead. The schema codes a sender
   can still produce include the two files above: a required element missing at the end of a group
   (`cvc-complex-type.2.4.b`) and a required attribute missing (`cvc-complex-type.4`).
+- **A missing seller VAT identifier can pass with VAT category AE (reverse charge).** BR-AE-02 asks
+  for the seller VAT identifier (BT-31), the seller tax registration identifier (BT-32) and/or the
+  seller tax representative VAT identifier (BT-63). 01.21a (category AE) has both BT-31 and BT-32,
+  so a copy without BT-31 was accepted by the pinned validator. A copy without the buyer VAT
+  identifier (BT-48) was rejected with two rules, BR-AE-02 (the line) and BR-AE-04 (the document
+  level charge); the CII version of 01.21a has the same charge.
 - **A wrong amount can pass the official check.** BR-S-08 (taxable amount per VAT rate = sum of
   the lines at that rate) only fails when the difference is 1.00 or more: the pinned schematron
   tests `TaxableAmount - 1 < sum < TaxableAmount + 1`. A UBL copy of 01.01a with the taxable amount

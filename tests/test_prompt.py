@@ -64,6 +64,17 @@ def invoice_values(path: Path) -> set[str]:
     return {v.strip() for v in values if len(v.strip()) >= 4 and not v.strip().startswith("urn:")} | {path.stem}
 
 
+def strings(value: object) -> list[str]:
+    """Every string in a prompt input as asdict gives it (lists, tuples and dicts walked)."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in strings(v)]
+    if isinstance(value, (list, tuple)):
+        return [s for v in value for s in strings(v)]
+    return []
+
+
 class VersionTest(unittest.TestCase):
     def test_fingerprint_is_pinned_for_this_version(self) -> None:
         self.assertIn(PROMPT_VERSION, FINGERPRINTS, "new PROMPT_VERSION: pin its fingerprint here")
@@ -228,8 +239,10 @@ class BlindToInvoiceTest(unittest.TestCase):
         sent = 0
         for finding in errors(report_xml):
             item = prompt_input(finding)
-            # The official rule texts are not from the invoice; everything else in the message is checked.
-            message = json.dumps({**asdict(item), "rule_texts": []}, ensure_ascii=False)
+            # The official rule texts are not from the invoice; every other string in the input is
+            # checked. Only strings: a JSON `false` (tolerated) is not a value from the invoice, but
+            # an invoice's own `false` (02.02a's ChargeIndicator) would match it.
+            message = "\n".join(strings({**asdict(item), "rule_texts": []}))
             leaked = sorted(v for v in values if v in message)
             with self.subTest(f"{invoice.name} {finding.rule_id}"):
                 self.assertEqual(leaked, [])

@@ -19,8 +19,8 @@ input that our test files produce. A prompt input is exactly what the model is s
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- 33 of the 35 broken XML files in [`data/broken`](../data/broken) → 34 inputs (some rules fail in several
-  files with the same input, e.g. BR-CO-15 in four); the other 2 are not in the eval yet (see "What the
+- 33 of the 36 broken XML files in [`data/broken`](../data/broken) → 34 inputs (some rules fail in several
+  files with the same input, e.g. BR-CO-15 in four); the other 3 are not in the eval yet (see "What the
   eval does not cover");
 - the 4 official KoSIT samples with errors KoSIT tolerates → 4 inputs (BR-CL-10, BR-CL-13, BR-CL-21,
   and BR-CO-16 a second time, now with `tolerated: true`).
@@ -195,8 +195,10 @@ configuration changes and this section doesn't.
   for 33 rules (BR-CO-16 twice, with and without `tolerated`), plus the 4 schema/XML inputs.
   data/broken alone triggers 30 of them; the other 3 (BR-CL-10, BR-CL-13, BR-CL-21) come from
   official samples where KoSIT tolerates them.
-- **30 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
-  them). Every one of these 30 has an eval case. The last 6 (BR-27, BR-29, BR-30, BR-62, BR-CL-14,
+- **31 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
+  them). The 1 beyond the eval's 30 are BR-E-10: a VAT breakdown with VAT category E (exempt) and no
+  exemption reason, from an official sample (2026-12-06); its reference is the next step and, like
+  every reference, waits for Sreya's tick. The 6 before it (BR-27, BR-29, BR-30, BR-62, BR-CL-14,
   BR-CL-16) got theirs on 2026-12-06: BR-27, BR-29, BR-30 and BR-62 are the first files for the
   core BR family; BR-CL-16 (a payment means code not in its code list) comes from one of the two
   broken ZUGFeRD files (BR-30 is the other); BR-CL-14 is a three-letter country code. Their

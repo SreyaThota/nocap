@@ -46,6 +46,7 @@ EXPECTED_REASON = {
     "ubl-german-date-format": "format_error",
     "ubl-no-payable-amount": "format_error",
     "ubl-amount-without-currency": "format_error",
+    "ubl-exempt-without-reason": "unclassified_rule_error",
     "ubl-unknown-invoice-type": "unclassified_rule_error",
     "ubl-unknown-currency": "vat_relevant_rule_error",
     "ubl-no-seller-city": "vat_relevant_rule_error",

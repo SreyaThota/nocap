@@ -329,6 +329,24 @@
       }
     },
     {
+      "id": "ubl-exempt-without-reason",
+      "source": "xrechnung/standard/02.02a-INVOICE_ubl.xml",
+      "why": "VAT exemption reason code (BT-121) removed from the VAT breakdown with category E (exempt); the sample has no reason text (BT-120), so neither is left",
+      "edits": [
+        {
+          "find": "              <cbc:Percent>0</cbc:Percent>\n              <cbc:TaxExemptionReasonCode>VATEX-EU-132-1A</cbc:TaxExemptionReasonCode>\n",
+          "replace": "              <cbc:Percent>0</cbc:Percent>\n"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-E-10"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",

@@ -294,6 +294,14 @@
       "affects": {},
       "reason": "Forbids an exemption reason (BT-120 / BT-121) on a standard-rated VAT breakdown. BG-23 is on the Nr. 8 row, so the terms are not all absent (L-18 does not apply), but the rule fails on what was added, not on a missing or inconsistent VAT amount. In doubt."
     },
+    "BR-E-10": {
+      "layer": "en16931",
+      "rule_terms": ["BG-23", "BT-118", "BT-121", "BT-120"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Asks for an exemption reason (BT-121 or BT-120) on a VAT breakdown with category E (exempt). BG-23 is on the Nr. 8 row, so the terms are not all absent (L-18 does not apply), but BT-120 and BT-121 are on no row recorded here, so a failure is not shown to break an unconditional mandatory VAT detail. In doubt."
+    },
     "BR-DE-18": {
       "layer": "xrechnung",
       "rule_terms": ["BT-20", "BT-115"],

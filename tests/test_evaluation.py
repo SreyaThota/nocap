@@ -82,12 +82,14 @@ SAMPLES = ROOT / "data" / "samples" / "xrechnung"
 BROKEN = ROOT / "data" / "broken"
 # Broken files whose error has no eval case: a case needs a reference Sreya can check. Each must give
 # exactly this one error, so the list can't hide anything else (docs/EVAL.md "What the eval does not
-# cover"). Every business rule a broken file hits has a case (P2-91). These two schema codes (P2-90)
-# are explained by a template only (P2-93, nocap.written): tests/test_api_off.py pins KoSIT's real
-# masked message for them as the template's example.
+# cover"). The two schema codes (P2-90) are explained by a template only (P2-93, nocap.written):
+# tests/test_api_off.py pins KoSIT's real masked message for them as the template's example.
+# BR-E-10 (P2-94) waits for its reference (P2-95); every other business rule a broken file hits has
+# a case (P2-91).
 NOT_IN_EVAL = {
     "ubl-no-payable-amount": "cvc-complex-type.2.4.b",
     "ubl-amount-without-currency": "cvc-complex-type.4",
+    "ubl-exempt-without-reason": "BR-E-10",
 }
 
 
