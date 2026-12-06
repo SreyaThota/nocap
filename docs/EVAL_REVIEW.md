@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-32 cases and 4 templates. For each case, read what the model is given, then the reference answer, and tick
+38 cases and 4 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -21,6 +21,94 @@ When every box is ticked, `hand_checked_by` in references.json and EVAL.md can n
 The templates at the end are for schema and XML errors with the API off: one text per error
 code, with the element or type names the validator printed filled in. Same three checks, for
 every name that could be filled in; the filled example shows one.
+
+## BR-27
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-negative-item-price`
+
+Business terms: BT-146
+
+**What the model is given**
+
+> [BR-27]-The Item net price (BT-146) shall NOT be negative.
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Der Nettopreis eines Artikels (BT-146) ist negativ. | The item net price (BT-146) is negative. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel erlaubt keinen negativen Nettopreis für einen Artikel. | NoCap has not yet determined whether this point matters for VAT. The rule does not allow a negative net price for an item. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der der Nettopreis jedes Artikels nicht negativ ist. | Ask the sender for a corrected invoice in which no item net price is negative. |
+
+Grounded check looks for (one word per group): DE Nettopreis · negativ | EN net price · negative
+
+## BR-29
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-invoice-period-end-before-start`
+
+Business terms: BT-73, BT-74
+
+**What the model is given**
+
+> [BR-29]-If both Invoicing period start date (BT-73) and Invoicing period end date (BT-74) are given then the Invoicing period end date (BT-74) shall be later or equal to the Invoicing period start date (BT-73).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Das Enddatum des Abrechnungszeitraums (BT-74) liegt vor seinem Anfangsdatum (BT-73). | The invoicing period end date (BT-74) is before the invoicing period start date (BT-73). |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass der Abrechnungszeitraum nicht vor seinem Anfang endet. | NoCap has not yet determined whether this point matters for VAT. The rule asks that the invoicing period does not end before it starts. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der das Enddatum des Abrechnungszeitraums gleich dem Anfangsdatum ist oder danach liegt. | Ask the sender for a corrected invoice in which the invoicing period end date is the same as or later than the start date. |
+
+Grounded check looks for (one word per group): DE Abrechnungszeitraum · Enddatum / Ende | EN invoicing period · end date
+
+## BR-30
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-line-period-end-before-start`, `zugferd-en16931-line-period-end-before-start`
+
+Business terms: BT-134, BT-135
+
+**What the model is given**
+
+> [BR-30]-If both Invoice line period start date (BT-134) and Invoice line period end date (BT-135) are given then the Invoice line period end date (BT-135) shall be later or equal to the Invoice line period start date (BT-134).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Bei einer Rechnungsposition liegt das Enddatum des Abrechnungszeitraums (BT-135) vor seinem Anfangsdatum (BT-134). | For an invoice line, the line period end date (BT-135) is before the line period start date (BT-134). |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass der Zeitraum einer Position nicht vor seinem Anfang endet. | NoCap has not yet determined whether this point matters for VAT. The rule asks that the period of an invoice line does not end before it starts. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der bei jeder Position das Enddatum des Zeitraums gleich dem Anfangsdatum ist oder danach liegt. | Ask the sender for a corrected invoice in which each line period end date is the same as or later than its start date. |
+
+Grounded check looks for (one word per group): DE Position · Enddatum / Ende | EN line · end date
+
+## BR-62
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-seller-e-address-without-scheme`
+
+Business terms: BT-34
+
+**What the model is given**
+
+> [BR-62]-The Seller electronic address (BT-34) shall have a Scheme identifier.
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Bei der elektronischen Adresse des Verkäufers (BT-34) fehlt die Kennung des Schemas, also die Angabe, um welche Art von Adresse es sich handelt. | The seller electronic address (BT-34) has no scheme identifier, which says what kind of address it is. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt zu dieser Adresse immer eine Kennung des Schemas. | NoCap has not yet determined whether this point matters for VAT. The rule always asks for a scheme identifier with this address. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der die elektronische Adresse des Verkäufers eine Kennung des Schemas hat. | Ask the sender for a corrected invoice in which the seller electronic address has a scheme identifier. |
+
+Grounded check looks for (one word per group): DE elektronische Adresse / elektronischen Adresse · Schema | EN electronic address · scheme
 
 ## BR-CL-01
 
@@ -101,6 +189,46 @@ Step `business_rules` · category `unclassified` · tolerated: yes · from: `tec
 | what_to_do | Weisen Sie den Absender auf diese Regel hin, damit Artikelklassifizierungen ein Schema aus der Liste UNTDID 7143 angeben. | Tell the sender about this rule, so that item classifications name a scheme from the UNTDID 7143 list. |
 
 Grounded check looks for (one word per group): DE Klassifi · UNTDID 7143 | EN classification · UNTDID 7143
+
+## BR-CL-14
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-buyer-country-three-letters`
+
+**What the model is given**
+
+> [BR-CL-14]-Country codes in an invoice MUST be coded using ISO code list 3166-1
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Ein Ländercode in der Rechnung ist kein Code aus der Liste ISO 3166-1. | A country code in the invoice is not a code from the ISO 3166-1 list. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt für jedes Land einen Code aus dieser Liste. | NoCap has not yet determined whether this point matters for VAT. The rule asks for a code from this list for every country. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der jeder Ländercode aus der Liste ISO 3166-1 stammt. | Ask the sender for a corrected invoice in which every country code comes from the ISO 3166-1 list. |
+
+Grounded check looks for (one word per group): DE Ländercode / Land | EN country
+
+## BR-CL-16
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `zugferd-en16931-unknown-payment-means-code`
+
+**What the model is given**
+
+> [BR-CL-16]-Payment means in an invoice MUST be coded using UNTDID 4461 code list
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die Zahlungsart in der Rechnung ist nicht mit einem Code aus der Liste UNTDID 4461 angegeben. | The payment means in the invoice is not given as a code from the UNTDID 4461 list. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt für die Zahlungsart einen Code aus dieser Liste. | NoCap has not yet determined whether this point matters for VAT. The rule asks for a code from this list for the payment means. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der die Zahlungsart mit einem Code aus der Liste UNTDID 4461 angegeben ist. | Ask the sender for a corrected invoice in which the payment means is given as a code from the UNTDID 4461 list. |
+
+Grounded check looks for (one word per group): DE Zahlungsart | EN payment means
 
 ## BR-CL-21-tolerated
 

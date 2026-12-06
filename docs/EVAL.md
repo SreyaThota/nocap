@@ -14,13 +14,13 @@ tests the eval itself, not a model.
 
 ### Test set
 
-[`data/eval/references.json`](../data/eval/references.json): **32 cases**, one per distinct prompt
+[`data/eval/references.json`](../data/eval/references.json): **38 cases**, one per distinct prompt
 input that our test files produce. A prompt input is exactly what the model is sent for one error
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- 26 of the 33 broken XML files in [`data/broken`](../data/broken) → 28 inputs (some rules fail in several
-  files with the same input, e.g. BR-CO-15 in four); the other 7 are not in the eval yet (see "What the
+- 33 of the 35 broken XML files in [`data/broken`](../data/broken) → 34 inputs (some rules fail in several
+  files with the same input, e.g. BR-CO-15 in four); the other 2 are not in the eval yet (see "What the
   eval does not cover");
 - the 4 official KoSIT samples with errors KoSIT tolerates → 4 inputs (BR-CL-10, BR-CL-13, BR-CL-21,
   and BR-CO-16 a second time, now with `tolerated: true`).
@@ -105,16 +105,16 @@ every failing case so that reading starts there.
 1. `ANTHROPIC_API_KEY=… NOCAP_MODEL=… python -m nocap.evaluation record --max-usd N ../data/eval/recorded/<model>-<date>.json`
    (from `backend/`): one request per case, built by the same code as production
    (`nocap.claude.request_body`). The **first** answer is kept raw, before any guard and without
-   production's one retry, with tokens, cost (USD) and latency. 32 requests; paid.
+   production's one retry, with tokens, cost (USD) and latency. 38 requests; paid.
    Each answer is saved to `<file>.partial` as it arrives; the file gets its real name only when all
-   32 are in. If the run stops halfway, `record --resume <file>` sends only the missing cases, so no
+   38 are in. If the run stops halfway, `record --resume <file>` sends only the missing cases, so no
    answer is paid for twice. An existing recording is never overwritten.
    `--max-usd N` is required and is a hard stop enforced by the code, not only by the Anthropic
    console: before each request, `record` adds that request's upper bound (below, every SDK retry
    included) to what the recording has cost so far (the logged USD; an answer without a logged
    price, like an API error, counts at its bound) and stops if the sum could pass N. So the stop
    always comes before the money, never after; the `.partial` keeps what was paid and
-   `record --resume --max-usd N` continues. With N at the bound below (0.30 for Haiku 5.5), the
+   `record --resume --max-usd N` continues. With N at the bound below (0.35 for Haiku 5.5), the
    whole recording always fits.
    When it ends (finished, resumed or stopped by `--max-usd`), `record` prints one screen, from
    the logged answers only: cases recorded, each outcome (ready, rejected by a guard, invalid
@@ -126,19 +126,19 @@ every failing case so that reading starts there.
 2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.
-3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 32 cases, keep the
+3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 38 cases, keep the
    cheaper one unless it scores clearly worse, and write both numbers here.
 
 #### Before recording: the most it can cost
 
-An **upper bound, not a measurement**: recording Haiku 5.5 on all 32 cases costs at most
-**0.29 USD**, Opus 5.5 at most **11.30 USD**, both together at most **11.59 USD**. Every step rounds
+An **upper bound, not a measurement**: recording Haiku 5.5 on all 38 cases costs at most
+**0.34 USD**, Opus 5.5 at most **13.41 USD**, both together at most **13.75 USD**. Every step rounds
 up. The token-count API needs a key, so prompt tokens are bounded by bytes: each request counts as
 many tokens as its JSON body has UTF-8 bytes (a token is at least one byte; that is 6,957 to 8,137
 per request, real prompts are ~1.2k tokens), plus 2,000 for framing and the output-schema
 instructions Anthropic adds and we can't see (an assumption, not a measured number). Every prompt
 token is priced as a cache write, the dearest input price; every request writes the full 4,096
-output tokens; and every case uses all 3 requests the SDK may make (1 + 2 retries), so 96 per model,
+output tokens; and every case uses all 3 requests the SDK may make (1 + 2 retries), so 114 per model,
 each billed. Prices are the pinned table of 2026-11-30.
 [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`recording_cost_bound`,
 `FRAMING_TOKENS`), [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`PRICES`). A test
@@ -148,7 +148,7 @@ recomputes every number in this paragraph from the code:
 ### Baseline
 
 The fallback is the baseline: with the API off, or when an answer fails a guard, the user sees
-KoSIT's own message and no explanation (`unavailable`). That scores **0/32 answered** by definition,
+KoSIT's own message and no explanation (`unavailable`). That scores **0/38 answered** by definition,
 so the real question for a model is not "does it beat 0" but how many of its answers pass all four
 checks, and what fails in the rest.
 
@@ -158,7 +158,7 @@ reference from this eval can be shown instead, marked `source: reference`
 box is ticked in [EVAL_REVIEW.md](EVAL_REVIEW.md), and only on an exact match of the whole model
 input. It is not scored here: its answers are the answer key, so it would pass by construction.
 Coverage instead: with the API off, **0 of 463** error-level rules get a written explanation today
-(0 cases ticked); at most **27 of 463** once all 28 business-rule cases are ticked (BR-CO-16 is two
+(0 cases ticked); at most **33 of 463** once all 34 business-rule cases are ticked (BR-CO-16 is two
 cases). The 4 schema/XML cases are never shown: their input names one particular file's elements.
 Their codes get a template instead, a separate box on the review sheet (4 templates, 0 ticked), see
 [AI.md](AI.md) section 9. How often real invoices hit these rules is unknown (no real usage yet). A test recomputes these numbers:
@@ -169,6 +169,7 @@ Their codes get a template instead, a separate box on the review sheet (4 templa
 | Date | What | Prompt | answered | guards | who | grounded | all four |
 |---|---|---|---|---|---|---|---|
 | 2026-12-01 | References scored as answers (self-check of the eval, not a model) | explain-v1 | 32/32 | 32/32 | 32/32 | 32/32 | 32/32 |
+| 2026-12-06 | Same self-check after 6 new cases (BR-27, BR-29, BR-30, BR-62, BR-CL-14, BR-CL-16) | explain-v1 | 38/38 | 38/38 | 38/38 | 38/38 | 38/38 |
 | — | claude-haiku-5-5 | — | TODO: not measured (no API key) | | | | |
 | — | claude-opus-5-5 | — | TODO: not measured (no API key) | | | | |
 
@@ -177,9 +178,9 @@ other. If a guard gets stricter and rejects a reference, CI fails before any mod
 
 ### What the eval does not cover
 
-32/32 above says nothing about the rules that have no case. Counted from
+38/38 above says nothing about the rules that have no case. Counted from
 [`backend/nocap/rule_texts.json`](../backend/nocap/rule_texts.json) (every rule of the pinned
-XRechnung configuration, read out of the validator image), the 32 cases and
+XRechnung configuration, read out of the validator image), the 38 cases and
 [`data/broken/cases.json`](../data/broken/cases.json); a test recomputes every number here
 ([`tests/test_eval_scope.py`](../tests/test_eval_scope.py)), so it fails when a case or the
 configuration changes and this section doesn't.
@@ -190,50 +191,51 @@ configuration changes and this section doesn't.
 - **463 of 463** have an official text in rule_texts.json. That is by construction, not by effort:
   the file is read out of the same configuration. Schema and XML errors (`cvc-*`, `generic-error`)
   have no rule text at all; the model only sees KoSIT's masked message for those.
-- **27 of 463** (6 %) error-level rules are exercised by the eval: the 32 cases are 28 rule inputs
-  for 27 rules (BR-CO-16 twice, with and without `tolerated`), plus the 4 schema/XML inputs.
-  data/broken alone triggers 24 of them; the other 3 (BR-CL-10, BR-CL-13, BR-CL-21) come from
+- **33 of 463** (7 %) error-level rules are exercised by the eval: the 38 cases are 34 rule inputs
+  for 33 rules (BR-CO-16 twice, with and without `tolerated`), plus the 4 schema/XML inputs.
+  data/broken alone triggers 30 of them; the other 3 (BR-CL-10, BR-CL-13, BR-CL-21) come from
   official samples where KoSIT tolerates them.
 - **30 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
-  them). The 6 beyond the eval's 24 are BR-27, BR-29, BR-30, BR-62, BR-CL-14, BR-CL-16: BR-27,
-  BR-29, BR-30 and BR-62 are the first files for the core BR family; BR-CL-16 (a payment means code
-  not in its code list) comes from one of the two broken ZUGFeRD files (BR-30 is the other); BR-CL-14
-  is a three-letter country code. They are not eval cases yet, because a case needs a reference Sreya has
-  checked; until then `NOT_IN_EVAL_YET` in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them, and a test
-  fails if one of them gives any other error.
+  them). Every one of these 30 has an eval case. The last 6 (BR-27, BR-29, BR-30, BR-62, BR-CL-14,
+  BR-CL-16) got theirs on 2026-12-06: BR-27, BR-29, BR-30 and BR-62 are the first files for the
+  core BR family; BR-CL-16 (a payment means code not in its code list) comes from one of the two
+  broken ZUGFeRD files (BR-30 is the other); BR-CL-14 is a three-letter country code. Their
+  references were written the same way as the first 32 (rule id and official text only) and, like
+  them, wait for Sreya's tick on [EVAL_REVIEW.md](EVAL_REVIEW.md).
 - Schema errors are not among the 463 (they have no rule). data/broken has 2 files for schema codes
   that no case covers yet, `cvc-complex-type.2.4.b` and `cvc-complex-type.4`; `SCHEMA_NOT_IN_EVAL_YET`
-  in the same test file lists them with KoSIT's real masked message, and a test fails if KoSIT's
+  in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them with KoSIT's real masked message, and a test fails if KoSIT's
   message changes.
 
-A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 6 have a case.
+A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 7 have a case.
 The five largest with **no case at all**, each with its first rule's official text:
 
 | Family | Error-level rules | First rule (official text) |
 |---|---|---|
-| BR | 58 | [BR-01]-An Invoice shall have a Specification identifier (BT-24). |
 | UBL-SR | 54 | [UBL-SR-01]-Contract identifier shall occur maximum once. |
 | CII-SR | 42 | [CII-SR-009] - GuidelineSpecifiedDocumentContextParameter must exist exactly once |
 | BR-DEC | 21 | [BR-DEC-01]-The allowed maximum number of decimals for the Document level allowance amount (BT-92) is 2. |
 | BR-O | 14 | [BR-O-01]-An Invoice that contains an Invoice line (BG-25), a Document level allowance (BG-20) or a Document level charge (BG-21) where the VAT category code (BT-151, BT-95 or BT-102) is "Not subject to VAT" shall contain exactly one VAT breakdown group (BG-23) with the VAT category code (BT-118) equal to "Not subject to VAT". |
+| BR-DEX | 13 | [BR-DEX-01] Das Element {name()} "Attached Document" (BT-125) benutzt einen nicht zulässigen MIME-Code: {@mimeCode}. Im Falle einer Extension darf zusätzlich zu der Liste der mime codes (definiert in Abschnitt 8.2, "Binary Object") der MIME-Code application/xml genutzt werden. |
 
-The biggest gap is BR, the core EN 16931 rules (mandatory fields such as the invoice number): a
-broken file that removes a mandatory field can hit the XML schema first (no invoice number in UBL
-is `cvc-complex-type.2.4.a`, not BR-02), so the BR rule never fires. data/broken now has a file for
-4 of its 58 rules, each a value that is there but wrong (a negative item price, an invoicing period
-and a line period that end before they start, a seller e-address without its scheme), so the schema passes and the BR rule
-is what fails; the eval has none of them yet. The cases were chosen for VAT
-and German XRechnung fields (above), not for breadth, so a score on these 32 says how a model explains *those*
-rules, not KoSIT's errors in general.
+BR, the core EN 16931 rules (mandatory fields such as the invoice number), is still mostly a gap,
+though it now has cases and so is not in the table: a broken file that removes a mandatory field
+can hit the XML schema first (no invoice number in UBL is `cvc-complex-type.2.4.a`, not BR-02), so
+the BR rule never fires. data/broken now has a file for 4 of its 58 rules, each a value that is
+there but wrong (a negative item price, an invoicing period and a line period that end before they
+start, a seller e-address without its scheme), so the schema passes and the BR rule is what fails.
+The cases were chosen for VAT and German XRechnung fields (above), not for breadth, so a score on
+these 38 says how a model explains *those* rules, not KoSIT's errors in general.
 
 ### What did not work / limits
 
 - The first version had fewer cases than planned (22, not ~30), because the test files only
-  produced 22 distinct inputs. Six new broken files brought it to 30, two buyer-address files to 32.
+  produced 22 distinct inputs. Six new broken files brought it to 30, two buyer-address files to 32,
+  references for the 6 rules of the core-BR and code-list files to 38.
 - A wrong amount can pass. KoSIT's BR-S-08 check accepts a taxable amount per VAT rate that is less
   than 1.00 off the sum of the lines: a breakdown 0.10 too high passed the pinned validator, 1.00
   too high failed (data/broken/README.md). The eval only has mistakes KoSIT reports.
-- Four of the 32 are schema/XML errors where the model sees only KoSIT's masked message, never a
+- Four of the 38 are schema/XML errors where the model sees only KoSIT's masked message, never a
   rule text; these are the hardest to explain without guessing.
 - The references are written by the same team that wrote the guards. Until Sreya has checked them
   (and a native speaker the German), they are a consistency check, not ground truth.

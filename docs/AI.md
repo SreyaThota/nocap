@@ -162,7 +162,7 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   would be unusual, but Claude's tokenizer is not public: hence "expected", not "proven". For the
   output schema, Anthropic adds instructions we can't see. They add tokens; they never remove any.
 - How we will know: every cost-log line, and every answer a recording keeps, holds
-  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 32 eval
+  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 38 eval
   cases one after another, so if caching works, the first case writes and the others read. If both
   numbers are 0 on every line, it doesn't cache, and this section says so.
   [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`record`),
@@ -244,7 +244,7 @@ off.** Each clause, what proves it on main today, and what only the first record
 |---|---|---|
 | Explanations in German | An answer without its German half is refused by the schema, and English in the German half is refused by a guard: [`tests/test_explanation.py`](../tests/test_explanation.py) (`DraftTest.test_bad_drafts_are_rejected`), [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_a_language_missing`) | Whether the model writes German that passes. The German wording is not yet checked by a native speaker ([`docs/DE_REVIEW.md`](DE_REVIEW.md)) |
 | ... and in English | The same two tests, the other way round; a ready answer reaches the result in both languages and never changes the verdict: [`tests/test_claude.py`](../tests/test_claude.py) (`EndToEndTest.test_real_file_with_a_fake_api`) | Whether the model writes English that passes |
-| Clear | Clear means four parts, every one required: what is wrong, why it matters, what to do (each in DE and EN), and who should fix it: [`tests/test_explanation.py`](../tests/test_explanation.py) (`OutputSchemaTest.test_every_object_is_closed_and_fully_required`). The 32-case eval and its four checks pass on the reference answers: [`tests/test_evaluation.py`](../tests/test_evaluation.py) (`ReferenceTest.test_self_check_passes_every_case`) | The model's score on the 32 cases (the Haiku 5.5 and Opus 5.5 rows in [`docs/EVAL.md`](EVAL.md) are TODO). The references are not yet hand-checked ([`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md)) |
+| Clear | Clear means four parts, every one required: what is wrong, why it matters, what to do (each in DE and EN), and who should fix it: [`tests/test_explanation.py`](../tests/test_explanation.py) (`OutputSchemaTest.test_every_object_is_closed_and_fully_required`). The 38-case eval and its four checks pass on the reference answers: [`tests/test_evaluation.py`](../tests/test_evaluation.py) (`ReferenceTest.test_self_check_passes_every_case`) | The model's score on the 38 cases (the Haiku 5.5 and Opus 5.5 rows in [`docs/EVAL.md`](EVAL.md) are TODO). The references are not yet hand-checked ([`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md)) |
 | The app works with the API off | The real command, run as a user runs it, no key, real KoSIT: [`tests/test_api_off.py`](../tests/test_api_off.py) (`RealEntryPointTest.test_python_m_nocap_result_without_a_key`). Every test file NoCap has gives a complete result without a key: [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`). Today (0 references checked) every error shows KoSIT's own message (`unavailable`); a checked written explanation reaches the result as `source: reference` on a real KoSIT run: [`tests/test_api_off.py`](../tests/test_api_off.py) (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`) | Nothing: this clause needs no model. How many errors get a written text with the API off depends on Sreya's review ([`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md)), not on a model |
 
 Also only the recorded run can show: whether prompt caching is really seen (section 8), and the
@@ -257,9 +257,9 @@ measurement).
   Sreya's decisions. Until then everything runs against a fake client, and CI never calls the API.
   What would be sent can be read word for word in [`docs/REQUEST_PREVIEW.md`](REQUEST_PREVIEW.md),
   generated from the code; `python -m nocap.evaluation preview OUT.json` (from `backend/`) writes
-  all 32 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
+  all 38 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
   (`preview`)
-- How good the explanations are: the method is ready and runs offline in CI (32 hand-checked
-  reference explanations, four plain checks per answer, the API-off fallback as baseline), but no
+- How good the explanations are: the method is ready and runs offline in CI (38
+  reference explanations, none hand-checked yet, four plain checks per answer, the API-off fallback as baseline), but no
   model has been scored yet. Recording a model needs the key. [`docs/EVAL.md`](EVAL.md),
   section "How a model is measured"; [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)

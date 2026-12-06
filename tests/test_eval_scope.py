@@ -3,7 +3,7 @@
 The numbers come from three files, no Docker:
 - backend/nocap/rule_texts.json: every rule of the pinned XRechnung configuration with its official
   text and flag (tests/test_rule_texts.py keeps it equal to the validator image);
-- data/eval/references.json: the 32 eval cases;
+- data/eval/references.json: the eval cases;
 - data/broken/cases.json: the rule ids each broken file must fail with.
 
 An error-level rule is one with a `fatal` text (KoSIT reports `fatal` as an error; there is no
@@ -145,8 +145,11 @@ class EvalScopeTest(unittest.TestCase):
         in_eval = len(broken) - len(beyond)
         share = f"**{len(broken)} of {len(self.errors)}** error-level rules are triggered by data/broken"
         self.assertIn(share, self.doc)
-        self.assertIn(f"The {len(beyond)} beyond the eval's {in_eval} are {', '.join(beyond)}", self.doc)
-        core = [r for r in beyond if family(r) == "BR"]
+        if beyond:
+            self.assertIn(f"The {len(beyond)} beyond the eval's {in_eval} are {', '.join(beyond)}", self.doc)
+        else:
+            self.assertIn(f"Every one of these {in_eval} has an eval case", self.doc)
+        core = [r for r in broken if family(r) == "BR"]
         size = sum(1 for r in self.errors if family(r) == "BR")
         flat = " ".join(self.doc.split())
         self.assertIn(f"data/broken now has a file for {len(core)} of its {size} rules", flat)

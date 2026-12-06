@@ -4,6 +4,212 @@
   "checked": [],
   "cases": [
     {
+      "id": "BR-27",
+      "sources": [
+        "ubl-negative-item-price"
+      ],
+      "input": {
+        "rule_id": "BR-27",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-146"
+        ],
+        "rule_texts": [
+          "[BR-27]-The Item net price (BT-146) shall NOT be negative."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Nettopreis eines Artikels (BT-146) ist negativ.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel erlaubt keinen negativen Nettopreis für einen Artikel.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der Nettopreis jedes Artikels nicht negativ ist."
+        },
+        "en": {
+          "what_is_wrong": "The item net price (BT-146) is negative.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule does not allow a negative net price for an item.",
+          "what_to_do": "Ask the sender for a corrected invoice in which no item net price is negative."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Nettopreis"
+          ],
+          [
+            "negativ"
+          ]
+        ],
+        "en": [
+          [
+            "net price"
+          ],
+          [
+            "negative"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-29",
+      "sources": [
+        "ubl-invoice-period-end-before-start"
+      ],
+      "input": {
+        "rule_id": "BR-29",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-73",
+          "BT-74"
+        ],
+        "rule_texts": [
+          "[BR-29]-If both Invoicing period start date (BT-73) and Invoicing period end date (BT-74) are given then the Invoicing period end date (BT-74) shall be later or equal to the Invoicing period start date (BT-73)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Das Enddatum des Abrechnungszeitraums (BT-74) liegt vor seinem Anfangsdatum (BT-73).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass der Abrechnungszeitraum nicht vor seinem Anfang endet.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der das Enddatum des Abrechnungszeitraums gleich dem Anfangsdatum ist oder danach liegt."
+        },
+        "en": {
+          "what_is_wrong": "The invoicing period end date (BT-74) is before the invoicing period start date (BT-73).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule asks that the invoicing period does not end before it starts.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the invoicing period end date is the same as or later than the start date."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Abrechnungszeitraum"
+          ],
+          [
+            "Enddatum",
+            "Ende"
+          ]
+        ],
+        "en": [
+          [
+            "invoicing period"
+          ],
+          [
+            "end date"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-30",
+      "sources": [
+        "cii-line-period-end-before-start",
+        "zugferd-en16931-line-period-end-before-start"
+      ],
+      "input": {
+        "rule_id": "BR-30",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-134",
+          "BT-135"
+        ],
+        "rule_texts": [
+          "[BR-30]-If both Invoice line period start date (BT-134) and Invoice line period end date (BT-135) are given then the Invoice line period end date (BT-135) shall be later or equal to the Invoice line period start date (BT-134)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Bei einer Rechnungsposition liegt das Enddatum des Abrechnungszeitraums (BT-135) vor seinem Anfangsdatum (BT-134).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass der Zeitraum einer Position nicht vor seinem Anfang endet.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der bei jeder Position das Enddatum des Zeitraums gleich dem Anfangsdatum ist oder danach liegt."
+        },
+        "en": {
+          "what_is_wrong": "For an invoice line, the line period end date (BT-135) is before the line period start date (BT-134).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule asks that the period of an invoice line does not end before it starts.",
+          "what_to_do": "Ask the sender for a corrected invoice in which each line period end date is the same as or later than its start date."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Position"
+          ],
+          [
+            "Enddatum",
+            "Ende"
+          ]
+        ],
+        "en": [
+          [
+            "line"
+          ],
+          [
+            "end date"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-62",
+      "sources": [
+        "cii-seller-e-address-without-scheme"
+      ],
+      "input": {
+        "rule_id": "BR-62",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-34"
+        ],
+        "rule_texts": [
+          "[BR-62]-The Seller electronic address (BT-34) shall have a Scheme identifier."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Bei der elektronischen Adresse des Verkäufers (BT-34) fehlt die Kennung des Schemas, also die Angabe, um welche Art von Adresse es sich handelt.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt zu dieser Adresse immer eine Kennung des Schemas.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der die elektronische Adresse des Verkäufers eine Kennung des Schemas hat."
+        },
+        "en": {
+          "what_is_wrong": "The seller electronic address (BT-34) has no scheme identifier, which says what kind of address it is.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule always asks for a scheme identifier with this address.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the seller electronic address has a scheme identifier."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "elektronische Adresse",
+            "elektronischen Adresse"
+          ],
+          [
+            "Schema"
+          ]
+        ],
+        "en": [
+          [
+            "electronic address"
+          ],
+          [
+            "scheme"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-CL-01",
       "sources": [
         "ubl-unknown-invoice-type"
@@ -183,6 +389,91 @@
           ],
           [
             "UNTDID 7143"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CL-14",
+      "sources": [
+        "ubl-buyer-country-three-letters"
+      ],
+      "input": {
+        "rule_id": "BR-CL-14",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-14]-Country codes in an invoice MUST be coded using ISO code list 3166-1"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Ein Ländercode in der Rechnung ist kein Code aus der Liste ISO 3166-1.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt für jedes Land einen Code aus dieser Liste.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jeder Ländercode aus der Liste ISO 3166-1 stammt."
+        },
+        "en": {
+          "what_is_wrong": "A country code in the invoice is not a code from the ISO 3166-1 list.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule asks for a code from this list for every country.",
+          "what_to_do": "Ask the sender for a corrected invoice in which every country code comes from the ISO 3166-1 list."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Ländercode",
+            "Land"
+          ]
+        ],
+        "en": [
+          [
+            "country"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-CL-16",
+      "sources": [
+        "zugferd-en16931-unknown-payment-means-code"
+      ],
+      "input": {
+        "rule_id": "BR-CL-16",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-CL-16]-Payment means in an invoice MUST be coded using UNTDID 4461 code list"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Zahlungsart in der Rechnung ist nicht mit einem Code aus der Liste UNTDID 4461 angegeben.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt für die Zahlungsart einen Code aus dieser Liste.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der die Zahlungsart mit einem Code aus der Liste UNTDID 4461 angegeben ist."
+        },
+        "en": {
+          "what_is_wrong": "The payment means in the invoice is not given as a code from the UNTDID 4461 list.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule asks for a code from this list for the payment means.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the payment means is given as a code from the UNTDID 4461 list."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Zahlungsart"
+          ]
+        ],
+        "en": [
+          [
+            "payment means"
           ]
         ]
       }

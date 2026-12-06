@@ -4,7 +4,7 @@
    for its source files (offline for the recorded reports; Docker for all broken files and the
    official samples with tolerated errors). No case is missing, none is invented.
 2. The references are honest: each one passes the production guards and its own checks (the
-   self-check is 32/32), stays within the input (no value from an invoice), carries the hand-check
+   self-check is 38/38), stays within the input (no value from an invoice), carries the hand-check
    TODO, and every German text is marked for review.
 3. The checks catch what they claim: a wrong who_should_fix_it, a missing subject word, a verdict, a
    missing language, no answer, a recording for an old prompt, answers for unknown cases.
@@ -80,21 +80,11 @@ RAW = json.loads(REFERENCES.read_text(encoding="utf-8"))
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
 BROKEN = ROOT / "data" / "broken"
-# Broken files whose rule has no eval case yet: a case needs a reference Sreya has checked, so these
-# stay out until she writes or ticks one. Each must give exactly this one error, so the list can't
-# hide anything else (docs/EVAL.md "What the eval does not cover").
-NOT_IN_EVAL_YET = {
-    "ubl-negative-item-price": "BR-27",
-    "cii-line-period-end-before-start": "BR-30",
-    "cii-seller-e-address-without-scheme": "BR-62",
-    "zugferd-en16931-line-period-end-before-start": "BR-30",
-    "zugferd-en16931-unknown-payment-means-code": "BR-CL-16",
-    "ubl-invoice-period-end-before-start": "BR-29",
-    "ubl-buyer-country-three-letters": "BR-CL-14",
-}
-# Broken files for schema codes no eval case and no template (nocap.written) has yet (P2-90), with
-# KoSIT's real message, masked, so a later template task matches the real text, not a guessed one.
-# Same rule as above: exactly this one error per file.
+# Broken files whose error has no eval case yet: a case needs a reference Sreya can check. Each
+# must give exactly this one error, so the list can't hide anything else (docs/EVAL.md "What the eval
+# does not cover"). Today only schema codes with no case and no template (nocap.written) are left
+# (P2-90), with KoSIT's real message, masked, so a later template task matches the real text, not a
+# guessed one. Every business rule a broken file hits has a case (P2-91).
 _CBC = '"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"'
 _TOTALS = ("AllowanceTotalAmount", "ChargeTotalAmount", "PrepaidAmount", "PayableRoundingAmount", "PayableAmount")
 SCHEMA_NOT_IN_EVAL_YET = {
@@ -108,7 +98,7 @@ SCHEMA_NOT_IN_EVAL_YET = {
         "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'.",
     ),
 }
-NOT_IN_EVAL = NOT_IN_EVAL_YET | {name: rule_id for name, (rule_id, _) in SCHEMA_NOT_IN_EVAL_YET.items()}
+NOT_IN_EVAL = {name: rule_id for name, (rule_id, _) in SCHEMA_NOT_IN_EVAL_YET.items()}
 
 
 def inputs_from(sources: dict[str, bytes]) -> dict[PromptInput, set[str]]:
@@ -144,7 +134,7 @@ def recording(responses: Mapping[str, object], prompt_version: str = PROMPT_VERS
 
 class TestSetTest(unittest.TestCase):
     def test_one_case_per_distinct_input_with_unique_ids(self) -> None:
-        self.assertEqual(len(CASES), 32)
+        self.assertEqual(len(CASES), 38)
         self.assertEqual(len(BY_ID), len(CASES))
         self.assertEqual(len({case.input for case in CASES}), len(CASES))
         self.assertEqual([c.id for c in CASES], sorted(c.id for c in CASES))
@@ -278,7 +268,7 @@ class ScoreTest(unittest.TestCase):
     def test_case_without_answer_counts_as_not_answered(self) -> None:
         scores = score(CASES, {"BR-DE-15": draft("BR-DE-15")})
         self.assertEqual(sum(s.passed for s in scores), 1)
-        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 31)
+        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 37)
 
     def test_report_counts_each_check(self) -> None:
         scores = [
@@ -327,14 +317,14 @@ class RecordingFileTest(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(main([str(old), str(new)]), 0)
         self.assertIn("Skipped: recorded for explain-v0", out.getvalue())
-        self.assertIn("| **all four** | **32/32** |", out.getvalue())
+        self.assertIn("| **all four** | **38/38** |", out.getvalue())
 
     def test_cli_without_arguments_runs_the_self_check(self) -> None:
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(main([]), 0)
         self.assertIn("References scored as answers (self-check)", out.getvalue())
-        self.assertIn("| **all four** | **32/32** |", out.getvalue())
+        self.assertIn("| **all four** | **38/38** |", out.getvalue())
 
 
 class RecordTest(unittest.TestCase):
@@ -720,7 +710,7 @@ class PreviewTest(unittest.TestCase):
         fake = FakeMessages(*[anthropic.APIConnectionError(request=request) for _ in CASES])
         record(fake.create, "claude-opus-5-5", CASES)
         shown = preview(CASES, "claude-opus-5-5")
-        self.assertEqual(len(shown["requests"]), 32)
+        self.assertEqual(len(shown["requests"]), 38)
         self.assertEqual(list(shown["requests"].values()), fake.requests)
         self.assertEqual(list(shown["requests"]), [case.id for case in CASES])
         self.assertEqual(shown["prompt_version"], PROMPT_VERSION)
