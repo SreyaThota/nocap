@@ -89,6 +89,9 @@ NOT_IN_EVAL_YET = {
     "cii-seller-e-address-without-scheme": "BR-62",
     "zugferd-en16931-line-period-end-before-start": "BR-30",
     "zugferd-en16931-unknown-payment-means-code": "BR-CL-16",
+    "ubl-invoice-period-end-before-start": "BR-29",
+    "ubl-unit-code-not-in-list": "BR-CL-23",
+    "ubl-buyer-country-three-letters": "BR-CL-14",
 }
 
 

@@ -33,6 +33,9 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-malformed-skonto` | Skonto line in the payment terms (BT-20) with a decimal comma | BR-DE-18 |
 | `ubl-no-buyer-city` | Buyer city (BT-52) removed | BR-DE-8 |
 | `ubl-negative-item-price` | Item net price (BT-146) of the second line written as -26.07 | BR-27 (plus warning PEPPOL-EN16931-R120) |
+| `ubl-invoice-period-end-before-start` | From 01.05a (01.01a has no invoicing period): invoicing period (BT-73/74) ends 14.04.2015, starts 20.04.2015 | BR-29 |
+| `ubl-unit-code-not-in-list` | Unit of measure (BT-130) of the first line `Stk` instead of a UN/ECE code | BR-CL-23 |
+| `ubl-buyer-country-three-letters` | Buyer country code (BT-55) `DEU` instead of `DE` | BR-CL-14 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -84,8 +87,9 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   either) was accepted too. So "KoSIT found nothing" is not "every amount is right" (L-14).
 - **Core rules need a value that is there but wrong.** Removing a mandatory field often fails the
   XML schema before any BR rule runs (no invoice number in UBL is `cvc-complex-type.2.4.a`, not
-  BR-02). The three BR files keep every element and change one value: a negative price (BR-27),
-  a line period that ends before it starts (BR-30), an e-address without its scheme (BR-62).
+  BR-02). The four BR files keep every element and change one value: a negative price (BR-27),
+  an invoicing period and a line period that end before they start (BR-29, BR-30), an e-address
+  without its scheme (BR-62).
 - **The sign is an error, the arithmetic only a warning.** With the second line's price at -26.07
   and its line amount still 26.07, KoSIT's error is BR-27 (negative price). That quantity × price
   no longer gives the line amount is only PEPPOL-EN16931-R120, a warning.
@@ -95,3 +99,7 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   rules are not checked for a ZUGFeRD EN 16931 file. An amount-due mistake (BR-CO-16) was the first
   choice for the second PDF; it was swapped for BR-CL-16 because BR-CO-16 already has an eval case,
   and a new file for it would have changed that case's sources in references.json.
+- **Code lists are case-sensitive, and `STK` is a real code.** The first try for the unit-code file
+  was `STK` (Stück abbreviated in capitals): KoSIT accepted it, because `STK` is in the
+  UN/ECE list it checks against. `Stk` and `pcs` both fail BR-CL-23, so the file uses `Stk`. A
+  unit that reads like Stück says nothing either way; only the list decides.
