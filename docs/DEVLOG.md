@@ -398,3 +398,16 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   licence: a small PDF I build myself around a broken copy of an Apache-2.0 test invoice. Not built yet.
 - The Windows execution-policy docs change is waiting: two of its new tests assume Windows PowerShell
   and failed on the Linux CI runner.
+
+## 2026-12-06
+- The Windows validator command is on main: the README shows `powershell -ExecutionPolicy Bypass -File`
+  with one sentence on why (Windows blocks scripts by default; the flag applies to that one process and
+  changes no setting). A test checks that every documented run carries the flag, that no file suggests a
+  permanent policy change, and that the README line really loads the script, while the same line with
+  the default policy is refused on Windows.
+- Proof for both API-off texts on a real validator run, on the red demo file (BR-DE-3): as shipped the
+  error shows the validator's own message; with that one case ticked in a copy of the review sheet, the
+  same command gives the written explanation word for word, marked `source: reference`, and nothing else
+  in the result changes. The AI docs now say plainly that today nothing is ticked, so users with the API
+  off see the validator's message.
+- Number: 626 tests pass on main (8 known local skips), lint, format and type checks clean.
