@@ -430,3 +430,21 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   hand-written text that only fills in the element name from the validator's message, behind the same
   review tick as the other written explanations. Not built yet.
 - Number: 639 tests pass on main (8 known local skips), lint, format and type checks clean.
+- Evening: built the schema-error texts. Four German and English texts, each filled in only with an
+  element or type name that the pinned schemas define, so a value from the invoice can never end up in
+  them. They sit as four unticked boxes at the end of the review sheet; until I tick them, users still
+  see the validator's message.
+- Two more broken files for schema errors no file hit before: the amount due removed (a required
+  element missing at the end of a group) and the amount due without its currency (a required attribute
+  missing). I had planned "a value outside a list" instead; the pinned schemas have no such checks, so
+  that error can't happen with this validator.
+- The performance doc now says why 91 of the 116 ZUGFeRD PDFs never reached the validator. Most
+  surprising: 59 of the 63 "invalid" files are not invoices at all, but validation reports and
+  attachments that FeRD ships next to its samples.
+- Six new reference explanations, one for each rule that a broken file hits but the eval didn't cover
+  (negative item price, period end before start for the invoice and for a line, e-address without
+  scheme, unknown country code, unknown payment means). The eval has 38 cases now, all waiting for my
+  tick. The most the first model run can cost moved from 0.29 to 0.34 USD on Haiku 5.5 and from 11.30
+  to 13.41 USD on Opus 5.5; the spend stop moved from 0.30 to 0.35 USD after a test showed the old one
+  no longer covered the whole run.
+- Number: 654 tests pass on main (8 known local skips), lint, format and type checks clean.

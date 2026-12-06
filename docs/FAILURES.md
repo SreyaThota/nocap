@@ -352,3 +352,21 @@ few single runs", copied from a code comment that nobody had measured.
 Fixed by: measuring it before committing: 23.8 s for 115 files in one container, against 13 min 21 s with
 one container each. The doc has the number now.
 Lesson: a number in a doc needs a run behind it, even when it comes from my own code comments.
+
+## 2026-12-06 — "63 invalid" that were mostly not invoices
+Error: the performance doc's ZUGFeRD run said "invalid 63" with no breakdown, which reads as 63 broken
+e-invoices. Breaking it down showed 59 of them are not invoices at all: 53 validation-report PDFs and 6
+attachment PDFs that FeRD ships next to its sample invoices. "No invoice XML inside" is the right answer
+for them. The other 4 are the MINIMUM and BASIC-WL profiles. None of the 63 ever reached the validator.
+Fixed by: the timing script now prints a "before the validator" line that counts those files by reason,
+and the doc explains the 63.
+Lesson: a count of outcomes needs the reason next to it, or it says something the data doesn't.
+
+## 2026-12-06 — A guessed list of likely schema errors
+Error: my plan for the schema-error texts named "a value outside a list" and "a value that doesn't match
+a pattern" as errors real senders would likely produce next.
+Cause: a guess from how XML schemas usually look. The pinned UBL and CII schemas contain neither kind of
+check, so the validator can never report them; a wrong code is caught by a business rule instead.
+Fixed by: checking the schemas before building the test files, and building them for two codes that can
+happen (a required element or attribute missing).
+Lesson: check what the pinned files can actually produce before planning around it.

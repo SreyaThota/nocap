@@ -305,6 +305,8 @@ Because: the eval grew from 22 to 32 cases as new broken invoices were added. A 
 an extra option and its score couldn't be compared with the 32/32 self-check. The cost is known in
 advance as an upper bound (at most 0.29 USD on Haiku 5.5, 11.30 USD on Opus 5.5), small next to a
 monthly spending cap.
+Status 2026-12-06: the eval has 38 cases now (six more rules that broken files hit); the bound is
+0.34 USD on Haiku 5.5 and 13.41 USD on Opus 5.5.
 Revisit when: the eval grows a lot more, or the spending cap is set lower than the bound.
 
 ## 2026-12-02 — The day of a check comes from the EU summer-time rule, not a time zone package
@@ -342,6 +344,8 @@ Because: a spending limit in the Anthropic console only acts after the money is 
 stops before the request is sent. The recording can't see what the SDK's automatic retries cost,
 so assuming the worst is the only answer that can't go over. With N at the computed bound
 (0.30 USD for Haiku 5.5), the full run always fits, so a stop means something is wrong.
+Status 2026-12-06: with 38 eval cases the stop is 0.35 USD; a test checks that it still covers the
+whole Haiku 5.5 recording (it caught the old 0.30 no longer did).
 Revisit when: production calls (not just the eval) can spend real money, in Phase 4 with rate limits.
 
 ## 2026-12-02 — The first real run records Haiku 5.5 only
@@ -350,6 +354,8 @@ recording both models in one sitting
 Because: the Haiku 5.5 run is bounded at 0.29 USD, the Opus 5.5 run at 11.30 USD, which is above
 the €10 monthly cap I'm considering. One cheap run answers the open questions first (real cost,
 whether caching happens, how the answers score).
+Status 2026-12-06: with 38 eval cases the bounds are 0.34 USD (Haiku 5.5) and 13.41 USD (Opus 5.5);
+same reasoning.
 Revisit when: the Haiku recording is scored and the cap is set.
 
 ## 2026-12-03 — Locally, a short named list of tests may skip; in CI none may
@@ -566,6 +572,18 @@ the app. A text that copies a name from the validator cannot be wrong about the 
 for each element would need a new hand-checked mapping that doesn't exist. Shown as a written
 explanation (`source: reference`): the words are written and checked by a person, only the name comes
 from the validator.
-Status: decided, not built.
+Status 2026-12-06: built. The four texts are unticked boxes at the end of the review sheet, so until I
+tick them users still see the validator's message. Two more schema codes now have test files (next
+entry) and no text yet.
 Revisit when: real files show schema codes the four texts don't cover, or a checked element-to-term
 mapping exists.
+
+## 2026-12-06 — New schema test files target codes the pinned schemas can actually produce
+Chose: broken files for a required element missing at the end of a group (`cvc-complex-type.2.4.b`) and
+a required attribute missing (`cvc-complex-type.4`), over the codes I had planned, a value outside a
+list (`cvc-enumeration-valid`) or a pattern (`cvc-pattern-valid`)
+Because: the UBL 2.1 and CII D16B schemas in the pinned XRechnung configuration contain no
+`xsd:enumeration` and no `xsd:pattern` at all, so those two codes can't happen with this validator. A
+wrong code passes the schema and is caught by a business rule (BR-CL-…) instead. Checked on the same
+configuration zip the validator uses, then confirmed by running the real validator on each file.
+Revisit when: the pinned configuration or its schemas change.
