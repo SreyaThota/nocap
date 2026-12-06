@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-32 cases. For each one, read what the model is given, then the reference answer, and tick
+32 cases and 4 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -17,6 +17,10 @@ Something wrong? Leave the box empty and add a line starting with `Note:` under 
 regenerating keeps every `Note:` line. The German text is also
 marked TODO(de-review) for the native reviewer; this sheet checks content, not style.
 When every box is ticked, `hand_checked_by` in references.json and EVAL.md can name the reviewer.
+
+The templates at the end are for schema and XML errors with the API off: one text per error
+code, with the element or type names the validator printed filled in. Same three checks, for
+every name that could be filled in; the filled example shows one.
 
 ## BR-CL-01
 
@@ -701,3 +705,107 @@ Step `xml` · category `format` · tolerated: no · from: `ubl-truncated`
 | what_to_do | Bitten Sie den Absender, die Datei noch einmal zu senden. Ist sie wieder unvollständig, muss die Software des Absenders eine vollständige XML-Datei erzeugen. | Ask the sender to send the file again. If it is incomplete again, the sender's software has to produce a complete XML file. |
 
 Grounded check looks for (one word per group): DE XML · Struktur / vollständig | EN XML · structure / complete / closed
+
+## template:cvc-complex-type.2.2
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Template for every `cvc-complex-type.2.2` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+
+Used only when KoSIT's masked message matches, as a whole: `Element '(?P<element>[^']+)' must have no element \[children\], and the value must be valid\.`
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Das Element {element} enthält nicht, was das XML-Schema für dieses Element erlaubt: Es darf keine weiteren Elemente enthalten, und sein Wert muss die Form haben, die das Schema vorgibt. | The element {element} does not hold what the XML schema allows for it: it may not contain other elements, and its value must have the form the schema sets. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, was jedes Element enthalten darf. | This is not an e-invoice in the legal sense. The XML schema says what each element may contain. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der das Element {element} so geschrieben ist, wie das XML-Schema es verlangt. | Ask the sender for a corrected invoice in which the element {element} is written the way the XML schema requires. |
+
+**Filled in for a real message** (from `ubl-german-date-format`):
+
+> KoSIT's message, masked: Element 'cbc:IssueDate' must have no element [children], and the value must be valid.
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Das Element cbc:IssueDate enthält nicht, was das XML-Schema für dieses Element erlaubt: Es darf keine weiteren Elemente enthalten, und sein Wert muss die Form haben, die das Schema vorgibt. | The element cbc:IssueDate does not hold what the XML schema allows for it: it may not contain other elements, and its value must have the form the schema sets. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, was jedes Element enthalten darf. | This is not an e-invoice in the legal sense. The XML schema says what each element may contain. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der das Element cbc:IssueDate so geschrieben ist, wie das XML-Schema es verlangt. | Ask the sender for a corrected invoice in which the element cbc:IssueDate is written the way the XML schema requires. |
+
+## template:cvc-complex-type.2.4.a
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Template for every `cvc-complex-type.2.4.a` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+
+Used only when KoSIT's masked message matches, as a whole: `Invalid content was found starting with element '(?P<element>[^']+)'\. One of '(?P<expected>[^']+)' is expected\.`
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die XML-Struktur stimmt nicht: An der Stelle des Elements {element} hat der Validator eines dieser Elemente erwartet: {expected}. Dort fehlt ein Element, oder ein Element steht an der falschen Stelle. | The XML structure is out of order: where the element {element} is, the validator expected one of these elements: {expected}. An element is missing there, or an element is in the wrong place. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Elemente in welcher Reihenfolge vorkommen müssen. | This is not an e-invoice in the legal sense. The XML schema says which elements must appear and in which order. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Datei. Die Software des Absenders muss die Elemente in der Reihenfolge erzeugen, die das XML-Schema verlangt, und darf kein verlangtes Element weglassen. | Ask the sender for a corrected file. The sender's software has to write the elements in the order the XML schema requires and must not leave out any element it requires. |
+
+**Filled in for a real message** (from `ubl-no-invoice-number`):
+
+> KoSIT's message, masked: Invalid content was found starting with element '{"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":IssueDate}'. One of '{"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":ProfileExecutionID, "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":ID}' is expected.
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die XML-Struktur stimmt nicht: An der Stelle des Elements IssueDate hat der Validator eines dieser Elemente erwartet: ProfileExecutionID, ID. Dort fehlt ein Element, oder ein Element steht an der falschen Stelle. | The XML structure is out of order: where the element IssueDate is, the validator expected one of these elements: ProfileExecutionID, ID. An element is missing there, or an element is in the wrong place. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Elemente in welcher Reihenfolge vorkommen müssen. | This is not an e-invoice in the legal sense. The XML schema says which elements must appear and in which order. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Datei. Die Software des Absenders muss die Elemente in der Reihenfolge erzeugen, die das XML-Schema verlangt, und darf kein verlangtes Element weglassen. | Ask the sender for a corrected file. The sender's software has to write the elements in the order the XML schema requires and must not leave out any element it requires. |
+
+## template:cvc-datatype-valid.1.2.1
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Template for every `cvc-datatype-valid.1.2.1` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+
+Used only when KoSIT's masked message matches, as a whole: `'…' is not a valid value for '(?P<type>[^']+)'\.`
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Ein Wert in der Datei hat nicht die Form, die das XML-Schema für den Datentyp {type} verlangt. | A value in the file does not have the form the XML schema requires for the data type {type}. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Form ein Wert dieses Datentyps haben muss. | This is not an e-invoice in the legal sense. The XML schema sets which form a value of this data type must have. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der dieser Wert so geschrieben ist, wie das XML-Schema es für den Datentyp {type} verlangt. | Ask the sender for a corrected invoice in which this value is written the way the XML schema requires for the data type {type}. |
+
+**Filled in for a real message** (from `ubl-german-date-format`):
+
+> KoSIT's message, masked: '…' is not a valid value for 'date'.
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Ein Wert in der Datei hat nicht die Form, die das XML-Schema für den Datentyp date verlangt. | A value in the file does not have the form the XML schema requires for the data type date. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Form ein Wert dieses Datentyps haben muss. | This is not an e-invoice in the legal sense. The XML schema sets which form a value of this data type must have. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der dieser Wert so geschrieben ist, wie das XML-Schema es für den Datentyp date verlangt. | Ask the sender for a corrected invoice in which this value is written the way the XML schema requires for the data type date. |
+
+## template:generic-error
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Template for every `generic-error` error (step `xml`), not for one file. No placeholders: every message that matches gets exactly this text.
+
+Used only when KoSIT's masked message matches, as a whole: `IOException while reading resource /in/…: SXXP0003\s+Error reported by XML parser: .+`
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die Datei lässt sich nicht als XML lesen: Der XML-Parser hat einen Fehler gemeldet, weil die Datei kein vollständiges, wohlgeformtes XML ist. | The file cannot be read as XML: the XML parser reported an error because the file is not complete, well-formed XML. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Eine E-Rechnung muss eine vollständige, wohlgeformte XML-Datei sein, damit Software sie lesen kann. | This is not an e-invoice in the legal sense. An e-invoice has to be a complete, well-formed XML file so that software can read it. |
+| what_to_do | Bitten Sie den Absender, die Datei noch einmal zu senden. Ist sie wieder nicht lesbar, muss die Software des Absenders eine vollständige XML-Datei erzeugen. | Ask the sender to send the file again. If it cannot be read again, the sender's software has to produce a complete XML file. |
+
+**Filled in for a real message** (from `ubl-truncated`):
+
+> KoSIT's message, masked: IOException while reading resource /in/…: SXXP0003   Error reported by XML parser: XML document structures must start and end within the same entity.
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die Datei lässt sich nicht als XML lesen: Der XML-Parser hat einen Fehler gemeldet, weil die Datei kein vollständiges, wohlgeformtes XML ist. | The file cannot be read as XML: the XML parser reported an error because the file is not complete, well-formed XML. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Eine E-Rechnung muss eine vollständige, wohlgeformte XML-Datei sein, damit Software sie lesen kann. | This is not an e-invoice in the legal sense. An e-invoice has to be a complete, well-formed XML file so that software can read it. |
+| what_to_do | Bitten Sie den Absender, die Datei noch einmal zu senden. Ist sie wieder nicht lesbar, muss die Software des Absenders eine vollständige XML-Datei erzeugen. | Ask the sender to send the file again. If it cannot be read again, the sender's software has to produce a complete XML file. |

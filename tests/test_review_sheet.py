@@ -8,6 +8,9 @@
    loses its tick; a case with notes that disappeared stops the run instead of losing them.
 5. The ticks are the gate for written explanations (nocap.written): `checked` in references.json is
    exactly the ticked case ids of the committed sheet, and the generator writes it.
+6. The templates for schema/XML errors (P2-89) come after the cases, each with its box, its text with
+   {placeholders}, its pattern, the line saying where a filled-in name comes from, and its text
+   filled in for its real example message. A ticked template id goes into `checked` like a case.
 """
 
 import io
@@ -26,18 +29,19 @@ sys.path.insert(0, str(ROOT / "backend"))
 from nocap.evaluation import LANGUAGES, REFERENCES, load_references  # noqa: E402
 from nocap.review_sheet import (  # noqa: E402
     BOX,
-    FIELDS,
     TICKED,
     ReviewLost,
+    _cell,
     generated_part,
     keep_review,
     main,
     review_sheet,
     ticked,
 )
-from nocap.written import load_checked  # noqa: E402
+from nocap.written import FIELDS, load_checked, load_templates  # noqa: E402
 
 CASES = load_references()
+TEMPLATES = load_templates()
 SHEET = ROOT / "docs" / "EVAL_REVIEW.md"
 
 
@@ -55,7 +59,7 @@ def add_note(sheet: str, case_id: str, note: str) -> str:
 class CommittedSheetTest(unittest.TestCase):
     def test_committed_sheet_is_what_the_generator_gives(self) -> None:
         committed = SHEET.read_text(encoding="utf-8")
-        self.assertEqual(generated_part(committed), generated_part(review_sheet(CASES)))
+        self.assertEqual(generated_part(committed), generated_part(review_sheet(CASES, TEMPLATES)))
 
     def test_a_changed_reference_makes_the_committed_sheet_stale(self) -> None:
         first = CASES[0]
@@ -64,7 +68,7 @@ class CommittedSheetTest(unittest.TestCase):
         )
         changed = [replace(first, reference=draft), *CASES[1:]]
         committed = SHEET.read_text(encoding="utf-8")
-        self.assertNotEqual(generated_part(committed), generated_part(review_sheet(changed)))
+        self.assertNotEqual(generated_part(committed), generated_part(review_sheet(changed, TEMPLATES)))
 
     def test_checked_list_is_exactly_the_ticks(self) -> None:
         # Only a tick on the sheet may switch on a written explanation (nothing is ticked today).
@@ -88,7 +92,33 @@ class ContentTest(unittest.TestCase):
                     self.assertIn(text.replace("|", "\\|"), sheet, f"{case.id} {lang} {name}")
 
     def test_the_generator_never_ticks(self) -> None:
-        self.assertNotIn("[x]", review_sheet(CASES).lower())
+        self.assertNotIn("[x]", review_sheet(CASES, TEMPLATES).lower())
+
+    def test_every_template_once_after_the_cases_with_placeholders_and_a_filled_example(self) -> None:
+        sheet = review_sheet(CASES, TEMPLATES)
+        self.assertEqual(sheet.count(BOX), 32 + 4)
+        self.assertIn("32 cases and 4 templates.", sheet)
+        last_case = max(sheet.index(f"\n## {c.id}\n") for c in CASES)
+        for template in TEMPLATES:
+            with self.subTest(template.id):
+                heading = f"\n## {template.id}\n"
+                self.assertEqual(sheet.count(heading), 1)
+                self.assertGreater(sheet.index(heading), last_case)
+                section = sheet.split(heading)[1].split("\n## ")[0]
+                self.assertIn(f"`{template.pattern.pattern}`", section)
+                self.assertIn(f"> KoSIT's message, masked: {template.example_message}", section)
+                example = template.filled(template.example_message)
+                assert example is not None
+                for draft in (template.text, example):
+                    for lang in LANGUAGES:
+                        for name in FIELDS:
+                            self.assertIn(_cell(getattr(getattr(draft, lang), name)), section)
+                if template.placeholders():
+                    self.assertIn("copied from the validator's message", section)
+                    self.assertIn("schema_names.json", section)
+                    self.assertTrue(all(f"{{{p}}}" in section for p in template.placeholders()))
+                else:
+                    self.assertIn("No placeholders", section)
 
 
 class KeepReviewTest(unittest.TestCase):
@@ -138,7 +168,7 @@ class KeepReviewTest(unittest.TestCase):
             out.write_text(reviewed, encoding="utf-8", newline="\n")
             with redirect_stdout(io.StringIO()) as said:
                 self.assertEqual(main([str(out)], refs), 0)
-            self.assertIn("1 of 32 ticked", said.getvalue())
+            self.assertIn("1 of 36 ticked", said.getvalue())
             self.assertIn("checked = BR-DE-3", said.getvalue())
             self.assertEqual(json.loads(refs.read_text(encoding="utf-8"))["checked"], ["BR-DE-3"])
             self.assertEqual(load_references(refs), CASES)  # only the list changed

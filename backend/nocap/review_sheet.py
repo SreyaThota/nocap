@@ -17,6 +17,10 @@ fails when the committed sheet differs from what the generator gives (ticks and 
 The ticks are also what switches written explanations on (nocap.written): after writing the sheet,
 the generator writes the ticked case ids into `checked` in references.json, and only those cases
 may ever be shown to a user. Nothing else writes that list; a test checks it equals the ticks.
+
+After the cases come the templates for schema and XML errors (data/eval/templates.json, P2-89):
+each shows its text with {placeholders}, the pattern a message must match, and the text filled in
+for one real message, so a tick covers the template for every name, not only the example.
 """
 
 from __future__ import annotations
@@ -29,11 +33,12 @@ from pathlib import Path
 
 from nocap.cli import Parser, missing_folder, parse, refuse
 from nocap.evaluation import LANGUAGES, REFERENCES, Case, load_references
+from nocap.explanation import ExplanationDraft
+from nocap.written import FIELDS, TEMPLATES, Template, load_templates
 
 BOX = "- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right"
 TICKED = BOX.replace("- [ ]", "- [x]", 1)
 NOTE = "Note:"
-FIELDS = ("what_is_wrong", "why_it_matters", "what_to_do")
 LANGUAGE_NAMES = {"de": "Deutsch", "en": "English"}
 _HEADING = re.compile(r"^## (\S+)$", re.MULTILINE)
 
@@ -57,17 +62,44 @@ def case_section(case: Case) -> str:
     else:
         lines.append(f"> KoSIT's message, masked: {item.kosit_message}")
     lines += ["", f"**who_should_fix_it:** `{case.reference.who_should_fix_it}`", ""]
-    lines += ["| | Deutsch | English |", "|---|---|---|"]
-    for name in FIELDS:
-        de, en = (getattr(getattr(case.reference, lang), name) for lang in LANGUAGES)
-        lines.append(f"| {name} | {_cell(de)} | {_cell(en)} |")
+    lines += _table(case.reference)
     words = {lang: " · ".join(" / ".join(group) for group in case.must_mention[lang]) or "(none)" for lang in LANGUAGES}
     lines += ["", f"Grounded check looks for (one word per group): DE {words['de']} | EN {words['en']}"]
     return "\n".join(lines)
 
 
-def review_sheet(cases: Iterable[Case]) -> str:
-    cases = list(cases)
+def _table(draft: ExplanationDraft) -> list[str]:
+    lines = ["| | Deutsch | English |", "|---|---|---|"]
+    for name in FIELDS:
+        de, en = (getattr(getattr(draft, lang), name) for lang in LANGUAGES)
+        lines.append(f"| {name} | {_cell(de)} | {_cell(en)} |")
+    return lines
+
+
+def template_section(template: Template) -> str:
+    example = template.filled(template.example_message)
+    if example is None:
+        raise ValueError(f"{template.id}: its example message does not fill the template")
+    lines = [f"## {template.id}", "", BOX, ""]
+    filled = (
+        " Each `{placeholder}` is filled with a name copied from the validator's message, and only if"
+        " that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an"
+        " XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message."
+        " Tick only if the text is right whatever name is filled in."
+        if template.placeholders()
+        else " No placeholders: every message that matches gets exactly this text."
+    )
+    lines.append(f"Template for every `{template.rule_id}` error (step `{template.step}`), not for one file.{filled}")
+    lines += ["", f"Used only when KoSIT's masked message matches, as a whole: `{template.pattern.pattern}`"]
+    lines += ["", f"**who_should_fix_it:** `{template.text.who_should_fix_it}`", "", *_table(template.text)]
+    lines += ["", f"**Filled in for a real message** (from `{template.example_source}`):", ""]
+    lines += [f"> KoSIT's message, masked: {template.example_message}", "", *_table(example)]
+    return "\n".join(lines)
+
+
+def review_sheet(cases: Iterable[Case], templates: Iterable[Template] = ()) -> str:
+    cases, templates = list(cases), list(templates)
+    counted = f"{len(cases)} cases" + (f" and {len(templates)} templates" if templates else "")
     lines = [
         "# Reference review sheet",
         "",
@@ -75,7 +107,7 @@ def review_sheet(cases: Iterable[Case]) -> str:
         "(run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against",
         "the references). Regenerating keeps every tick whose case did not change, and every note.",
         "",
-        f"{len(cases)} cases. For each one, read what the model is given, then the reference answer, and tick",
+        f"{counted}. For each case, read what the model is given, then the reference answer, and tick",
         "the box only if all three hold:",
         "",
         "1. **Correct:** the answer says what this rule text (or message) says, no more and no less.",
@@ -89,8 +121,17 @@ def review_sheet(cases: Iterable[Case]) -> str:
         "marked TODO(de-review) for the native reviewer; this sheet checks content, not style.",
         "When every box is ticked, `hand_checked_by` in references.json and EVAL.md can name the reviewer.",
     ]
+    if templates:
+        lines += [
+            "",
+            "The templates at the end are for schema and XML errors with the API off: one text per error",
+            "code, with the element or type names the validator printed filled in. Same three checks, for",
+            "every name that could be filled in; the filled example shows one.",
+        ]
     for case in cases:
         lines += ["", case_section(case)]
+    for template in templates:
+        lines += ["", template_section(template)]
     return "\n".join(lines) + "\n"
 
 
@@ -159,7 +200,7 @@ def write_checked(ids: list[str], path: Path = REFERENCES) -> bool:
     return True
 
 
-def main(argv: list[str], references: Path = REFERENCES) -> int:
+def main(argv: list[str], references: Path = REFERENCES, templates: Path = TEMPLATES) -> int:
     parser = Parser(
         "python -m nocap.review_sheet",
         "Write every eval reference on one page with a box to tick per case. An existing OUT keeps its"
@@ -172,7 +213,7 @@ def main(argv: list[str], references: Path = REFERENCES) -> int:
     out: Path = args.out
     if problem := missing_folder(out):
         return refuse(parser.prog, problem)
-    text = review_sheet(load_references(references))
+    text = review_sheet(load_references(references), load_templates(templates))
     if out.exists():
         try:
             text, dropped = keep_review(text, out.read_text(encoding="utf-8"))
