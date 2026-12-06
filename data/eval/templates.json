@@ -92,6 +92,52 @@
           "what_to_do": "Ask the sender to send the file again. If it cannot be read again, the sender's software has to produce a complete XML file."
         }
       }
+    },
+    {
+      "id": "template:cvc-complex-type.2.4.b",
+      "rule_id": "cvc-complex-type.2.4.b",
+      "step": "schema",
+      "pattern": "The content of element '(?P<element>[^']+)' is not complete\\. One of '(?P<expected>[^']+)' is expected\\.",
+      "example": {
+        "source": "ubl-no-payable-amount",
+        "kosit_message": "The content of element 'cac:LegalMonetaryTotal' is not complete. One of '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":AllowanceTotalAmount, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":ChargeTotalAmount, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":PrepaidAmount, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":PayableRoundingAmount, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":PayableAmount}' is expected."
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Das Element {element} ist nicht vollständig: Es fehlt mindestens ein Element, das das XML-Schema darin verlangt. An seinem Ende hat der Validator eines dieser Elemente erwartet: {expected}.",
+          "why_it_matters": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Elemente in welcher Reihenfolge vorkommen müssen.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Datei. Die Software des Absenders muss im Element {element} jedes Element erzeugen, das das XML-Schema dort verlangt."
+        },
+        "en": {
+          "what_is_wrong": "The element {element} is not complete: at least one element the XML schema requires in it is missing. At its end, the validator expected one of these elements: {expected}.",
+          "why_it_matters": "This is not an e-invoice in the legal sense. The XML schema says which elements must appear and in which order.",
+          "what_to_do": "Ask the sender for a corrected file. The sender's software has to write every element the XML schema requires inside the element {element}."
+        }
+      }
+    },
+    {
+      "id": "template:cvc-complex-type.4",
+      "rule_id": "cvc-complex-type.4",
+      "step": "schema",
+      "pattern": "Attribute '(?P<attribute>[^']+)' must appear on element '(?P<element>[^']+)'\\.",
+      "example": {
+        "source": "ubl-amount-without-currency",
+        "kosit_message": "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'."
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Am Element {element} fehlt das Attribut {attribute}. Das XML-Schema verlangt dieses Attribut an diesem Element.",
+          "why_it_matters": "Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Attribute ein Element haben muss.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der das Element {element} das Attribut {attribute} hat."
+        },
+        "en": {
+          "what_is_wrong": "The element {element} is missing the attribute {attribute}. The XML schema requires this attribute on this element.",
+          "why_it_matters": "This is not an e-invoice in the legal sense. The XML schema says which attributes an element must have.",
+          "what_to_do": "Ask the sender for a corrected invoice in which the element {element} has the attribute {attribute}."
+        }
+      }
     }
   ]
 }

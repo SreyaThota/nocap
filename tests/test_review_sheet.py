@@ -8,7 +8,7 @@
    loses its tick; a case with notes that disappeared stops the run instead of losing them.
 5. The ticks are the gate for written explanations (nocap.written): `checked` in references.json is
    exactly the ticked case ids of the committed sheet, and the generator writes it.
-6. The templates for schema/XML errors (P2-89) come after the cases, each with its box, its text with
+6. The templates for schema/XML errors (P2-89, P2-93) come after the cases, each with its box, its text with
    {placeholders}, its pattern, the line saying where a filled-in name comes from, and its text
    filled in for its real example message. A ticked template id goes into `checked` like a case.
 """
@@ -96,8 +96,8 @@ class ContentTest(unittest.TestCase):
 
     def test_every_template_once_after_the_cases_with_placeholders_and_a_filled_example(self) -> None:
         sheet = review_sheet(CASES, TEMPLATES)
-        self.assertEqual(sheet.count(BOX), 38 + 4)
-        self.assertIn("38 cases and 4 templates.", sheet)
+        self.assertEqual(sheet.count(BOX), 38 + 6)
+        self.assertIn("38 cases and 6 templates.", sheet)
         last_case = max(sheet.index(f"\n## {c.id}\n") for c in CASES)
         for template in TEMPLATES:
             with self.subTest(template.id):
@@ -168,7 +168,7 @@ class KeepReviewTest(unittest.TestCase):
             out.write_text(reviewed, encoding="utf-8", newline="\n")
             with redirect_stdout(io.StringIO()) as said:
                 self.assertEqual(main([str(out)], refs), 0)
-            self.assertIn("1 of 42 ticked", said.getvalue())
+            self.assertIn("1 of 44 ticked", said.getvalue())
             self.assertIn("checked = BR-DE-3", said.getvalue())
             self.assertEqual(json.loads(refs.read_text(encoding="utf-8"))["checked"], ["BR-DE-3"])
             self.assertEqual(load_references(refs), CASES)  # only the list changed

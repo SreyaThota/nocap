@@ -21,8 +21,8 @@ and for each error the explanation `unavailable` (the UI then shows kosit_messag
    ticked the way Sreya would tick it (a copy of docs/EVAL_REVIEW.md, then nocap.review_sheet into
    a copy of references.json), the same error gets the written explanation, `source: reference`,
    and nothing else in the result changes.
-5. Templates (P2-89), real KoSIT: the 3 broken files with schema/XML errors. As shipped every error
-   is `unavailable`; with the 4 template boxes ticked (same copies as in 4), each error gets its
+5. Templates (P2-89, P2-93), real KoSIT: the 5 broken files with schema/XML errors. As shipped every
+   error is `unavailable`; with the 6 template boxes ticked (same copies as in 4), each error gets its
    template filled in from KoSIT's real masked message, and nothing else in the result changes.
 """
 
@@ -341,13 +341,15 @@ class WrittenExplanationTest(unittest.TestCase):
 
 
 class TemplateExplanationTest(unittest.TestCase):
-    """API off, real KoSIT: the 3 broken files whose errors are schema/XML codes, before and after
-    the 4 template boxes are ticked. KoSIT's reports come from the shared broken-file run."""
+    """API off, real KoSIT: the 5 broken files whose errors are schema/XML codes, before and after
+    the 6 template boxes are ticked. KoSIT's reports come from the shared broken-file run."""
 
     FILES = {
         "ubl-no-invoice-number": ["cvc-complex-type.2.4.a"],
         "ubl-german-date-format": ["cvc-datatype-valid.1.2.1", "cvc-complex-type.2.2"],  # KoSIT's order
         "ubl-truncated": ["generic-error"],
+        "ubl-no-payable-amount": ["cvc-complex-type.2.4.b"],
+        "ubl-amount-without-currency": ["cvc-complex-type.4"],
     }
 
     reports: dict[str, bytes]
@@ -373,7 +375,7 @@ class TemplateExplanationTest(unittest.TestCase):
         return result_document(ID, NOW, NOW, NOW, checked)
 
     def ticked_copy(self, folder: Path) -> Path:
-        """references.json as nocap.review_sheet writes it after Sreya ticks only the 4 template boxes."""
+        """references.json as nocap.review_sheet writes it after Sreya ticks only the 6 template boxes."""
         sheet, references = folder / "EVAL_REVIEW.md", folder / "references.json"
         shutil.copyfile(REFERENCES, references)
         text = (ROOT / "docs" / "EVAL_REVIEW.md").read_text(encoding="utf-8")

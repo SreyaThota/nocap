@@ -160,7 +160,7 @@ input. It is not scored here: its answers are the answer key, so it would pass b
 Coverage instead: with the API off, **0 of 463** error-level rules get a written explanation today
 (0 cases ticked); at most **33 of 463** once all 34 business-rule cases are ticked (BR-CO-16 is two
 cases). The 4 schema/XML cases are never shown: their input names one particular file's elements.
-Their codes get a template instead, a separate box on the review sheet (4 templates, 0 ticked), see
+Their codes get a template instead, a separate box on the review sheet (6 templates, 0 ticked), see
 [AI.md](AI.md) section 9. How often real invoices hit these rules is unknown (no real usage yet). A test recomputes these numbers:
 [`tests/test_eval_scope.py`](../tests/test_eval_scope.py) (`WrittenCoverageTest`).
 
@@ -203,9 +203,11 @@ configuration changes and this section doesn't.
   references were written the same way as the first 32 (rule id and official text only) and, like
   them, wait for Sreya's tick on [EVAL_REVIEW.md](EVAL_REVIEW.md).
 - Schema errors are not among the 463 (they have no rule). data/broken has 2 files for schema codes
-  that no case covers yet, `cvc-complex-type.2.4.b` and `cvc-complex-type.4`; `SCHEMA_NOT_IN_EVAL_YET`
-  in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them with KoSIT's real masked message, and a test fails if KoSIT's
-  message changes.
+  that no case covers, `cvc-complex-type.2.4.b` and `cvc-complex-type.4`; `NOT_IN_EVAL` in
+  [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them. They have a template
+  instead (2026-12-06, [AI.md](AI.md) section 9), whose example is KoSIT's real masked message, and
+  a test fails if KoSIT's message changes
+  ([`tests/test_api_off.py`](../tests/test_api_off.py), `TemplateExplanationTest`).
 
 A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 7 have a case.
 The five largest with **no case at all**, each with its first rule's official text:

@@ -7,10 +7,12 @@
 3. Order: API off → reference; API on → model first, the reference only when the model gives
    `unavailable` or fails.
 4. The contract mock with `source: reference` copies the reference text word for word.
-5. Templates (P2-89) for the 4 schema/XML codes: used only when ticked, for their own rule id and
-   step, on a whole-message match, with every fill-in a schema name (a masked or unknown name gives
-   `unavailable`), and only if the filled text passes the guards. Each template's example is the
-   real masked KoSIT message the eval case for that code was written from.
+5. Templates (P2-89, P2-93) for the 6 schema/XML codes: used only when ticked, for their own rule id
+   and step, on a whole-message match, with every fill-in a schema name (a masked or unknown name
+   gives `unavailable`; {attribute} only an attribute name), and only if the filled text passes the
+   guards. A template's example is the real masked KoSIT message the eval case for that code was
+   written from; the 2 codes with no eval case (P2-90's files) have KoSIT's message pinned in
+   tests/test_api_off.py instead.
 """
 
 import io
@@ -60,14 +62,19 @@ CASE = BY_INPUT[prompt_input(FINDING)]
 ALL_IDS = [c.id for c in CASES]
 TEMPLATES = load_templates()
 TEMPLATE_IDS = [t.id for t in TEMPLATES]
-# The schema/XML errors of the 3 broken files as KoSIT reports them: ubl-truncated from its real
-# report, the other two with the raw messages their eval cases were masked from.
+# The schema/XML errors of the 5 broken files as KoSIT reports them: ubl-truncated from its real
+# report, the others with the raw messages their eval cases were masked from (the last two have no
+# case and no value in the message: raw = masked, pinned against real KoSIT in test_api_off).
 GENERIC = parse_report((REPORTS / "ubl-truncated-report.xml").read_bytes()).findings[0]
 RAW = {
     "cvc-complex-type.2.2": "Element 'cbc:IssueDate' must have no element [children], and the value must be valid.",
     "cvc-complex-type.2.4.a": next(c for c in CASES if c.id == "cvc-complex-type.2.4.a").input.kosit_message or "",
     "cvc-datatype-valid.1.2.1": "'04.04.2016' is not a valid value for 'date'.",
+    "cvc-complex-type.2.4.b": next(t for t in TEMPLATES if t.id == "template:cvc-complex-type.2.4.b").example_message,
+    "cvc-complex-type.4": "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'.",
 }
+# Schema codes with a template but no eval case (P2-93): no reference, so nothing to check against.
+TEMPLATE_ONLY = {"cvc-complex-type.2.4.b": "ubl-no-payable-amount", "cvc-complex-type.4": "ubl-amount-without-currency"}
 SCHEMA = {r: replace(GENERIC, step="schema", rule_id=r, kosit_message=m) for r, m in RAW.items()}
 SCHEMA_AND_XML = {**SCHEMA, "generic-error": GENERIC}
 
@@ -214,21 +221,29 @@ def templates_ticked() -> TemplateExplainer:
 class TemplateTest(unittest.TestCase):
     def test_one_template_per_schema_eval_case_its_example_the_real_masked_message(self) -> None:
         schema_cases = {c.input.rule_id: c for c in CASES if c.input.step != STEP}
-        self.assertEqual(sorted(t.rule_id for t in TEMPLATES), sorted(schema_cases))
+        self.assertFalse(set(schema_cases) & set(TEMPLATE_ONLY))
+        self.assertEqual(sorted(t.rule_id for t in TEMPLATES), sorted([*schema_cases, *TEMPLATE_ONLY]))
         for t in TEMPLATES:
             with self.subTest(t.id):
-                case = schema_cases[t.rule_id]
                 self.assertEqual(t.id, f"template:{t.rule_id}")
-                self.assertEqual((t.step, t.example_source), (case.input.step, case.sources[0]))
                 self.assertIn(t.step, TEMPLATE_STEPS)
-                self.assertEqual(t.example_message, case.input.kosit_message)
                 self.assertEqual(t.placeholders(), set(t.pattern.groupindex))
                 example = t.filled(t.example_message)
                 assert example is not None
+                if t.rule_id in TEMPLATE_ONLY:
+                    item = prompt_input(SCHEMA[t.rule_id])
+                    self.assertEqual((t.step, t.example_source), ("schema", TEMPLATE_ONLY[t.rule_id]))
+                    self.assertEqual(t.example_message, item.kosit_message)
+                    self.assertEqual(check(example, item), ())
+                    self.assertEqual(example.who_should_fix_it, "sender")
+                    continue
+                case = schema_cases[t.rule_id]
+                self.assertEqual((t.step, t.example_source), (case.input.step, case.sources[0]))
+                self.assertEqual(t.example_message, case.input.kosit_message)
                 self.assertEqual(check(example, case.input), ())
                 self.assertEqual(example.who_should_fix_it, case.reference.who_should_fix_it)
 
-    def test_the_3_broken_files_get_their_filled_template_once_ticked(self) -> None:
+    def test_the_5_broken_files_get_their_filled_template_once_ticked(self) -> None:
         expected = {
             "cvc-complex-type.2.2": ("Das Element cbc:IssueDate enthält", "The element cbc:IssueDate does"),
             "cvc-complex-type.2.4.a": (
@@ -237,6 +252,15 @@ class TemplateTest(unittest.TestCase):
             ),
             "cvc-datatype-valid.1.2.1": ("für den Datentyp date verlangt", "for the data type date."),
             "generic-error": ("Die Datei lässt sich nicht als XML lesen", "The file cannot be read as XML"),
+            "cvc-complex-type.2.4.b": (
+                "Das Element cac:LegalMonetaryTotal ist nicht vollständig",
+                "expected one of these elements: AllowanceTotalAmount, ChargeTotalAmount, PrepaidAmount,"
+                " PayableRoundingAmount, PayableAmount.",
+            ),
+            "cvc-complex-type.4": (
+                "Am Element cbc:PayableAmount fehlt das Attribut currencyID.",
+                "The element cbc:PayableAmount is missing the attribute currencyID.",
+            ),
         }
         schema = validator_for(load_spec(), "/components/schemas/Explanation")
         for rule, finding in SCHEMA_AND_XML.items():
@@ -291,7 +315,7 @@ class TemplateTest(unittest.TestCase):
                 self.assertEqual(templates_ticked().explain(finding), Explanation.unavailable())
 
     def test_a_masked_or_unknown_name_is_never_filled_in(self) -> None:
-        elements, _ = _schema_names()
+        elements, _, attributes = _schema_names()
         self.assertNotIn("TextType", elements)  # a type: mask_message keeps it, a template does not
         listed_type = (
             "Invalid content was found starting with element '{\"urn:x\":IssueDate}'."
@@ -304,7 +328,17 @@ class TemplateTest(unittest.TestCase):
             ],
             "cvc-complex-type.2.4.a": [listed_type],
             "cvc-datatype-valid.1.2.1": ["'04.04.2016' is not a valid value for 'NoSuchType'."],
+            "cvc-complex-type.4": [
+                "Attribute '…' must appear on element 'cbc:PayableAmount'.",  # masked
+                "Attribute 'PayableAmount' must appear on element 'cbc:PayableAmount'.",  # an element, not an attribute
+                "Attribute 'currencyID' must appear on element '…'.",
+            ],
+            "cvc-complex-type.2.4.b": [
+                "The content of element 'cac:LegalMonetaryTotal' is not complete."
+                " One of '{\"urn:x\":TextType}' is expected."
+            ],
         }
+        self.assertNotIn("PayableAmount", attributes)
         for rule, wrong in messages.items():
             for message in wrong:
                 with self.subTest(message=message):
@@ -315,6 +349,7 @@ class TemplateTest(unittest.TestCase):
         self.assertEqual(fill_in("element", "cbc:IssueDate"), "cbc:IssueDate")
         self.assertEqual(fill_in("expected", '{"urn:a":ProfileExecutionID, "urn:a":ID}'), "ProfileExecutionID, ID")
         self.assertEqual(fill_in("type", "date"), "date")
+        self.assertEqual(fill_in("attribute", "currencyID"), "currencyID")
         for placeholder, printed in [
             ("element", "…"),
             ("element", "IssueDate"),
@@ -324,6 +359,10 @@ class TemplateTest(unittest.TestCase):
             ("type", "…"),
             ("type", "04.04.2016"),
             ("type", "cbc:IssueDate"),
+            ("attribute", "…"),
+            ("attribute", "PayableAmount"),
+            ("attribute", "cbc:currencyID"),
+            ("element", "currencyID"),
         ]:
             with self.subTest(placeholder=placeholder, printed=printed):
                 self.assertIsNone(fill_in(placeholder, printed))

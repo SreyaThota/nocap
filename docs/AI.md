@@ -191,14 +191,17 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   answers first and the written text is only its fallback.
   [`backend/nocap/written.py`](../backend/nocap/written.py) (`ReferenceExplainer`, `ModelThenReference`)
 - Schema and XML errors get a template instead of a reference, because their message names one
-  file's elements. Exactly 4 codes are covered: `cvc-complex-type.2.2`, `cvc-complex-type.2.4.a`,
-  `cvc-datatype-valid.1.2.1`, and `generic-error` only when it is an XML parser error (`SXXP0003`).
-  Each has one hand-written DE/EN text in [`data/eval/templates.json`](../data/eval/templates.json)
-  with `{placeholders}` for the element or type names in KoSIT's masked message. A template is used
-  only if its own box is ticked in [`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md), the whole message
-  matches its pattern, every name filled in is defined in the pinned XML schemas
-  ([`backend/nocap/schema_names.json`](../backend/nocap/schema_names.json), or an XML Schema
-  built-in type like `date`), and the filled text passes the guards. Names are copied as the
+  file's elements. Exactly 6 codes are covered: `cvc-complex-type.2.2`, `cvc-complex-type.2.4.a`,
+  `cvc-complex-type.2.4.b` (an element is not complete), `cvc-complex-type.4` (a required attribute
+  is missing), `cvc-datatype-valid.1.2.1`, and `generic-error` only when it is an XML parser error
+  (`SXXP0003`). Each has one hand-written DE/EN text in
+  [`data/eval/templates.json`](../data/eval/templates.json) with `{placeholders}` for the element,
+  attribute or type names in KoSIT's masked message. A template is used only if its own box is
+  ticked in [`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md), the whole message matches its pattern, every
+  name filled in is defined in the pinned XML schemas
+  ([`backend/nocap/schema_names.json`](../backend/nocap/schema_names.json): an element name for an
+  element, an attribute name for `{attribute}`, a type or an XML Schema built-in type like `date`
+  for `{type}`), and the filled text passes the guards. Names are copied as the
   validator printed them (`cbc:IssueDate`), never translated, and never a value. Every other schema
   or XML code stays `unavailable`. Same `source: reference`: hand-written and hand-checked, not AI.
   [`backend/nocap/written.py`](../backend/nocap/written.py) (`TemplateExplainer`, `fill_in`)
@@ -225,9 +228,10 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   committed references.json and review sheet stay byte-identical.
   [`tests/test_api_off.py`](../tests/test_api_off.py)
   (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`)
-- The same for the templates, real KoSIT, the 3 broken files with schema/XML errors
-  (`ubl-no-invoice-number`, `ubl-german-date-format`, `ubl-truncated`, 4 errors): `unavailable` as
-  shipped; with the 4 template boxes ticked in a copy, each error gets its template filled in from
+- The same for the templates, real KoSIT, the 5 broken files with schema/XML errors
+  (`ubl-no-invoice-number`, `ubl-german-date-format`, `ubl-truncated`, `ubl-no-payable-amount`,
+  `ubl-amount-without-currency`, 6 errors): `unavailable` as shipped; with the 6 template boxes
+  ticked in a copy, each error gets its template filled in from
   KoSIT's real masked message, and nothing else in the result changes.
   [`tests/test_api_off.py`](../tests/test_api_off.py)
   (`TemplateExplanationTest.test_unavailable_as_shipped_filled_template_once_ticked`)

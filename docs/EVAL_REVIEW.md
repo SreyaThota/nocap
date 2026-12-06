@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-38 cases and 4 templates. For each case, read what the model is given, then the reference answer, and tick
+38 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -838,7 +838,7 @@ Grounded check looks for (one word per group): DE XML · Struktur / vollständig
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Template for every `cvc-complex-type.2.2` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+Template for every `cvc-complex-type.2.2` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`; `{attribute}` only an attribute name); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
 
 Used only when KoSIT's masked message matches, as a whole: `Element '(?P<element>[^']+)' must have no element \[children\], and the value must be valid\.`
 
@@ -864,7 +864,7 @@ Used only when KoSIT's masked message matches, as a whole: `Element '(?P<element
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Template for every `cvc-complex-type.2.4.a` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+Template for every `cvc-complex-type.2.4.a` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`; `{attribute}` only an attribute name); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
 
 Used only when KoSIT's masked message matches, as a whole: `Invalid content was found starting with element '(?P<element>[^']+)'\. One of '(?P<expected>[^']+)' is expected\.`
 
@@ -890,7 +890,7 @@ Used only when KoSIT's masked message matches, as a whole: `Invalid content was 
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Template for every `cvc-datatype-valid.1.2.1` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+Template for every `cvc-datatype-valid.1.2.1` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`; `{attribute}` only an attribute name); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
 
 Used only when KoSIT's masked message matches, as a whole: `'…' is not a valid value for '(?P<type>[^']+)'\.`
 
@@ -937,3 +937,55 @@ Used only when KoSIT's masked message matches, as a whole: `IOException while re
 | what_is_wrong | Die Datei lässt sich nicht als XML lesen: Der XML-Parser hat einen Fehler gemeldet, weil die Datei kein vollständiges, wohlgeformtes XML ist. | The file cannot be read as XML: the XML parser reported an error because the file is not complete, well-formed XML. |
 | why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Eine E-Rechnung muss eine vollständige, wohlgeformte XML-Datei sein, damit Software sie lesen kann. | This is not an e-invoice in the legal sense. An e-invoice has to be a complete, well-formed XML file so that software can read it. |
 | what_to_do | Bitten Sie den Absender, die Datei noch einmal zu senden. Ist sie wieder nicht lesbar, muss die Software des Absenders eine vollständige XML-Datei erzeugen. | Ask the sender to send the file again. If it cannot be read again, the sender's software has to produce a complete XML file. |
+
+## template:cvc-complex-type.2.4.b
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Template for every `cvc-complex-type.2.4.b` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`; `{attribute}` only an attribute name); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+
+Used only when KoSIT's masked message matches, as a whole: `The content of element '(?P<element>[^']+)' is not complete\. One of '(?P<expected>[^']+)' is expected\.`
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Das Element {element} ist nicht vollständig: Es fehlt mindestens ein Element, das das XML-Schema darin verlangt. An seinem Ende hat der Validator eines dieser Elemente erwartet: {expected}. | The element {element} is not complete: at least one element the XML schema requires in it is missing. At its end, the validator expected one of these elements: {expected}. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Elemente in welcher Reihenfolge vorkommen müssen. | This is not an e-invoice in the legal sense. The XML schema says which elements must appear and in which order. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Datei. Die Software des Absenders muss im Element {element} jedes Element erzeugen, das das XML-Schema dort verlangt. | Ask the sender for a corrected file. The sender's software has to write every element the XML schema requires inside the element {element}. |
+
+**Filled in for a real message** (from `ubl-no-payable-amount`):
+
+> KoSIT's message, masked: The content of element 'cac:LegalMonetaryTotal' is not complete. One of '{"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":AllowanceTotalAmount, "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":ChargeTotalAmount, "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":PrepaidAmount, "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":PayableRoundingAmount, "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2":PayableAmount}' is expected.
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Das Element cac:LegalMonetaryTotal ist nicht vollständig: Es fehlt mindestens ein Element, das das XML-Schema darin verlangt. An seinem Ende hat der Validator eines dieser Elemente erwartet: AllowanceTotalAmount, ChargeTotalAmount, PrepaidAmount, PayableRoundingAmount, PayableAmount. | The element cac:LegalMonetaryTotal is not complete: at least one element the XML schema requires in it is missing. At its end, the validator expected one of these elements: AllowanceTotalAmount, ChargeTotalAmount, PrepaidAmount, PayableRoundingAmount, PayableAmount. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Elemente in welcher Reihenfolge vorkommen müssen. | This is not an e-invoice in the legal sense. The XML schema says which elements must appear and in which order. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Datei. Die Software des Absenders muss im Element cac:LegalMonetaryTotal jedes Element erzeugen, das das XML-Schema dort verlangt. | Ask the sender for a corrected file. The sender's software has to write every element the XML schema requires inside the element cac:LegalMonetaryTotal. |
+
+## template:cvc-complex-type.4
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Template for every `cvc-complex-type.4` error (step `schema`), not for one file. Each `{placeholder}` is filled with a name copied from the validator's message, and only if that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an XML Schema built-in type such as `date`; `{attribute}` only an attribute name); otherwise the user sees KoSIT's own message. Tick only if the text is right whatever name is filled in.
+
+Used only when KoSIT's masked message matches, as a whole: `Attribute '(?P<attribute>[^']+)' must appear on element '(?P<element>[^']+)'\.`
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Am Element {element} fehlt das Attribut {attribute}. Das XML-Schema verlangt dieses Attribut an diesem Element. | The element {element} is missing the attribute {attribute}. The XML schema requires this attribute on this element. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Attribute ein Element haben muss. | This is not an e-invoice in the legal sense. The XML schema says which attributes an element must have. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der das Element {element} das Attribut {attribute} hat. | Ask the sender for a corrected invoice in which the element {element} has the attribute {attribute}. |
+
+**Filled in for a real message** (from `ubl-amount-without-currency`):
+
+> KoSIT's message, masked: Attribute 'currencyID' must appear on element 'cbc:PayableAmount'.
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Am Element cbc:PayableAmount fehlt das Attribut currencyID. Das XML-Schema verlangt dieses Attribut an diesem Element. | The element cbc:PayableAmount is missing the attribute currencyID. The XML schema requires this attribute on this element. |
+| why_it_matters | Damit ist die Datei keine E-Rechnung im gesetzlichen Sinn. Das XML-Schema legt fest, welche Attribute ein Element haben muss. | This is not an e-invoice in the legal sense. The XML schema says which attributes an element must have. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der das Element cbc:PayableAmount das Attribut currencyID hat. | Ask the sender for a corrected invoice in which the element cbc:PayableAmount has the attribute currencyID. |
