@@ -196,8 +196,8 @@ configuration changes and this section doesn't.
 - **28 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
   them). The 4 beyond the eval's 24 are BR-27, BR-30, BR-62, BR-CL-16: the first three are the first
   files for the core BR family, BR-CL-16 (a payment means code not in its code list) comes from one
-  of the two broken ZUGFeRD files (BR-30 is the other). They are not eval cases yet, because a case needs a reference Sreya has checked; until then
-  `NOT_IN_EVAL_YET` in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them, and a test
+  of the two broken ZUGFeRD files (BR-30 is the other). They are not eval cases yet, because a case
+  needs a reference Sreya has checked; until then `NOT_IN_EVAL_YET` in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them, and a test
   fails if one of them gives any other error.
 
 A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 6 have a case.
