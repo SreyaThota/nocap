@@ -411,3 +411,22 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   in the result changes. The AI docs now say plainly that today nothing is ticked, so users with the API
   off see the validator's message.
 - Number: 626 tests pass on main (8 known local skips), lint, format and type checks clean.
+- Two broken ZUGFeRD PDFs, the format small businesses mostly receive: a one-page PDF written by the
+  repo's own generator (standard library only), with a broken copy of an Apache-2.0 test invoice
+  attached as `factur-x.xml`. A test checks that NoCap pulls out exactly the committed XML and that the
+  real validator run on the PDF reports the expected rule (an unknown payment means code, BR-CL-16, and
+  a line period that ends before it starts, BR-30). Written next to the files: not PDF/A-3, no visible
+  invoice, built by me.
+- Two more broken files for core rules: an invoicing period that ends before it starts (BR-29) and a
+  three-letter buyer country code, `DEU` instead of `DE` (BR-CL-14). The test files now hit 30 of the
+  463 error-level rules.
+- Measured how long a check takes, on my laptop with the API off, one validator container per file as
+  the app does it: median 6.85 s per file over the 115 committed files, of which 6.82 s is the
+  validator. Everything NoCap does itself, including taking the XML out of a PDF, stays under 0.1 s.
+  The same 115 files in one container took 23.8 s instead of 13 min 21 s, so most of the time is
+  starting Java and loading the rules, not the check. One laptop run, not a server benchmark
+  (docs/PERFORMANCE.md).
+- Decided: with the API off, the four schema and XML errors the test files produce get a fixed,
+  hand-written text that only fills in the element name from the validator's message, behind the same
+  review tick as the other written explanations. Not built yet.
+- Number: 639 tests pass on main (8 known local skips), lint, format and type checks clean.

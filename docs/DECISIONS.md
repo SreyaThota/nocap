@@ -548,5 +548,24 @@ and never commits them. A FeRD PDF with its XML swapped is still FeRD's file. No
 picture or checks PDF/A; it takes the embedded XML and hands it to the validator, so a simple PDF tests
 exactly the path NoCap owns. Honest limit, written next to the files: it is not PDF/A-3 and shows no
 invoice.
-Status: decided, not built.
+Status: built 2026-12-06, with one change: the PDF is written by hand with the standard library instead
+of pypdf, so its bytes cannot drift when pypdf is updated, and NoCap's pypdf reader is tested on a file
+pypdf did not write.
 Revisit when: a ZUGFeRD sample with a clear open licence exists, or NoCap starts checking PDF/A itself.
+
+## 2026-12-06 — Schema errors get a fixed written text with only the element name filled in
+Chose: for the four schema and XML error codes the test files produce (an unexpected or missing element,
+a value of the wrong type, XML that is not well-formed), one hand-written German and English text per
+code. The only thing filled in is an element or type name taken from the validator's message after
+masking, and only if it is a name from the pinned XRechnung schemas. "Not well-formed" gets a text only
+for the XML parser's own error code. Each text needs my tick in the review sheet, like the other written
+explanations, and passes the same guard on every use. Over: showing the raw parser message, or
+translating element names into business terms.
+Because: with the API off, these errors today show nothing but a raw parser message, the worst screen in
+the app. A text that copies a name from the validator cannot be wrong about the invoice; a German label
+for each element would need a new hand-checked mapping that doesn't exist. Shown as a written
+explanation (`source: reference`): the words are written and checked by a person, only the name comes
+from the validator.
+Status: decided, not built.
+Revisit when: real files show schema codes the four texts don't cover, or a checked element-to-term
+mapping exists.

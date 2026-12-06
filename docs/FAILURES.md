@@ -334,3 +334,21 @@ which is never translated. On Windows, the default-policy run must still be refu
 the flag makes the difference stays strict.
 Lesson: an error message's layout depends on the shell version. Match the most stable part of it, and
 let CI run the line on a second shell.
+
+## 2026-12-06 — A broken file that the validator accepts
+Error: a planned broken file with the unit code `Stk` made four tests fail, e.g.
+`AssertionError: 'valid_with_notes' != 'invalid'`. A manual run had printed `error BR-CL-23`, so the file
+looked right.
+Cause: the XRechnung configuration lowers BR-CL-23 (unit code) to a warning, like BR-CL-21. The validator
+reports the rule but accepts the invoice, so NoCap shows a tolerated error, not a red result. The manual
+check printed the findings but not the verdict. (`STK` in capitals was not reported at all: it is a
+valid code.)
+Fixed by: dropping the file and writing the lesson into the broken-files README.
+Lesson: for a new broken file, check the validator's verdict, not just the rule ids it prints.
+
+## 2026-12-06 — An unmeasured sentence in the performance doc
+Error: the first draft of docs/PERFORMANCE.md said a batched validator run takes "about the time of a
+few single runs", copied from a code comment that nobody had measured.
+Fixed by: measuring it before committing: 23.8 s for 115 files in one container, against 13 min 21 s with
+one container each. The doc has the number now.
+Lesson: a number in a doc needs a run behind it, even when it comes from my own code comments.
