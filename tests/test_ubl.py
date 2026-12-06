@@ -245,9 +245,13 @@ class BrokenFilesTest(unittest.TestCase):
         # The parser reads currencyID only to pick the VAT total (BT-110), never on BT-115.
         "ubl-amount-without-currency": {},
     }
-    # Built from another sample because 01.01a has no invoicing period (BG-14). The model has no
-    # invoicing period either, so the file must parse exactly like its source.
-    OTHER_SOURCE = {"ubl-invoice-period-end-before-start": "xrechnung/standard/01.05a-INVOICE_ubl.xml"}
+    # Built from another sample because 01.01a has no invoicing period (BG-14) and no VAT category E.
+    # The model has neither an invoicing period nor exemption reasons, so each file must parse
+    # exactly like its source.
+    OTHER_SOURCE = {
+        "ubl-invoice-period-end-before-start": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
+        "ubl-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_ubl.xml",
+    }
 
     def test_every_broken_ubl_file_is_covered(self) -> None:
         cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
