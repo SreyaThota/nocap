@@ -99,7 +99,7 @@ cd backend && python -m nocap.result ../data/samples/xrechnung/standard/01.01a-I
 cd backend && python -m nocap.result ../data/broken/ubl-no-seller-city.xml --day 2026-12-02
 ```
 
-**On screen:** Red: KoSIT rejects the file for BR-DE-3 (seller city, BT-37 missing), and with the API off the error is shown with KoSIT's own message instead of an explanation.
+**On screen:** Red: KoSIT rejects the file for BR-DE-3 (seller city, BT-37 missing). With the API off and no written explanation checked yet, the error is shown with KoSIT's own message.
 
 ```json
 {

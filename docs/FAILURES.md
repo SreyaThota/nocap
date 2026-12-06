@@ -324,3 +324,13 @@ bound moved (11.59 -> 11.60 USD) and the demo page changed with it.
 Fixed by: the note became a code comment; the prompt is byte-identical to before.
 Lesson: anything that ends up in the request is prompt, including docstrings. The prompt-version test
 caught it, which is why it exists.
+
+## 2026-12-04 — A Windows test assumed Windows PowerShell's error format
+Error: CI went red on the Linux runner: two new tests for the documented Windows command looked for the
+error id `ResolvePathCommand` in the output. PowerShell 7 on Linux prints errors in its short view, which
+leaves the id out (`Resolve-Path: ... Cannot find path`).
+Fixed by: the tests look for the cmdlet name `Resolve-Path`, which both PowerShell versions print and
+which is never translated. On Windows, the default-policy run must still be refused, so the check that
+the flag makes the difference stays strict.
+Lesson: an error message's layout depends on the shell version. Match the most stable part of it, and
+let CI run the line on a second shell.

@@ -13,7 +13,7 @@ flowchart TD
     GR --> CA{4 Explanation cache:<br/>same prompt, guards, model, input?}
     CA -- hit --> RE
     CA -- miss --> KEY{5 API key set?}
-    KEY -- no --> OFF[9 Fallback: unavailable,<br/>KoSIT's own message is shown]
+    KEY -- no --> OFF[9 Fallback: a checked written<br/>explanation, else unavailable:<br/>KoSIT's own message is shown]
     KEY -- yes --> RB[6 request_body: fixed system prompt<br/>+ one input, prompt-cache marker]
     RB --> MO[7 Model: strict JSON schema,<br/>SDK retries, timeout]
     MO -- error, refusal --> OFF
@@ -36,7 +36,7 @@ Each box on the whiteboard, the code that does it, and one test that fails if it
 | 6 request_body | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RequestTest.test_request_shape`) |
 | 7 Model | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`ClaudeExplainer`, `parse_draft`), [`backend/nocap/explanation.py`](../backend/nocap/explanation.py) (`output_schema`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RealSdkTest.test_worst_case_requests_per_error`) |
 | 8 Guards | [`backend/nocap/guards.py`](../backend/nocap/guards.py) (`check`) | [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_verdicts_and_tax_consequences`), [`tests/test_claude.py`](../tests/test_claude.py) (`AnswerTest.test_rejected_draft_is_asked_once_more`) |
-| 9 Fallback | [`backend/nocap/result.py`](../backend/nocap/result.py) (`ApiOff`, `_explain`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_failing_explainer_gives_unavailable_not_a_failed_check`) |
+| 9 Fallback | [`backend/nocap/result.py`](../backend/nocap/result.py) (`ApiOff`, `_explain`), [`backend/nocap/written.py`](../backend/nocap/written.py) (`ReferenceExplainer`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_failing_explainer_gives_unavailable_not_a_failed_check`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`) |
 | 10 Result | [`backend/nocap/result.py`](../backend/nocap/result.py) (`check_file`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_ready_explanations_are_shown_and_never_change_the_verdict`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`) |
 | 11 Cost log | [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`log_call`) | [`tests/test_costs.py`](../tests/test_costs.py) (`WiringTest.test_every_request_and_every_cache_hit_is_recorded`) |
 
@@ -183,6 +183,17 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   explanation is `unavailable`, and the UI shows `kosit_message`, KoSIT's own text. The verdict,
   the colour and everything else in the result are the same. [`backend/nocap/result.py`](../backend/nocap/result.py)
   (`_explain`)
+- One exception: a written explanation. If Sreya has checked the reference answer for exactly
+  this rule input (ticked its box in [`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md), which writes its id
+  into `checked` in `data/eval/references.json`), the error gets that text instead, marked
+  `source: reference` so the UI can say it was written by a person, not by AI. Only business rules,
+  only an exact input match, and the guards run on it every time. With the API on, the model
+  answers first and the written text is only its fallback.
+  [`backend/nocap/written.py`](../backend/nocap/written.py) (`ReferenceExplainer`, `ModelThenReference`)
+- **Today nothing is ticked (`checked` is empty), so every user with the API off sees
+  `unavailable` and KoSIT's own message for every error.** Written explanations appear only after
+  the review. [`tests/test_written.py`](../tests/test_written.py)
+  (`NothingTickedTodayTest.test_checked_is_empty_and_lists_only_known_cases`)
 - See it without the API or a UI: from `backend/`, with Docker running, `python -m nocap.result FILE`
   prints the result JSON for one invoice, API off unless `ANTHROPIC_API_KEY` is set. Exit 0 for
   every completed check, a red one too; non-zero only when there is no result (2 usage, 1 validator
@@ -193,6 +204,15 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   the in-process result, valid against the contract), every error `unavailable` with KoSIT's message,
   the one "API off" line on stderr and nothing else there.
   [`tests/test_api_off.py`](../tests/test_api_off.py) (`RealEntryPointTest.test_python_m_nocap_result_without_a_key`)
+- Proof for both API-off texts, real KoSIT, one broken file (`data/broken/ubl-no-seller-city.xml`,
+  one error, BR-DE-3, the red file in [`docs/DEMO.md`](DEMO.md)). As shipped, the user's own
+  command: the error is `unavailable`. Then the box for BR-DE-3 is ticked in a copy of the review
+  sheet, `nocap.review_sheet` writes a copy of references.json, and the same check reads that
+  copy: the error gets the written explanation word for word, `status: ready`,
+  `source: reference`, valid against the contract, and nothing else in the result changes. The
+  committed references.json and review sheet stay byte-identical.
+  [`tests/test_api_off.py`](../tests/test_api_off.py)
+  (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`)
 - The result headline ("Passes the official format and business rules." etc.) is a fixed template,
   not written by a model. [`backend/nocap/headline.py`](../backend/nocap/headline.py)
 
@@ -207,7 +227,7 @@ off.** Each clause, what proves it on main today, and what only the first record
 | Explanations in German | An answer without its German half is refused by the schema, and English in the German half is refused by a guard: [`tests/test_explanation.py`](../tests/test_explanation.py) (`DraftTest.test_bad_drafts_are_rejected`), [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_a_language_missing`) | Whether the model writes German that passes. The German wording is not yet checked by a native speaker ([`docs/DE_REVIEW.md`](DE_REVIEW.md)) |
 | ... and in English | The same two tests, the other way round; a ready answer reaches the result in both languages and never changes the verdict: [`tests/test_claude.py`](../tests/test_claude.py) (`EndToEndTest.test_real_file_with_a_fake_api`) | Whether the model writes English that passes |
 | Clear | Clear means four parts, every one required: what is wrong, why it matters, what to do (each in DE and EN), and who should fix it: [`tests/test_explanation.py`](../tests/test_explanation.py) (`OutputSchemaTest.test_every_object_is_closed_and_fully_required`). The 32-case eval and its four checks pass on the reference answers: [`tests/test_evaluation.py`](../tests/test_evaluation.py) (`ReferenceTest.test_self_check_passes_every_case`) | The model's score on the 32 cases (the Haiku 5.5 and Opus 5.5 rows in [`docs/EVAL.md`](EVAL.md) are TODO). The references are not yet hand-checked ([`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md)) |
-| The app works with the API off | The real command, run as a user runs it, no key, real KoSIT: [`tests/test_api_off.py`](../tests/test_api_off.py) (`RealEntryPointTest.test_python_m_nocap_result_without_a_key`). Every test file NoCap has gives a complete result without a key: [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`) | Nothing: this clause needs no model |
+| The app works with the API off | The real command, run as a user runs it, no key, real KoSIT: [`tests/test_api_off.py`](../tests/test_api_off.py) (`RealEntryPointTest.test_python_m_nocap_result_without_a_key`). Every test file NoCap has gives a complete result without a key: [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`). Today (0 references checked) every error shows KoSIT's own message (`unavailable`); a checked written explanation reaches the result as `source: reference` on a real KoSIT run: [`tests/test_api_off.py`](../tests/test_api_off.py) (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`) | Nothing: this clause needs no model. How many errors get a written text with the API off depends on Sreya's review ([`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md)), not on a model |
 
 Also only the recorded run can show: whether prompt caching is really seen (section 8), and the
 real cost (the bound in [`docs/EVAL.md`](EVAL.md) "Before recording" is an upper bound, not a

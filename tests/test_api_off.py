@@ -16,18 +16,28 @@ and for each error the explanation `unavailable` (the UI then shows kosit_messag
 3. End to end, exactly what a user runs: `python -m nocap.result FILE` as its own process, no key in
    its environment, real KoSIT in Docker, on one red invoice (business-rule errors) and one green.
    Exit 0, the whole result on stdout, the one API-off line on stderr and nothing else there.
+4. Written explanations (nocap.written), real KoSIT: the same broken file twice. As shipped
+   (`checked` empty), its error is `unavailable`, which is what every user sees today. With its box
+   ticked the way Sreya would tick it (a copy of docs/EVAL_REVIEW.md, then nocap.review_sheet into
+   a copy of references.json), the same error gets the written explanation, `source: reference`,
+   and nothing else in the result changes.
 """
 
 import hashlib
+import io
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from collections import Counter
+from contextlib import redirect_stdout
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from jsonschema import Draft202012Validator
 
@@ -41,9 +51,20 @@ from test_openapi import load_spec, validator_for  # noqa: E402
 from test_prompt_official import XRECHNUNG, official_invoices, official_reports  # noqa: E402
 from test_zugferd_samples import fetch  # noqa: E402
 
+from nocap import review_sheet  # noqa: E402
+from nocap.evaluation import REFERENCES, load_references  # noqa: E402
 from nocap.explanation import Explanation  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
-from nocap.result import API_OFF, ApiOff, check_file, explainer_from_env, result_document  # noqa: E402
+from nocap.result import (  # noqa: E402
+    API_OFF,
+    ApiOff,
+    Checked,
+    check_file,
+    explainer_from_env,
+    main,
+    result_document,
+)
+from nocap.written import ReferenceExplainer  # noqa: E402
 
 UNAVAILABLE = Explanation.unavailable().model_dump(mode="json")
 BROKEN = ROOT / "data" / "broken"
@@ -234,6 +255,84 @@ class RealEntryPointTest(unittest.TestCase):
                 )
                 self.assertEqual(body, json.loads(json.dumps(recorded.body)))
                 schema.validate(result_document(ID, NOW, NOW, NOW, recorded))
+
+
+class WrittenExplanationTest(unittest.TestCase):
+    """API off, real KoSIT, one broken file: `unavailable` as shipped, the written explanation once ticked.
+
+    The shipped run is the user's own command as its own process. The ticked run calls the same
+    nocap.result.main in-process, because the only way to tick is to change references.json, and a
+    test must not change the committed file: here explainer_from_env reads a ticked copy instead.
+    """
+
+    FILE = BROKEN / "ubl-no-seller-city.xml"  # one error, BR-DE-3 (also the red file in docs/DEMO.md)
+    RULE = "BR-DE-3"
+
+    def setUp(self) -> None:
+        if not docker_available():
+            message = "needs Docker: both runs ask the real KoSIT in its container"
+            if os.environ.get("NOCAP_REQUIRE_SAMPLES") == "1":
+                raise AssertionError(message)
+            self.skipTest(message)
+
+    def error(self, body: dict[str, Any]) -> dict[str, Any]:
+        errors: list[dict[str, Any]] = [f for f in body["findings"] if f["severity"] == "error"]
+        self.assertEqual([f["rule_id"] for f in errors], [self.RULE])
+        return errors[0]
+
+    def ticked_copy(self, folder: Path) -> Path:
+        """references.json as nocap.review_sheet writes it after Sreya ticks only the BR-DE-3 box."""
+        sheet, references = folder / "EVAL_REVIEW.md", folder / "references.json"
+        shutil.copyfile(REFERENCES, references)
+        text = (ROOT / "docs" / "EVAL_REVIEW.md").read_text(encoding="utf-8")
+        box = f"## {self.RULE}\n\n{review_sheet.BOX}\n"
+        self.assertEqual(text.count(box), 1, "the BR-DE-3 box is not unticked in docs/EVAL_REVIEW.md")
+        sheet.write_text(text.replace(box, box.replace(review_sheet.BOX, review_sheet.TICKED)), "utf-8", newline="\n")
+        with redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(review_sheet.main([str(sheet)], references=references), 0)
+        self.assertIn(f"checked = {self.RULE}", printed.getvalue())
+        return references
+
+    def test_unavailable_as_shipped_written_explanation_once_ticked(self) -> None:
+        committed = {p: p.read_bytes() for p in (REFERENCES, ROOT / "docs" / "EVAL_REVIEW.md")}
+        # As shipped: nothing is ticked, so every user sees KoSIT's message for this error.
+        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        proc = subprocess.run(
+            [sys.executable, "-m", "nocap.result", str(self.FILE), "--day", DAY.isoformat()],
+            cwd=ROOT / "backend",
+            capture_output=True,
+            env=env,
+            timeout=300,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        self.assertEqual(proc.stderr.decode("utf-8").splitlines(), [API_OFF])
+        shipped = json.loads(proc.stdout.decode("utf-8"))
+        self.assertEqual(self.error(shipped)["explanation"], UNAVAILABLE)
+
+        # Ticked: the same check, with explainer_from_env reading the ticked copy.
+        with tempfile.TemporaryDirectory() as tmp:
+            references = self.ticked_copy(Path(tmp))
+            reference = next(c for c in load_references(references) if c.id == self.RULE).reference
+            from_copy = ReferenceExplainer.from_file(references)
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(ReferenceExplainer, "from_file", lambda: from_copy):
+                code = main([str(self.FILE), "--day", DAY.isoformat()], {}, out=out, err=err)
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertEqual(err.getvalue().splitlines(), [API_OFF])
+        ticked = json.loads(out.getvalue())
+        explanation = self.error(ticked)["explanation"]
+        self.assertEqual(explanation, reference.ready(source="reference").model_dump(mode="json"))
+        self.assertEqual((explanation["status"], explanation["source"]), ("ready", "reference"))
+        # The result with a written explanation is valid against the contract (KoSIT was asked).
+        raw = (ROOT / "tests" / "fixtures" / "kosit-reports" / "ubl-no-seller-city-report.xml").read_bytes()
+        asked = KositRun(parse_report(raw), raw, b"")
+        validator_for(load_spec(), "/components/schemas/CheckResult").validate(
+            result_document(ID, NOW, NOW, NOW, Checked(ticked, asked))
+        )
+        # Only that explanation differs: KoSIT's verdict, the summary and every message stay the same.
+        self.error(ticked)["explanation"] = UNAVAILABLE
+        self.assertEqual(ticked, shipped)
+        self.assertEqual({p: p.read_bytes() for p in committed}, committed)
 
 
 if __name__ == "__main__":

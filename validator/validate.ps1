@@ -2,7 +2,7 @@
 .SYNOPSIS
   Validate one invoice XML with the pinned KoSIT validator in Docker (Windows equivalent of `make validate`).
 .EXAMPLE
-  .\validator\validate.ps1 -File .\validator\fixtures\01.01a-INVOICE_ubl.xml
+  powershell -ExecutionPolicy Bypass -File .\validator\validate.ps1 -File .\validator\fixtures\01.01a-INVOICE_ubl.xml
 #>
 param(
   [Parameter(Mandatory = $true)][string]$File,
