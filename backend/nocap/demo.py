@@ -54,8 +54,8 @@ FILES = (
         outcome="invalid",
         invalid_reason="vat_relevant_rule_error",
         sentence=(
-            "Red: KoSIT rejects the file for BR-DE-3 (seller city, BT-37 missing), and with the API "
-            "off the error is shown with KoSIT's own message instead of an explanation."
+            "Red: KoSIT rejects the file for BR-DE-3 (seller city, BT-37 missing). With the API off "
+            "and no written explanation checked yet, the error is shown with KoSIT's own message."
         ),
     ),
     DemoFile(
@@ -89,6 +89,14 @@ def run(demo: DemoFile, validate: Validate = validate_with_kosit) -> dict[str, A
         raise ValueError(
             f"{demo.path}: outcome {validation['outcome']}/{validation['invalid_reason']}, "
             f"but its sentence describes {demo.outcome}/{demo.invalid_reason}"
+        )
+    # The sentences say errors are shown with KoSIT's message: true only while nothing is ticked.
+    shown = {f["rule_id"]: (f["explanation"] or {}).get("status") for f in body["findings"]}
+    explained = [rule for rule, status in shown.items() if status not in (None, "unavailable")]
+    if explained:
+        raise ValueError(
+            f"{demo.path}: {', '.join(explained)} now has an explanation, but the page says the error "
+            "is shown with KoSIT's own message: update the sentence"
         )
     return body
 

@@ -10,6 +10,7 @@ import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -19,7 +20,9 @@ from test_example_sources import REPORTS, docker_available  # noqa: E402
 from test_result import never_called, present  # noqa: E402
 
 from nocap.demo import FILES, demo_page, run, trim  # noqa: E402
+from nocap.evaluation import load_references  # noqa: E402
 from nocap.kosit import KositRun, parse_report, run_kosit  # noqa: E402
+from nocap.written import ReferenceExplainer, usable  # noqa: E402
 
 PAGE = ROOT / "docs" / "DEMO.md"
 # demo file → recorded report of that file; the MINIMUM PDF is decided before KoSIT and has none
@@ -50,6 +53,13 @@ class DemoPageTest(unittest.TestCase):
         red = FILES[1]
         with self.assertRaisesRegex(ValueError, "sentence describes valid/None"):
             run(replace(red, outcome="valid", invalid_reason=None), recorded_kosit)
+
+    def test_a_ticked_written_explanation_stops_the_run(self) -> None:
+        # The red file's sentence says KoSIT's own message is shown; once BR-DE-3 is ticked it isn't.
+        everything = ReferenceExplainer(usable(load_references(), [c.id for c in load_references()]))
+        ticked = mock.patch.object(ReferenceExplainer, "from_file", lambda: everything)
+        with ticked, self.assertRaisesRegex(ValueError, "BR-DE-3 now has an explanation"):
+            run(FILES[1], recorded_kosit)
 
     def test_trimming_only_leaves_fields_out(self) -> None:
         for demo in FILES:
