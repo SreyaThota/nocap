@@ -148,7 +148,7 @@ _QUALIFIED = re.compile(rf"(?:</?)?(?:(?:{'|'.join(_PREFIXES)}):({_NAME})|\{{[^{
 _NAME_LIST = re.compile(rf"\{{\"[^\"]*\":{_NAME}(?:,\s*\"[^\"]*\":{_NAME})*\}}")
 _LISTED_NAME = re.compile(rf"\"[^\"]*\":({_NAME})")
 # Built into XML Schema itself, so not declared in any of the configuration's XSDs.
-_BUILTIN_TYPES = frozenset(
+BUILTIN_TYPES = frozenset(
     {"string", "normalizedString", "token", "date", "dateTime", "time"}
     | {"decimal", "integer", "boolean", "base64Binary", "anyURI"}
 )
@@ -158,7 +158,7 @@ _BUILTIN_TYPES = frozenset(
 def _schema_names() -> tuple[frozenset[str], frozenset[str]]:
     """(names a qualified name may have, names a bare word may be), from schema_names.json."""
     data = json.loads(Path(__file__).with_name("schema_names.json").read_text(encoding="utf-8"))
-    bare = frozenset(data["types"]) | frozenset(data["attributes"]) | _BUILTIN_TYPES
+    bare = frozenset(data["types"]) | frozenset(data["attributes"]) | BUILTIN_TYPES
     return bare | frozenset(data["elements"]), bare
 
 

@@ -159,8 +159,9 @@ box is ticked in [EVAL_REVIEW.md](EVAL_REVIEW.md), and only on an exact match of
 input. It is not scored here: its answers are the answer key, so it would pass by construction.
 Coverage instead: with the API off, **0 of 463** error-level rules get a written explanation today
 (0 cases ticked); at most **27 of 463** once all 28 business-rule cases are ticked (BR-CO-16 is two
-cases). The 4 schema/XML cases never get one: their input names one particular file's elements. How
-often real invoices hit these rules is unknown (no real usage yet). A test recomputes these numbers:
+cases). The 4 schema/XML cases are never shown: their input names one particular file's elements.
+Their codes get a template instead, a separate box on the review sheet (4 templates, 0 ticked), see
+[AI.md](AI.md) section 9. How often real invoices hit these rules is unknown (no real usage yet). A test recomputes these numbers:
 [`tests/test_eval_scope.py`](../tests/test_eval_scope.py) (`WrittenCoverageTest`).
 
 ### Results

@@ -7,6 +7,10 @@
 3. Order: API off → reference; API on → model first, the reference only when the model gives
    `unavailable` or fails.
 4. The contract mock with `source: reference` copies the reference text word for word.
+5. Templates (P2-89) for the 4 schema/XML codes: used only when ticked, for their own rule id and
+   step, on a whole-message match, with every fill-in a schema name (a masked or unknown name gives
+   `unavailable`), and only if the filled text passes the guards. Each template's example is the
+   real masked KoSIT message the eval case for that code was written from.
 """
 
 import io
@@ -31,7 +35,19 @@ from nocap.guards import check  # noqa: E402
 from nocap.kosit import Finding, parse_report  # noqa: E402
 from nocap.prompt import prompt_input  # noqa: E402
 from nocap.result import ApiOff, explainer_from_env  # noqa: E402
-from nocap.written import STEP, ModelThenReference, ReferenceExplainer, load_checked, usable  # noqa: E402
+from nocap.written import (  # noqa: E402
+    STEP,
+    TEMPLATE_STEPS,
+    ModelThenReference,
+    ReferenceExplainer,
+    TemplateExplainer,
+    Written,
+    _schema_names,
+    fill_in,
+    load_checked,
+    load_templates,
+    usable,
+)
 
 CASES = load_references()
 BY_INPUT = {c.input: c for c in CASES}
@@ -42,6 +58,18 @@ ERRORS = [f for f in FINDINGS if f.severity == "error"]
 FINDING = next(f for f in ERRORS if f.rule_id == "BR-S-02")
 CASE = BY_INPUT[prompt_input(FINDING)]
 ALL_IDS = [c.id for c in CASES]
+TEMPLATES = load_templates()
+TEMPLATE_IDS = [t.id for t in TEMPLATES]
+# The schema/XML errors of the 3 broken files as KoSIT reports them: ubl-truncated from its real
+# report, the other two with the raw messages their eval cases were masked from.
+GENERIC = parse_report((REPORTS / "ubl-truncated-report.xml").read_bytes()).findings[0]
+RAW = {
+    "cvc-complex-type.2.2": "Element 'cbc:IssueDate' must have no element [children], and the value must be valid.",
+    "cvc-complex-type.2.4.a": next(c for c in CASES if c.id == "cvc-complex-type.2.4.a").input.kosit_message or "",
+    "cvc-datatype-valid.1.2.1": "'04.04.2016' is not a valid value for 'date'.",
+}
+SCHEMA = {r: replace(GENERIC, step="schema", rule_id=r, kosit_message=m) for r, m in RAW.items()}
+SCHEMA_AND_XML = {**SCHEMA, "generic-error": GENERIC}
 
 
 def everything_ticked() -> ReferenceExplainer:
@@ -130,7 +158,14 @@ class NothingTickedTodayTest(unittest.TestCase):
 
     def test_checked_is_empty_and_lists_only_known_cases(self) -> None:
         self.assertEqual(load_checked(), frozenset())
-        self.assertLessEqual(load_checked(), set(ALL_IDS))
+        self.assertLessEqual(load_checked(), set(ALL_IDS) | set(TEMPLATE_IDS))
+
+    def test_api_off_gives_unavailable_for_the_schema_and_xml_errors_too(self) -> None:
+        with redirect_stderr(io.StringIO()):
+            off = explainer_from_env({})
+        for rule, finding in SCHEMA_AND_XML.items():
+            with self.subTest(rule=rule):
+                self.assertEqual(off.explain(finding), Explanation.unavailable())
 
     def test_api_off_still_gives_unavailable_for_every_error(self) -> None:
         with redirect_stderr(io.StringIO()):
@@ -170,6 +205,152 @@ class OrderTest(unittest.TestCase):
     def test_a_pending_model_answer_is_kept(self) -> None:
         got = ModelThenReference(Fixed(Explanation.pending()), everything_ticked()).explain(FINDING)
         self.assertEqual(got, Explanation.pending())
+
+
+def templates_ticked() -> TemplateExplainer:
+    return TemplateExplainer(TEMPLATES, TEMPLATE_IDS)
+
+
+class TemplateTest(unittest.TestCase):
+    def test_one_template_per_schema_eval_case_its_example_the_real_masked_message(self) -> None:
+        schema_cases = {c.input.rule_id: c for c in CASES if c.input.step != STEP}
+        self.assertEqual(sorted(t.rule_id for t in TEMPLATES), sorted(schema_cases))
+        for t in TEMPLATES:
+            with self.subTest(t.id):
+                case = schema_cases[t.rule_id]
+                self.assertEqual(t.id, f"template:{t.rule_id}")
+                self.assertEqual((t.step, t.example_source), (case.input.step, case.sources[0]))
+                self.assertIn(t.step, TEMPLATE_STEPS)
+                self.assertEqual(t.example_message, case.input.kosit_message)
+                self.assertEqual(t.placeholders(), set(t.pattern.groupindex))
+                example = t.filled(t.example_message)
+                assert example is not None
+                self.assertEqual(check(example, case.input), ())
+                self.assertEqual(example.who_should_fix_it, case.reference.who_should_fix_it)
+
+    def test_the_3_broken_files_get_their_filled_template_once_ticked(self) -> None:
+        expected = {
+            "cvc-complex-type.2.2": ("Das Element cbc:IssueDate enthält", "The element cbc:IssueDate does"),
+            "cvc-complex-type.2.4.a": (
+                "Elements IssueDate hat der Validator eines dieser Elemente erwartet: ProfileExecutionID, ID.",
+                "where the element IssueDate is, the validator expected one of these elements: ProfileExecutionID, ID.",
+            ),
+            "cvc-datatype-valid.1.2.1": ("für den Datentyp date verlangt", "for the data type date."),
+            "generic-error": ("Die Datei lässt sich nicht als XML lesen", "The file cannot be read as XML"),
+        }
+        schema = validator_for(load_spec(), "/components/schemas/Explanation")
+        for rule, finding in SCHEMA_AND_XML.items():
+            with self.subTest(rule=rule):
+                got = templates_ticked().explain(finding)
+                self.assertEqual((got.status, got.source), ("ready", "reference"))
+                schema.validate(got.model_dump(mode="json"))
+                assert got.de is not None and got.en is not None
+                de, en = expected[rule]
+                self.assertIn(de, got.de.what_is_wrong)
+                self.assertIn(en, got.en.what_is_wrong)
+                for text in (got.de, got.en):
+                    self.assertNotRegex(" ".join(text.model_dump().values()), r"[{}]")
+                self.assertNotIn("04.04.2016", got.model_dump_json())  # the type, never the value
+
+    def test_unticked_is_unavailable(self) -> None:
+        for rule, finding in SCHEMA_AND_XML.items():
+            with self.subTest(rule=rule):
+                others = [i for i in TEMPLATE_IDS if i != f"template:{rule}"]
+                self.assertEqual(TemplateExplainer(TEMPLATES, others).explain(finding), Explanation.unavailable())
+                # Ticking the eval case of the same code is not ticking its template.
+                self.assertEqual(TemplateExplainer(TEMPLATES, ALL_IDS).explain(finding), Explanation.unavailable())
+
+    def test_only_its_own_rule_and_step_never_business_rules(self) -> None:
+        finding = SCHEMA["cvc-complex-type.2.2"]
+        for other in (
+            replace(finding, step="business_rules"),
+            replace(finding, step="xml"),
+            replace(finding, rule_id="cvc-complex-type.2.3"),
+            replace(finding, severity="warning"),
+        ):
+            with self.subTest(step=other.step, rule=other.rule_id, severity=other.severity):
+                self.assertEqual(templates_ticked().explain(other), Explanation.unavailable())
+        # A template file that claimed a business rule step would not be loaded at all.
+        as_business_rule = TemplateExplainer([replace(t, step=STEP) for t in TEMPLATES], TEMPLATE_IDS)
+        self.assertEqual(as_business_rule.templates, {})
+
+    def test_a_message_that_does_not_match_as_a_whole_is_unavailable(self) -> None:
+        messages = {
+            "cvc-complex-type.2.2": RAW["cvc-complex-type.2.2"] + " And something else.",
+            "cvc-complex-type.2.4.a": (
+                "Invalid content was found starting with element 'cbc:Note'."
+                " No child element is expected at this point."
+            ),
+            "cvc-datatype-valid.1.2.1": "Value is not valid for 'date'.",
+            # A generic-error that is not an XML parser error (no SXXP0003): another failure, no text.
+            "generic-error": "IOException while reading resource /in/x.xml: Something else went wrong",
+        }
+        for rule, message in messages.items():
+            with self.subTest(rule=rule):
+                finding = replace(SCHEMA_AND_XML[rule], kosit_message=message)
+                self.assertEqual(templates_ticked().explain(finding), Explanation.unavailable())
+
+    def test_a_masked_or_unknown_name_is_never_filled_in(self) -> None:
+        elements, _ = _schema_names()
+        self.assertNotIn("TextType", elements)  # a type: mask_message keeps it, a template does not
+        listed_type = (
+            "Invalid content was found starting with element '{\"urn:x\":IssueDate}'."
+            " One of '{\"urn:x\":TextType}' is expected."
+        )
+        messages = {
+            "cvc-complex-type.2.2": [
+                "Element 'Name' must have no element [children], and the value must be valid.",  # bare: masked
+                "Element 'cbc:NoSuchElement' must have no element [children], and the value must be valid.",
+            ],
+            "cvc-complex-type.2.4.a": [listed_type],
+            "cvc-datatype-valid.1.2.1": ["'04.04.2016' is not a valid value for 'NoSuchType'."],
+        }
+        for rule, wrong in messages.items():
+            for message in wrong:
+                with self.subTest(message=message):
+                    finding = replace(SCHEMA[rule], kosit_message=message)
+                    self.assertEqual(templates_ticked().explain(finding), Explanation.unavailable())
+
+    def test_fill_in_takes_only_schema_names(self) -> None:
+        self.assertEqual(fill_in("element", "cbc:IssueDate"), "cbc:IssueDate")
+        self.assertEqual(fill_in("expected", '{"urn:a":ProfileExecutionID, "urn:a":ID}'), "ProfileExecutionID, ID")
+        self.assertEqual(fill_in("type", "date"), "date")
+        for placeholder, printed in [
+            ("element", "…"),
+            ("element", "IssueDate"),
+            ("element", "cbc:NoSuchElement"),
+            ("element", '{"urn:a":ID, "urn:a":NoSuchElement}'),
+            ("element", "date"),
+            ("type", "…"),
+            ("type", "04.04.2016"),
+            ("type", "cbc:IssueDate"),
+        ]:
+            with self.subTest(placeholder=placeholder, printed=printed):
+                self.assertIsNone(fill_in(placeholder, printed))
+
+    def test_a_filled_text_the_guards_reject_is_not_shown(self) -> None:
+        t = next(t for t in TEMPLATES if t.rule_id == "cvc-complex-type.2.2")
+        bad_en = t.text.en.model_copy(update={"what_is_wrong": "The element {element} makes this a valid invoice."})
+        bad = replace(t, text=t.text.model_copy(update={"en": bad_en}))
+        with self.assertLogs("nocap.written", "WARNING") as logs:
+            got = TemplateExplainer([bad], [t.id]).explain(SCHEMA["cvc-complex-type.2.2"])
+        self.assertEqual(got, Explanation.unavailable())
+        line = json.loads(logs.records[0].getMessage())
+        self.assertEqual((line["event"], line["reasons"]), ("template_rejected", ["verdict:en"]))
+
+    def test_written_uses_references_for_business_rules_and_templates_for_the_rest(self) -> None:
+        written = Written(everything_ticked(), templates_ticked())
+        self.assertEqual(written.explain(FINDING), CASE.reference.ready(source="reference"))
+        for finding in SCHEMA_AND_XML.values():
+            self.assertEqual(written.explain(finding), templates_ticked().explain(finding))
+        only_references = Written(everything_ticked(), TemplateExplainer(TEMPLATES, []))
+        self.assertEqual(only_references.explain(GENERIC), Explanation.unavailable())
+
+    def test_api_on_falls_back_to_the_template_when_the_model_gives_none(self) -> None:
+        written = Written(ReferenceExplainer({}), templates_ticked())
+        got = ModelThenReference(Fixed(Explanation.unavailable()), written).explain(GENERIC)
+        self.assertEqual(got, templates_ticked().explain(GENERIC))
+        self.assertEqual(ApiOff(written).explain(GENERIC).source, "reference")
 
 
 class MockTest(unittest.TestCase):

@@ -21,6 +21,9 @@ and for each error the explanation `unavailable` (the UI then shows kosit_messag
    ticked the way Sreya would tick it (a copy of docs/EVAL_REVIEW.md, then nocap.review_sheet into
    a copy of references.json), the same error gets the written explanation, `source: reference`,
    and nothing else in the result changes.
+5. Templates (P2-89), real KoSIT: the 3 broken files with schema/XML errors. As shipped every error
+   is `unavailable`; with the 4 template boxes ticked (same copies as in 4), each error gets its
+   template filled in from KoSIT's real masked message, and nothing else in the result changes.
 """
 
 import hashlib
@@ -33,7 +36,7 @@ import sys
 import tempfile
 import unittest
 from collections import Counter
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -55,16 +58,18 @@ from nocap import review_sheet  # noqa: E402
 from nocap.evaluation import REFERENCES, load_references  # noqa: E402
 from nocap.explanation import Explanation  # noqa: E402
 from nocap.kosit import KositRun, parse_report  # noqa: E402
+from nocap.prompt import prompt_input  # noqa: E402
 from nocap.result import (  # noqa: E402
     API_OFF,
     ApiOff,
     Checked,
+    Explainer,
     check_file,
     explainer_from_env,
     main,
     result_document,
 )
-from nocap.written import ReferenceExplainer  # noqa: E402
+from nocap.written import TEMPLATES, Written, load_checked, load_templates  # noqa: E402
 
 UNAVAILABLE = Explanation.unavailable().model_dump(mode="json")
 BROKEN = ROOT / "data" / "broken"
@@ -313,9 +318,9 @@ class WrittenExplanationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             references = self.ticked_copy(Path(tmp))
             reference = next(c for c in load_references(references) if c.id == self.RULE).reference
-            from_copy = ReferenceExplainer.from_file(references)
+            from_copy = Written.from_file(references)
             out, err = io.StringIO(), io.StringIO()
-            with mock.patch.object(ReferenceExplainer, "from_file", lambda: from_copy):
+            with mock.patch.object(Written, "from_file", lambda: from_copy):
                 code = main([str(self.FILE), "--day", DAY.isoformat()], {}, out=out, err=err)
         self.assertEqual(code, 0, err.getvalue())
         self.assertEqual(err.getvalue().splitlines(), [API_OFF])
@@ -332,6 +337,83 @@ class WrittenExplanationTest(unittest.TestCase):
         # Only that explanation differs: KoSIT's verdict, the summary and every message stay the same.
         self.error(ticked)["explanation"] = UNAVAILABLE
         self.assertEqual(ticked, shipped)
+        self.assertEqual({p: p.read_bytes() for p in committed}, committed)
+
+
+class TemplateExplanationTest(unittest.TestCase):
+    """API off, real KoSIT: the 3 broken files whose errors are schema/XML codes, before and after
+    the 4 template boxes are ticked. KoSIT's reports come from the shared broken-file run."""
+
+    FILES = {
+        "ubl-no-invoice-number": ["cvc-complex-type.2.4.a"],
+        "ubl-german-date-format": ["cvc-datatype-valid.1.2.1", "cvc-complex-type.2.2"],  # KoSIT's order
+        "ubl-truncated": ["generic-error"],
+    }
+
+    reports: dict[str, bytes]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not docker_available():
+            message = "needs Docker: the reports come from the real KoSIT in its container"
+            if os.environ.get("NOCAP_REQUIRE_SAMPLES") == "1":
+                raise AssertionError(message)
+            raise unittest.SkipTest(message)
+        cls.reports = broken_reports()
+
+    def check(self, name: str, explainer: Explainer) -> dict[str, Any]:
+        raw = self.reports[name]
+        checked = check_file(
+            f"{name}.xml",
+            (BROKEN / f"{name}.xml").read_bytes(),
+            checked_on=DAY,
+            validate=lambda _: KositRun(parse_report(raw), raw, b""),
+            explainer=explainer,
+        )
+        return result_document(ID, NOW, NOW, NOW, checked)
+
+    def ticked_copy(self, folder: Path) -> Path:
+        """references.json as nocap.review_sheet writes it after Sreya ticks only the 4 template boxes."""
+        sheet, references = folder / "EVAL_REVIEW.md", folder / "references.json"
+        shutil.copyfile(REFERENCES, references)
+        text = (ROOT / "docs" / "EVAL_REVIEW.md").read_text(encoding="utf-8")
+        for template in load_templates():
+            box = f"## {template.id}\n\n{review_sheet.BOX}\n"
+            self.assertEqual(text.count(box), 1, f"the {template.id} box is not unticked in docs/EVAL_REVIEW.md")
+            text = text.replace(box, box.replace(review_sheet.BOX, review_sheet.TICKED))
+        sheet.write_text(text, "utf-8", newline="\n")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(review_sheet.main([str(sheet)], references=references), 0)
+        return references
+
+    def test_unavailable_as_shipped_filled_template_once_ticked(self) -> None:
+        committed = {p: p.read_bytes() for p in (REFERENCES, TEMPLATES, ROOT / "docs" / "EVAL_REVIEW.md")}
+        templates = {t.rule_id: t for t in load_templates()}
+        schema = validator_for(load_spec(), "/components/schemas/CheckResult")
+        with tempfile.TemporaryDirectory() as tmp:
+            references = self.ticked_copy(Path(tmp))
+            self.assertEqual(load_checked(references), {t.id for t in templates.values()})
+            ticked_explainer = ApiOff(Written.from_file(references))
+            for name, rules in self.FILES.items():
+                with self.subTest(name):
+                    with redirect_stderr(io.StringIO()):
+                        shipped = self.check(name, explainer_from_env({}))
+                    ticked = self.check(name, ticked_explainer)
+                    errors = [f for f in ticked["findings"] if f["severity"] == "error"]
+                    self.assertEqual([f["rule_id"] for f in errors], rules)
+                    self.assertEqual(ticked["summary"]["code"], "format_error")
+                    schema.validate(ticked)
+                    for f in errors:
+                        template = templates[f["rule_id"]]
+                        finding = next(x for x in parse_report(self.reports[name]).findings if x.id == f["id"])
+                        # KoSIT's real message today, masked, is the template's example message.
+                        self.assertEqual(prompt_input(finding).kosit_message, template.example_message)
+                        expected = template.filled(template.example_message)
+                        assert expected is not None
+                        self.assertEqual(f["explanation"], expected.ready(source="reference").model_dump(mode="json"))
+                        f["explanation"] = UNAVAILABLE
+                    # As shipped every error is `unavailable`; apart from that the results are equal.
+                    self.assertEqual(ticked, shipped)
         self.assertEqual({p: p.read_bytes() for p in committed}, committed)
 
 
