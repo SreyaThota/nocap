@@ -125,19 +125,26 @@ class FirstRunTest(unittest.TestCase):
         self.assertEqual(ignored.returncode, 0, ".env must be git-ignored")
 
     def test_the_summary_lines_it_explains_are_printed_by_record(self) -> None:
+        total = len(load_references())
         cases = load_references()[:2]
         data = record(
             FakeMessages(*(message(json.dumps(c.reference.model_dump())) for c in cases)).create, MODEL, cases
         )
-        lines = record_summary(data, 32, 2).splitlines()
+        lines = record_summary(data, total, 2).splitlines()
         explained = [
-            f"`N of 32 cases recorded with {MODEL}`",
+            f"`N of {total} cases recorded with {MODEL}`",
             "`outcomes:`",
             "`cost:`",
             "`cache tokens:`",
             "`prompt cache:` `seen` or `not seen`",
         ]
-        printed = [f"2 of 32 cases recorded with {MODEL}", "outcomes:", "cost:", "cache tokens:", "prompt cache: seen"]
+        printed = [
+            f"2 of {total} cases recorded with {MODEL}",
+            "outcomes:",
+            "cost:",
+            "cache tokens:",
+            "prompt cache: seen",
+        ]
         for doc, start, line in zip(explained, printed, lines, strict=True):
             with self.subTest(doc):
                 self.assertIn(f"- {doc}", TEXT)

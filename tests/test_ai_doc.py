@@ -106,7 +106,7 @@ class AiDocTest(unittest.TestCase):
         for value in [
             f"for the {len(broken)} broken files",
             "for the 143 official invoices (86 XRechnung + 57 ZUGFeRD)",
-            f"({len(references['cases'])} hand-checked reference explanations",
+            f"({len(references['cases'])} reference explanations, none hand-checked yet",
         ]:
             with self.subTest(value):
                 self.assertIn(value, flat)
