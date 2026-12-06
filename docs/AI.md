@@ -36,7 +36,7 @@ Each box on the whiteboard, the code that does it, and one test that fails if it
 | 6 request_body | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RequestTest.test_request_shape`) |
 | 7 Model | [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`ClaudeExplainer`, `parse_draft`), [`backend/nocap/explanation.py`](../backend/nocap/explanation.py) (`output_schema`) | [`tests/test_claude.py`](../tests/test_claude.py) (`RealSdkTest.test_worst_case_requests_per_error`) |
 | 8 Guards | [`backend/nocap/guards.py`](../backend/nocap/guards.py) (`check`) | [`tests/test_guards.py`](../tests/test_guards.py) (`BadDraftsTest.test_verdicts_and_tax_consequences`), [`tests/test_claude.py`](../tests/test_claude.py) (`AnswerTest.test_rejected_draft_is_asked_once_more`) |
-| 9 Fallback | [`backend/nocap/result.py`](../backend/nocap/result.py) (`ApiOff`, `_explain`), [`backend/nocap/written.py`](../backend/nocap/written.py) (`ReferenceExplainer`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_failing_explainer_gives_unavailable_not_a_failed_check`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`) |
+| 9 Fallback | [`backend/nocap/result.py`](../backend/nocap/result.py) (`ApiOff`, `_explain`), [`backend/nocap/written.py`](../backend/nocap/written.py) (`ReferenceExplainer`, `TemplateExplainer`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_failing_explainer_gives_unavailable_not_a_failed_check`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`) |
 | 10 Result | [`backend/nocap/result.py`](../backend/nocap/result.py) (`check_file`) | [`tests/test_result.py`](../tests/test_result.py) (`ExplanationsTest.test_ready_explanations_are_shown_and_never_change_the_verdict`), [`tests/test_api_off.py`](../tests/test_api_off.py) (`EveryFileWithoutTheApiTest.test_every_result_is_complete`) |
 | 11 Cost log | [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`log_call`) | [`tests/test_costs.py`](../tests/test_costs.py) (`WiringTest.test_every_request_and_every_cache_hit_is_recorded`) |
 
@@ -190,6 +190,18 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   only an exact input match, and the guards run on it every time. With the API on, the model
   answers first and the written text is only its fallback.
   [`backend/nocap/written.py`](../backend/nocap/written.py) (`ReferenceExplainer`, `ModelThenReference`)
+- Schema and XML errors get a template instead of a reference, because their message names one
+  file's elements. Exactly 4 codes are covered: `cvc-complex-type.2.2`, `cvc-complex-type.2.4.a`,
+  `cvc-datatype-valid.1.2.1`, and `generic-error` only when it is an XML parser error (`SXXP0003`).
+  Each has one hand-written DE/EN text in [`data/eval/templates.json`](../data/eval/templates.json)
+  with `{placeholders}` for the element or type names in KoSIT's masked message. A template is used
+  only if its own box is ticked in [`docs/EVAL_REVIEW.md`](EVAL_REVIEW.md), the whole message
+  matches its pattern, every name filled in is defined in the pinned XML schemas
+  ([`backend/nocap/schema_names.json`](../backend/nocap/schema_names.json), or an XML Schema
+  built-in type like `date`), and the filled text passes the guards. Names are copied as the
+  validator printed them (`cbc:IssueDate`), never translated, and never a value. Every other schema
+  or XML code stays `unavailable`. Same `source: reference`: hand-written and hand-checked, not AI.
+  [`backend/nocap/written.py`](../backend/nocap/written.py) (`TemplateExplainer`, `fill_in`)
 - **Today nothing is ticked (`checked` is empty), so every user with the API off sees
   `unavailable` and KoSIT's own message for every error.** Written explanations appear only after
   the review. [`tests/test_written.py`](../tests/test_written.py)
@@ -213,6 +225,12 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   committed references.json and review sheet stay byte-identical.
   [`tests/test_api_off.py`](../tests/test_api_off.py)
   (`WrittenExplanationTest.test_unavailable_as_shipped_written_explanation_once_ticked`)
+- The same for the templates, real KoSIT, the 3 broken files with schema/XML errors
+  (`ubl-no-invoice-number`, `ubl-german-date-format`, `ubl-truncated`, 4 errors): `unavailable` as
+  shipped; with the 4 template boxes ticked in a copy, each error gets its template filled in from
+  KoSIT's real masked message, and nothing else in the result changes.
+  [`tests/test_api_off.py`](../tests/test_api_off.py)
+  (`TemplateExplanationTest.test_unavailable_as_shipped_filled_template_once_ticked`)
 - The result headline ("Passes the official format and business rules." etc.) is a fixed template,
   not written by a model. [`backend/nocap/headline.py`](../backend/nocap/headline.py)
 

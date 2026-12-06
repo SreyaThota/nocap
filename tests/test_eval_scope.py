@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "EVAL.md"
 RULE_TEXTS = ROOT / "backend" / "nocap" / "rule_texts.json"
 REFERENCES = ROOT / "data" / "eval" / "references.json"
+TEMPLATES = ROOT / "data" / "eval" / "templates.json"
 BROKEN = ROOT / "data" / "broken" / "cases.json"
 
 SECTION = "### What the eval does not cover"
@@ -185,10 +186,14 @@ class WrittenCoverageTest(unittest.TestCase):
         total = len(error_rules())
         text = " ".join(DOC.read_text(encoding="utf-8").split())
         self.assertIn(f"**{len(now)} of {total}** error-level rules get a written explanation today", text)
-        self.assertIn(f"({len(checked)} cases ticked)", text)
+        self.assertIn(f"({len([i for i in checked if not i.startswith('template:')])} cases ticked)", text)
         self.assertIn(f"at most **{len(most)} of {total}** once all {len(business)} business-rule cases", text)
         self.assertIn(f"({', '.join(twice)} is two cases)", text)
-        self.assertIn(f"The {len(cases) - len(business)} schema/XML cases never get one", text)
+        self.assertIn(f"The {len(cases) - len(business)} schema/XML cases are never shown", text)
+        templates = _load(TEMPLATES)["templates"]
+        assert isinstance(templates, list)
+        ticked_templates = sum(t["id"] in checked for t in templates)
+        self.assertIn(f"({len(templates)} templates, {ticked_templates} ticked)", text)
 
 
 if __name__ == "__main__":

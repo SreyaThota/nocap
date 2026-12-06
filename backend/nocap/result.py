@@ -52,7 +52,7 @@ from nocap.kosit import Finding, KositError, KositRun, run_kosit
 from nocap.model import Invoice
 from nocap.summary import invoice_summary, specification
 from nocap.ubl import parse_ubl
-from nocap.written import ModelThenReference, ReferenceExplainer
+from nocap.written import ModelThenReference, Written
 
 logger = logging.getLogger("nocap.result")
 
@@ -65,7 +65,7 @@ class ApiOff:
     """No API key: nothing leaves NoCap. An error gets its checked written explanation if `written`
     has one (nocap.written), otherwise `unavailable` and the UI shows KoSIT's own message."""
 
-    def __init__(self, written: ReferenceExplainer | None = None) -> None:
+    def __init__(self, written: Explainer | None = None) -> None:
         self.written = written
 
     def explain(self, finding: Finding) -> Explanation:
@@ -75,13 +75,14 @@ class ApiOff:
 def explainer_from_env(env: Mapping[str, str] = os.environ) -> ApiOff | ModelThenReference:
     """ANTHROPIC_API_KEY set → Claude (model from NOCAP_MODEL); not set → ApiOff. Nothing else turns it on.
 
-    Both fall back to the checked written explanations (nocap.written, references.json `checked`).
+    Both fall back to the checked written explanations (nocap.written: references for business
+    rules, templates for schema/XML errors; references.json `checked`).
 
     The SDK is imported only here, after the key check, so a NoCap without a key never loads it.
     Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache) and
     logs one cost line per request (nocap.costs).
     """
-    written = ReferenceExplainer.from_file()
+    written = Written.from_file()
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return ApiOff(written)
