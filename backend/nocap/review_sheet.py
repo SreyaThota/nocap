@@ -84,7 +84,8 @@ def template_section(template: Template) -> str:
     filled = (
         " Each `{placeholder}` is filled with a name copied from the validator's message, and only if"
         " that name is defined in the pinned XML schemas (`schema_names.json`; `{type}` may also be an"
-        " XML Schema built-in type such as `date`); otherwise the user sees KoSIT's own message."
+        " XML Schema built-in type such as `date`; `{attribute}` only an attribute name); otherwise the"
+        " user sees KoSIT's own message."
         " Tick only if the text is right whatever name is filled in."
         if template.placeholders()
         else " No placeholders: every message that matches gets exactly this text."

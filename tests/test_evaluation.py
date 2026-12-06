@@ -80,25 +80,15 @@ RAW = json.loads(REFERENCES.read_text(encoding="utf-8"))
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
 BROKEN = ROOT / "data" / "broken"
-# Broken files whose error has no eval case yet: a case needs a reference Sreya can check. Each
-# must give exactly this one error, so the list can't hide anything else (docs/EVAL.md "What the eval
-# does not cover"). Today only schema codes with no case and no template (nocap.written) are left
-# (P2-90), with KoSIT's real message, masked, so a later template task matches the real text, not a
-# guessed one. Every business rule a broken file hits has a case (P2-91).
-_CBC = '"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"'
-_TOTALS = ("AllowanceTotalAmount", "ChargeTotalAmount", "PrepaidAmount", "PayableRoundingAmount", "PayableAmount")
-SCHEMA_NOT_IN_EVAL_YET = {
-    "ubl-no-payable-amount": (
-        "cvc-complex-type.2.4.b",
-        "The content of element 'cac:LegalMonetaryTotal' is not complete."
-        f" One of '{{{', '.join(f'{_CBC}:{name}' for name in _TOTALS)}}}' is expected.",
-    ),
-    "ubl-amount-without-currency": (
-        "cvc-complex-type.4",
-        "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'.",
-    ),
+# Broken files whose error has no eval case: a case needs a reference Sreya can check. Each must give
+# exactly this one error, so the list can't hide anything else (docs/EVAL.md "What the eval does not
+# cover"). Every business rule a broken file hits has a case (P2-91). These two schema codes (P2-90)
+# are explained by a template only (P2-93, nocap.written): tests/test_api_off.py pins KoSIT's real
+# masked message for them as the template's example.
+NOT_IN_EVAL = {
+    "ubl-no-payable-amount": "cvc-complex-type.2.4.b",
+    "ubl-amount-without-currency": "cvc-complex-type.4",
 }
-NOT_IN_EVAL = {name: rule_id for name, (rule_id, _) in SCHEMA_NOT_IN_EVAL_YET.items()}
 
 
 def inputs_from(sources: dict[str, bytes]) -> dict[PromptInput, set[str]]:
@@ -177,10 +167,6 @@ class TestSetTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual([i.rule_id for i in inputs_from({name: left_out[name]})], [rule_id])
                 self.assertNotIn(rule_id, {c.input.rule_id for c in CASES})
-        for name, (_, masked) in SCHEMA_NOT_IN_EVAL_YET.items():
-            with self.subTest(name):
-                (item,) = inputs_from({name: left_out[name]})
-                self.assertEqual((item.step, item.kosit_message), ("schema", masked))
         # The official samples with tolerated errors (all well-formed) share one container.
         for path, run in run_kosit_many(SAMPLES / name for name in TOLERATED_ERRORS).items():
             assert isinstance(run, KositRun), run

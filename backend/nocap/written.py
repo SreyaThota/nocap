@@ -29,8 +29,9 @@ hand-written text per code with {placeholders} for the names KoSIT's masked mess
    codes in one fixed form). generic-error is matched only as SXXP0003, an XML parser error; other
    failures share that code, and one fixed text would be wrong for them.
 4. Every fill-in is a name from the pinned XML schemas (schema_names.json; for {type} also an XML
-   Schema built-in type such as `date`). A masked `…` or any other word gives `unavailable`. So the
-   only words copied from a message are names the schema defines, never an invoice value.
+   Schema built-in type such as `date`; {attribute} only an attribute name, task P2-93). A masked
+   `…` or any other word gives `unavailable`. So the only words copied from a message are names the
+   schema defines, never an invoice value.
 5. The filled text passes guards.check against the finding's input, on every use.
 
 Nothing here changes the assessment: KoSIT decides validity, this only picks a text to show.
@@ -114,22 +115,25 @@ class ReferenceExplainer:
 
 
 @cache
-def _schema_names() -> tuple[frozenset[str], frozenset[str]]:
-    """(element names, type names) of the pinned XML schemas; the types with XML Schema's built-ins."""
+def _schema_names() -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
+    """(element, type, attribute names) of the pinned XML schemas; the types with XML Schema's built-ins."""
     data = json.loads(Path(__file__).with_name("schema_names.json").read_text(encoding="utf-8"))
-    return frozenset(data["elements"]), frozenset(data["types"]) | BUILTIN_TYPES
+    return frozenset(data["elements"]), frozenset(data["types"]) | BUILTIN_TYPES, frozenset(data["attributes"])
 
 
 def fill_in(placeholder: str, printed: str) -> str | None:
     """What goes into {placeholder} for the text the validator printed there, or None if nothing may.
 
-    {type}: the type name as printed. Any other placeholder is an element: `cbc:IssueDate` as
-    printed, a `{"urn":Name, ...}` list as its local names ("ProfileExecutionID, ID"). Every name
-    must be in the schemas (template point 4), so a masked `…` never fills a placeholder.
+    {type}: the type name as printed. {attribute}: the attribute name as printed (`currencyID`).
+    Any other placeholder is an element: `cbc:IssueDate` as printed, a `{"urn":Name, ...}` list as
+    its local names ("ProfileExecutionID, ID"). Every name must be in the schemas (template point 4),
+    so a masked `…` never fills a placeholder.
     """
-    elements, types = _schema_names()
+    elements, types, attributes = _schema_names()
     if placeholder == "type":
         return printed if printed in types else None
+    if placeholder == "attribute":
+        return printed if printed in attributes else None
     if (m := _PREFIXED.fullmatch(printed)) and m.group(1) in elements:
         return printed
     if _LISTED.fullmatch(printed):
