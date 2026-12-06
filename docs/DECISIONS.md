@@ -587,3 +587,14 @@ Because: the UBL 2.1 and CII D16B schemas in the pinned XRechnung configuration 
 wrong code passes the schema and is caught by a business rule (BR-CL-…) instead. Checked on the same
 configuration zip the validator uses, then confirmed by running the real validator on each file.
 Revisit when: the pinned configuration or its schemas change.
+
+## 2026-12-07 — The reverse-charge test file may fail two rules
+Chose: a broken file made from the official reverse-charge (AE) sample with one edit, the buyer's VAT id
+removed, and both rules the validator reports (BR-AE-02 and BR-AE-04) pinned, over building a
+reverse-charge invoice from the standard sample, or having no such file
+Because: both rules fail for the same missing value; the second one only appears because the sample also
+has a charge at document level. Turning the standard sample into reverse charge needs about ten edits of
+tax data I would have to defend, and leaving reverse charge untested skips a case freelancers with EU
+clients meet. "Exactly one rule per file" was a stand-in for "one known cause"; one edit with every rule
+taken from a real validator run keeps that.
+Revisit when: an official sample with reverse charge and no document-level charge appears.

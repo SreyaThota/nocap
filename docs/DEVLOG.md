@@ -448,3 +448,13 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   to 13.41 USD on Opus 5.5; the spend stop moved from 0.30 to 0.35 USD after a test showed the old one
   no longer covered the whole run.
 - Number: 654 tests pass on main (8 known local skips), lint, format and type checks clean.
+- Late evening: written texts for the two new schema errors (an element not complete, an attribute
+  missing), same rules as the first four: only names the pinned schemas define are filled in, and an
+  attribute slot takes only attribute names. Six schema/XML texts now, all unticked.
+- A broken file for VAT category E (exempt): one edit of the only official sample that uses only
+  category E, with the exemption reason code removed. The real validator rejects it with exactly one
+  rule, BR-E-10. A matching file for reverse charge (AE) couldn't be built with one rule: removing the
+  buyer's VAT id gives two rules (the sample also has a charge at document level), and removing the
+  seller's VAT id is accepted, because the rule also takes the seller's tax number, which the sample
+  has. Decided to add the buyer file with both rules pinned (next).
+- Number: 654 tests pass on main (8 known local skips), lint, format and type checks clean.

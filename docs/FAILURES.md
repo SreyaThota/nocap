@@ -370,3 +370,12 @@ check, so the validator can never report them; a wrong code is caught by a busin
 Fixed by: checking the schemas before building the test files, and building them for two codes that can
 happen (a required element or attribute missing).
 Lesson: check what the pinned files can actually produce before planning around it.
+
+## 2026-12-06 — The word "false" counted as a leaked invoice value
+Error: after adding the VAT-exempt test file, the test that checks no invoice value is sent to the model
+failed with `Lists differ: ['false'] != []`.
+Cause: the test searched the whole request as JSON text. The new sample has `false` in its XML (a
+charge indicator), and the request has a JSON flag `false`, so the test saw a match that wasn't a leak.
+Fixed by: comparing only the text strings in the request, so a JSON flag can't match, but a real `false`
+copied from the invoice into a message still fails the test.
+Lesson: a leak test should compare the same kind of thing it protects, text against text.
