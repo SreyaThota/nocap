@@ -246,14 +246,6 @@
       "affects": {},
       "reason": "Checks every country code (e.g. BT-40 seller, BT-55 buyer) against ISO 3166-1; its text names no business term. The seller's and buyer's full addresses are on the Nr. 1 rows, but the rule fails on the form of a code that is there, not on a missing address. In doubt."
     },
-    "BR-CL-23": {
-      "layer": "en16931",
-      "rule_terms": [],
-      "category": "unclassified",
-      "category_source": null,
-      "affects": {},
-      "reason": "Checks the unit of measure code (BT-130) against UN/ECE Rec 20/21; its text names no business term. BT-130 is on none of the rows read into this map, but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18."
-    },
     "BR-DE-1": {
       "layer": "xrechnung",
       "rule_terms": ["BG-16"],

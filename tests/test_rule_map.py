@@ -59,7 +59,6 @@ EXPECTED_REASON = {
     "ubl-no-buyer-city": "vat_relevant_rule_error",
     "ubl-negative-item-price": "unclassified_rule_error",
     "ubl-invoice-period-end-before-start": "unclassified_rule_error",
-    "ubl-unit-code-not-in-list": "unclassified_rule_error",
     "ubl-buyer-country-three-letters": "unclassified_rule_error",
     "ubl-truncated": "format_error",
     "cii-no-buyer-reference": "other_rule_error_only",

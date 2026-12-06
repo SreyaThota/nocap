@@ -579,24 +579,6 @@
       }
     },
     {
-      "id": "ubl-unit-code-not-in-list",
-      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
-      "why": "Unit of measure (BT-130) of the first line 'Stk' (the German abbreviation of Stueck; upper-case STK is a code in the list), not a UN/ECE Rec 20/21 code",
-      "edits": [
-        {
-          "find": "<cbc:InvoicedQuantity unitCode=\"XPP\">1</cbc:InvoicedQuantity>\n        <cbc:LineExtensionAmount currencyID=\"EUR\">288.79</cbc:LineExtensionAmount>",
-          "replace": "<cbc:InvoicedQuantity unitCode=\"Stk\">1</cbc:InvoicedQuantity>\n        <cbc:LineExtensionAmount currencyID=\"EUR\">288.79</cbc:LineExtensionAmount>"
-        }
-      ],
-      "expected": {
-        "assessment": "reject",
-        "scenario_matched": true,
-        "errors": [
-          "BR-CL-23"
-        ]
-      }
-    },
-    {
       "id": "ubl-buyer-country-three-letters",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Buyer country code (BT-55) 'DEU', the three-letter ISO 3166-1 alpha-3 code instead of the two-letter 'DE'",

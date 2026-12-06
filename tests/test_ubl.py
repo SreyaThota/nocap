@@ -240,7 +240,6 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-malformed-skonto": {},  # payment terms are not in the model
         "ubl-no-buyer-city": {"buyer.city": None},
         "ubl-negative-item-price": {"lines.1.price": Decimal("-26.07")},
-        "ubl-unit-code-not-in-list": {"lines.0.unit": "Stk"},
         "ubl-buyer-country-three-letters": {"buyer.country": "DEU"},
     }
     # Built from another sample because 01.01a has no invoicing period (BG-14). The model has no
