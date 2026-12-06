@@ -17,8 +17,10 @@ changing it:
 - **KoSIT**: the validator call (container start, Java, the XRechnung configuration, the check, the report);
 - **after**: invoice summary, headline, explanations (API off), sanity hints.
 
-A file decided before KoSIT (no invoice XML in the PDF, a ZUGFeRD profile the rules do not cover)
-has no KoSIT step. Percentiles are nearest-rank (`nocap.cost_report.percentile`).
+A file decided before KoSIT (no invoice XML in the PDF, a ZUGFeRD profile that is not allowed or
+that the rules do not cover) has no KoSIT step. The script counts those files by why, in a
+"before KoSIT" line, so an "invalid" that KoSIT never saw is visible. Percentiles are nearest-rank
+(`nocap.cost_report.percentile`).
 
 ## Run of 2026-12-06
 
@@ -48,6 +50,7 @@ total                115     6.85     7.83     8.71
 files checked       116 (API off, one KoSIT container per file, as the app does)
 outcomes            invalid 63, not_covered 28, valid 25
 KoSIT asked         25 of 116 (the others were decided before KoSIT)
+before KoSIT        91: no_embedded_xml 59, not_covered EXTENDED 25, not_covered BASIC 3, profile_not_allowed BASIC-WL 2, profile_not_allowed MINIMUM 2
 
 seconds per file   files   median      p95      max
 pre-KoSIT            116     0.01     0.03     0.06
@@ -55,6 +58,18 @@ KoSIT                 25     6.85     7.00     7.43
 after                116     0.00     0.00     0.03
 total                116     0.02     6.95     7.47
 ```
+
+The "before KoSIT" line was added to the script after this run; the timing run printed only "the
+others were decided before KoSIT". The line above comes from the new script on the same 116 files
+(these 91 never reach KoSIT, so no timing rerun was needed). What the 91 are:
+
+- **invalid 63 = no_embedded_xml 59 + profile_not_allowed 4.** The 59 are not broken invoices: they
+  are ordinary PDFs that FeRD ships next to its invoices (53 `*_validation_report.pdf` files and 6
+  PDFs in `attachments` folders), so "no invoice XML inside" is the right answer for them. The 4 are
+  real ZUGFeRD files with the profiles MINIMUM (2) and BASIC-WL (2), which are not allowed as
+  e-invoices.
+- **not_covered 28**: EXTENDED (25) and BASIC (3), profiles the XRechnung rules do not check.
+- So every one of the 63 "invalid" was decided before KoSIT; the 25 KoSIT checked were all valid.
 
 ## What it means
 

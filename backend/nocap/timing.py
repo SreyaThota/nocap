@@ -10,8 +10,10 @@ Each check is split into three steps, measured around the validator call without
 - KoSIT: the validator call (container start, JVM, XRechnung configuration, the check, the report);
 - after: reading the invoice summary, the headline, the explanations (API off: the written ones or
   `unavailable`), the sanity hints.
-A file decided before KoSIT (not an e-invoice, a ZUGFeRD profile the rules don't cover) has no
-KoSIT step; its whole time counts as pre-KoSIT and it is left out of the KoSIT row.
+A file decided before KoSIT (not an e-invoice, a ZUGFeRD profile not allowed or not covered) has no
+KoSIT step; its whole time counts as pre-KoSIT and it is left out of the KoSIT row. Those files are
+also counted by why they were decided (the result's invalid_reason, or not_covered, plus the profile
+if there is one), so "invalid" never hides which files KoSIT did not see.
 
 Prints the number of files, the outcomes, and median, 95th percentile and maximum seconds per file
 for each step and the total. A file where the validator itself failed is counted and named, and left
@@ -29,7 +31,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TextIO
+from typing import Any, TextIO
 
 from nocap.cli import Parser, parse, refuse
 from nocap.cost_report import percentile
@@ -42,13 +44,15 @@ STEPS = ("pre-KoSIT", "KoSIT", "after", "total")
 
 @dataclass(frozen=True)
 class FileTime:
-    """One file's check, in milliseconds. `kosit_ms` is None if KoSIT was not asked."""
+    """One file's check, in milliseconds. `kosit_ms` is None if KoSIT was not asked; then `decided`
+    says why, e.g. "no_embedded_xml" or "not_covered EXTENDED"."""
 
     name: str
     outcome: str
     pre_ms: int
     kosit_ms: int | None
     after_ms: int
+    decided: str | None = None
 
     @property
     def total_ms(self) -> int:
@@ -84,9 +88,10 @@ def time_file(path: Path, *, validate: Validate, clock: Clock = time.perf_counte
     start = clock()
     checked = check_file(path.name, path.read_bytes(), checked_on=berlin_today(), validate=timed, explainer=explainer)
     end = clock()
-    outcome = str(checked.body["validation"]["outcome"])
+    validation = checked.body["validation"]
+    outcome = str(validation["outcome"])
     if not marks:
-        return FileTime(path.name, outcome, _ms(start, end), None, 0)
+        return FileTime(path.name, outcome, _ms(start, end), None, 0, _decided(validation, checked.body["format"]))
     asked, answered = marks
     return FileTime(path.name, outcome, _ms(start, asked), _ms(asked, answered), _ms(answered, end))
 
@@ -99,8 +104,11 @@ def report(times: list[FileTime], failed: list[str]) -> str:
     if failed:
         out.append(f"validator failed    {len(failed)}: {', '.join(failed)} (not in the times)")
     asked = sum(t.kosit_ms is not None for t in times)
-    others = " (the others were decided before KoSIT)" if asked < len(times) else ""
-    out.append(f"KoSIT asked         {asked} of {len(times)}{others}")
+    out.append(f"KoSIT asked         {asked} of {len(times)}")
+    decided = Counter(t.decided or "unknown" for t in times if t.kosit_ms is None)
+    if decided:
+        why = ", ".join(f"{k} {v}" for k, v in sorted(decided.items(), key=lambda kv: (-kv[1], kv[0])))
+        out.append(f"before KoSIT        {len(times) - asked}: {why}")
     out.append("")
     out.append(f"{'seconds per file':<18}{'files':>6}{'median':>9}{'p95':>9}{'max':>9}")
     for step in STEPS:
@@ -111,6 +119,13 @@ def report(times: list[FileTime], failed: list[str]) -> str:
         p50, p95, top = percentile(values, 50), percentile(values, 95), max(values)
         out.append(f"{step:<18}{len(values):>6}{_s(p50):>9}{_s(p95):>9}{_s(top):>9}")
     return "\n".join(out)
+
+
+def _decided(validation: Any, fmt: Any) -> str:
+    """Why a file never reached KoSIT: its invalid_reason (or not_covered), plus the profile if known."""
+    reason = str(validation.get("invalid_reason") or validation["outcome"])
+    profile = fmt.get("profile") if isinstance(fmt, dict) else None
+    return f"{reason} {profile}" if profile else reason
 
 
 def _ms(start: float, end: float) -> int:
