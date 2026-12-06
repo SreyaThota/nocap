@@ -181,7 +181,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
 
     def test_totals(self) -> None:
         kinds = Counter(kind for kind, _ in self.documents.values())
-        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 35})
+        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 37})
         codes = Counter(doc["summary"]["code"] for _, doc in self.documents.values())
         errors = sum(f["severity"] == "error" for _, doc in self.documents.values() for f in doc["findings"])
         self.assertEqual(
@@ -189,7 +189,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
             {
                 "valid": 100,
                 "valid_with_notes": 11,
-                "format_error": 3,
+                "format_error": 5,
                 "vat_relevant_rule_error": 13,
                 "unclassified_rule_error": 16,
                 "other_rule_error_only": 2,
@@ -201,7 +201,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "profile_not_allowed": 4,
             },
         )
-        self.assertEqual(errors, 52)  # every one of them `unavailable` (test above)
+        self.assertEqual(errors, 54)  # every one of them `unavailable` (test above)
 
 
 class RealEntryPointTest(unittest.TestCase):

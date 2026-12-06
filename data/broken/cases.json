@@ -293,6 +293,42 @@
       }
     },
     {
+      "id": "ubl-no-payable-amount",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Amount due for payment (BT-115) removed; UBL's schema requires it as the last element of the monetary totals",
+      "edits": [
+        {
+          "find": "\n        <cbc:PayableAmount currencyID=\"EUR\">336.9</cbc:PayableAmount>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "cvc-complex-type.2.4.b"
+        ]
+      }
+    },
+    {
+      "id": "ubl-amount-without-currency",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Amount due for payment (BT-115) without its currencyID attribute, which UBL's schema requires on every amount",
+      "edits": [
+        {
+          "find": "<cbc:PayableAmount currencyID=\"EUR\">336.9</cbc:PayableAmount>",
+          "replace": "<cbc:PayableAmount>336.9</cbc:PayableAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "cvc-complex-type.4"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",
