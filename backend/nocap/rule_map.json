@@ -238,6 +238,14 @@
       "affects": {},
       "reason": "Checks the payment means type code (BT-81) against UNTDID 4461; its text names no business term. BT-81 is on none of the rows read into this map, but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18."
     },
+    "BR-CL-14": {
+      "layer": "en16931",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks every country code (e.g. BT-40 seller, BT-55 buyer) against ISO 3166-1; its text names no business term. The seller's and buyer's full addresses are on the Nr. 1 rows, but the rule fails on the form of a code that is there, not on a missing address. In doubt."
+    },
     "BR-DE-1": {
       "layer": "xrechnung",
       "rule_terms": ["BG-16"],
@@ -301,6 +309,14 @@
       "category_source": null,
       "affects": {},
       "reason": "Forbids a negative item net price. BT-146 is on the Nr. 7 row, but the rule fails on the sign of a price that is there, not on a missing or inconsistent Entgelt; the line amount (BT-131) can still be right. In doubt."
+    },
+    "BR-29": {
+      "layer": "en16931",
+      "rule_terms": ["BT-73", "BT-74"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks the order of the invoicing period dates (BT-73, BT-74). They are on none of the rows read into this map, but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18."
     },
     "BR-30": {
       "layer": "en16931",

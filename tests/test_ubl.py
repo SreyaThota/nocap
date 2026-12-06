@@ -240,15 +240,26 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-malformed-skonto": {},  # payment terms are not in the model
         "ubl-no-buyer-city": {"buyer.city": None},
         "ubl-negative-item-price": {"lines.1.price": Decimal("-26.07")},
+        "ubl-buyer-country-three-letters": {"buyer.country": "DEU"},
     }
+    # Built from another sample because 01.01a has no invoicing period (BG-14). The model has no
+    # invoicing period either, so the file must parse exactly like its source.
+    OTHER_SOURCE = {"ubl-invoice-period-end-before-start": "xrechnung/standard/01.05a-INVOICE_ubl.xml"}
 
     def test_every_broken_ubl_file_is_covered(self) -> None:
         cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
         ubl = {c["id"] for c in cases if c["id"].startswith("ubl-")}
-        self.assertEqual(ubl, set(self.EXPECTED_CHANGES) | {"ubl-truncated"})
-        self.assertTrue(
-            all(c["source"] == "xrechnung/standard/01.01a-INVOICE_ubl.xml" for c in cases if c["id"] in ubl)
-        )
+        self.assertEqual(ubl, set(self.EXPECTED_CHANGES) | set(self.OTHER_SOURCE) | {"ubl-truncated"})
+        for c in cases:
+            if c["id"] in ubl:
+                expected = self.OTHER_SOURCE.get(c["id"], "xrechnung/standard/01.01a-INVOICE_ubl.xml")
+                self.assertEqual(c["source"], expected, c["id"])
+
+    def test_broken_file_from_another_sample_parses_like_its_source(self) -> None:
+        for case, source in self.OTHER_SOURCE.items():
+            with self.subTest(case):
+                original = parse_ubl((ROOT / "data" / "samples" / source).read_bytes())
+                self.assertEqual(parse_ubl((BROKEN / f"{case}.xml").read_bytes()), original)
 
     def test_each_broken_file_differs_from_01_01a_only_where_it_was_edited(self) -> None:
         for case, changes in self.EXPECTED_CHANGES.items():

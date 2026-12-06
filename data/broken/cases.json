@@ -561,6 +561,42 @@
       }
     },
     {
+      "id": "ubl-invoice-period-end-before-start",
+      "source": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
+      "why": "Invoicing period end date (BT-74) 14.04.2015, before its start date 20.04.2015 (a typo in the service period)",
+      "edits": [
+        {
+          "find": "<cbc:EndDate>2015-04-24</cbc:EndDate>",
+          "replace": "<cbc:EndDate>2015-04-14</cbc:EndDate>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-29"
+        ]
+      }
+    },
+    {
+      "id": "ubl-buyer-country-three-letters",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Buyer country code (BT-55) 'DEU', the three-letter ISO 3166-1 alpha-3 code instead of the two-letter 'DE'",
+      "edits": [
+        {
+          "find": "<cbc:CityName>[Buyer city]</cbc:CityName>\n                <cbc:PostalZone>12345</cbc:PostalZone>\n                <cac:Country>\n                    <cbc:IdentificationCode>DE</cbc:IdentificationCode>",
+          "replace": "<cbc:CityName>[Buyer city]</cbc:CityName>\n                <cbc:PostalZone>12345</cbc:PostalZone>\n                <cac:Country>\n                    <cbc:IdentificationCode>DEU</cbc:IdentificationCode>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-CL-14"
+        ]
+      }
+    },
+    {
       "id": "not-an-invoice",
       "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<note>\n  <to>Buchhaltung</to>\n  <body>Synthetic file: well-formed XML that is not an invoice in any syntax.</body>\n</note>\n",
       "why": "Well-formed XML, but neither UBL nor CII; no validation scenario matches",
