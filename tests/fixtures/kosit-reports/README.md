@@ -16,7 +16,7 @@ offline against KoSIT's actual output, not a hand-written imitation.
 | ubl-truncated-report.xml | `data/broken/ubl-truncated.xml` (be/P0-08, synthetic) | not well-formed XML, no scenario |
 | not-an-invoice-report.xml | `data/broken/not-an-invoice.xml` (be/P0-08, synthetic) | well-formed, but no XRechnung scenario |
 
-Regenerate: run `validator/validate.ps1 -File <input>` (or `make validate FILE=<input>`) and copy
+Regenerate: run `powershell -ExecutionPolicy Bypass -File .\validator\validate.ps1 -File <input>` (or `make validate FILE=<input>`) and copy
 `validator/out/<name>-report.xml` here. If the validator or configuration version changes, regenerate
 all of them and update the expectations in tests/test_kosit.py.
 tests/test_example_sources.py builds the contract examples' `validation` and `findings` from these

@@ -26,11 +26,15 @@ all tests.
 
 ## Usage
 
-Windows (PowerShell):
+Windows (PowerShell, from the repo root):
 
 ```powershell
-.\validator\validate.ps1 -File .\validator\fixtures\01.01a-INVOICE_ubl.xml
+powershell -ExecutionPolicy Bypass -File .\validator\validate.ps1 -File .\validator\fixtures\01.01a-INVOICE_ubl.xml
 ```
+
+Windows refuses to run scripts by default ("running scripts is disabled on this system").
+`-ExecutionPolicy Bypass` applies only to this one PowerShell process and changes no setting on
+your machine.
 
 Linux / CI:
 
