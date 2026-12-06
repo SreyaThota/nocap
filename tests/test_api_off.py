@@ -8,11 +8,11 @@ and for each error the explanation `unavailable` (the UI then shows kosit_messag
    process never imports the anthropic SDK.
 2. With Docker and the ZUGFeRD files: every upload NoCap has test files for goes through check_file
    with the explainer from an empty environment: the 86 KoSIT XRechnung samples, all 116 PDFs of the
-   pinned ZUGFeRD set (invoices, MINIMUM / BASIC-WL, FeRD's report and attachment PDFs) and the 18
-   broken files. KoSIT's reports come from the same container runs tests/test_prompt_official.py and
-   tests/test_broken.py use (one run each per process). Each result must validate against the
-   contract's CheckResult and be complete; the totals are pinned so a change in what KoSIT or the
-   detection says shows here.
+   pinned ZUGFeRD set (invoices, MINIMUM / BASIC-WL, FeRD's report and attachment PDFs) and every
+   file in data/broken (XML, and the broken ZUGFeRD PDFs built from some of them). KoSIT's reports
+   come from the same container runs tests/test_prompt_official.py and tests/test_broken.py use
+   (one run each per process). Each result must validate against the contract's CheckResult and be
+   complete; the totals are pinned so a change in what KoSIT or the detection says shows here.
 3. End to end, exactly what a user runs: `python -m nocap.result FILE` as its own process, no key in
    its environment, real KoSIT in Docker, on one red invoice (business-rule errors) and one green.
    Exit 0, the whole result on stdout, the one API-off line on stderr and nothing else there.
@@ -112,10 +112,10 @@ class NoKeyTest(unittest.TestCase):
 
 
 def uploads() -> list[tuple[str, Path]]:
-    """(kind, path) for every file we check: XRechnung XML, ZUGFeRD PDF, broken XML."""
+    """(kind, path) for every file we check: XRechnung XML, ZUGFeRD PDF, broken XML and PDF."""
     files = [("xrechnung", p) for p in sorted(XRECHNUNG.rglob("*.xml"))]
     files += [("zugferd", p) for p in sorted(fetch.FILES.rglob("*.pdf"))]
-    files += [("broken", p) for p in sorted(BROKEN.glob("*.xml"))]
+    files += [("broken", p) for p in sorted([*BROKEN.glob("*.xml"), *BROKEN.glob("*.pdf")])]
     return files
 
 
@@ -176,7 +176,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
 
     def test_totals(self) -> None:
         kinds = Counter(kind for kind, _ in self.documents.values())
-        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 29})
+        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 33})
         codes = Counter(doc["summary"]["code"] for _, doc in self.documents.values())
         errors = sum(f["severity"] == "error" for _, doc in self.documents.values() for f in doc["findings"])
         self.assertEqual(
@@ -186,7 +186,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "valid_with_notes": 11,
                 "format_error": 3,
                 "vat_relevant_rule_error": 13,
-                "unclassified_rule_error": 10,
+                "unclassified_rule_error": 14,
                 "other_rule_error_only": 2,
                 "unknown_document_type": 1,  # not-an-invoice.xml
                 # 28 ZUGFeRD BASIC + EXTENDED: no XRechnung scenario for them, so KoSIT is not asked.
@@ -196,7 +196,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "profile_not_allowed": 4,
             },
         )
-        self.assertEqual(errors, 46)  # every one of them `unavailable` (test above)
+        self.assertEqual(errors, 50)  # every one of them `unavailable` (test above)
 
 
 class RealEntryPointTest(unittest.TestCase):

@@ -6,7 +6,7 @@ for the right mistake. No real invoices, no personal data: the sources are the p
 invoices in `data/samples/xrechnung` (see `data/samples/SOURCES.md`, Apache-2.0).
 
 `cases.json` is the single source of truth: source sample, the exact text edit, why, and what
-the pinned KoSIT validator says about the result. Do not edit the `.xml` files by hand:
+the pinned KoSIT validator says about the result. Do not edit the `.xml` or `.pdf` files by hand:
 
     python data/broken/generate.py          # rebuild the files from cases.json
     python data/broken/generate.py --check  # fail if a file differs from cases.json
@@ -44,7 +44,28 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-no-buyer-postcode` | Buyer post code (BT-53) removed | BR-DE-9 |
 | `cii-line-period-end-before-start` | Line period (BT-134/135) ends 31.12.2015, starts 01.01.2016 | BR-30 |
 | `cii-seller-e-address-without-scheme` | Seller electronic address (BT-34) without its `schemeID` | BR-62 |
+| `zugferd-en16931-unknown-payment-means-code` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: payment means code (BT-81) 999, not in UNCL 4461 | BR-CL-16 |
+| `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
+
+## The two ZUGFeRD PDFs
+
+German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so two cases also exist as a
+PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
+attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
+
+- **Provenance:** the XML is the official KoSIT sample `01.01a-INVOICE_uncefact.xml` (Apache-2.0,
+  see `data/samples/SOURCES.md`) with two edits: BT-24 changed from the XRechnung id to
+  `urn:cen.eu:en16931:2017` (the ZUGFeRD / Factur-X EN 16931 profile), and one value made wrong.
+  KoSIT then checks it in its EN 16931 (CII) scenario, without the German BR-DE rules.
+- **The PDF is ours:** `generate.py` writes it by hand (standard library, no pypdf): one page of
+  text saying it is a synthetic test file, and the XML attached byte for byte. No bytes from FeRD's
+  samples: those have no licence, so this public repo must not redistribute them.
+- **Honest limit:** it is not PDF/A-3 (no XMP metadata, no embedded fonts, no `/AF` entry) and
+  the page shows no invoice. A real ZUGFeRD PDF has both. NoCap never reads the picture and does
+  not check PDF/A, so for NoCap the path is the same; a PDF/A validator would reject these files.
+- `tests/test_broken.py` (`BrokenPdfTest`) checks that NoCap extracts exactly the committed `.xml`
+  and that a check of the `.pdf` through KoSIT gives the expected rule.
 
 ## What these files taught us
 
@@ -68,3 +89,9 @@ exactly the listed error-level rules (warnings and information messages are not 
 - **The sign is an error, the arithmetic only a warning.** With the second line's price at -26.07
   and its line amount still 26.07, KoSIT's error is BR-27 (negative price). That quantity × price
   no longer gives the line amount is only PEPPOL-EN16931-R120, a warning.
+- **The profile id decides which rules run.** The unchanged 01.01a CII with BT-24 set to the
+  ZUGFeRD EN 16931 id is accepted with no message at all; as XRechnung it gets the information
+  message BR-DE-TMP-32. KoSIT picks its EN 16931 (CII) scenario from BT-24, so the German BR-DE
+  rules are not checked for a ZUGFeRD EN 16931 file. An amount-due mistake (BR-CO-16) was the first
+  choice for the second PDF; it was swapped for BR-CL-16 because BR-CO-16 already has an eval case,
+  and a new file for it would have changed that case's sources in references.json.

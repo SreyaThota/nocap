@@ -230,6 +230,14 @@
       "affects": {},
       "reason": "Checks BT-5 (invoice currency code). BT-5 is not in the table, but every amount on rows Nr. 7 and Nr. 8 is stated in it, so 'absent from the table' does not clearly mean 'not VAT-relevant'. In doubt."
     },
+    "BR-CL-16": {
+      "layer": "en16931",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Checks the payment means type code (BT-81) against UNTDID 4461; its text names no business term. BT-81 is on none of the rows read into this map, but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18."
+    },
     "BR-DE-1": {
       "layer": "xrechnung",
       "rule_terms": ["BG-16"],
