@@ -200,6 +200,10 @@ configuration changes and this section doesn't.
   is a three-letter country code. They are not eval cases yet, because a case needs a reference Sreya has
   checked; until then `NOT_IN_EVAL_YET` in [`tests/test_evaluation.py`](../tests/test_evaluation.py) lists them, and a test
   fails if one of them gives any other error.
+- Schema errors are not among the 463 (they have no rule). data/broken has 2 files for schema codes
+  that no case covers yet, `cvc-complex-type.2.4.b` and `cvc-complex-type.4`; `SCHEMA_NOT_IN_EVAL_YET`
+  in the same test file lists them with KoSIT's real masked message, and a test fails if KoSIT's
+  message changes.
 
 A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 6 have a case.
 The five largest with **no case at all**, each with its first rule's official text:

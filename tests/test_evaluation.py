@@ -92,6 +92,23 @@ NOT_IN_EVAL_YET = {
     "ubl-invoice-period-end-before-start": "BR-29",
     "ubl-buyer-country-three-letters": "BR-CL-14",
 }
+# Broken files for schema codes no eval case and no template (nocap.written) has yet (P2-90), with
+# KoSIT's real message, masked, so a later template task matches the real text, not a guessed one.
+# Same rule as above: exactly this one error per file.
+_CBC = '"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"'
+_TOTALS = ("AllowanceTotalAmount", "ChargeTotalAmount", "PrepaidAmount", "PayableRoundingAmount", "PayableAmount")
+SCHEMA_NOT_IN_EVAL_YET = {
+    "ubl-no-payable-amount": (
+        "cvc-complex-type.2.4.b",
+        "The content of element 'cac:LegalMonetaryTotal' is not complete."
+        f" One of '{{{', '.join(f'{_CBC}:{name}' for name in _TOTALS)}}}' is expected.",
+    ),
+    "ubl-amount-without-currency": (
+        "cvc-complex-type.4",
+        "Attribute 'currencyID' must appear on element 'cbc:PayableAmount'.",
+    ),
+}
+NOT_IN_EVAL = NOT_IN_EVAL_YET | {name: rule_id for name, (rule_id, _) in SCHEMA_NOT_IN_EVAL_YET.items()}
 
 
 def inputs_from(sources: dict[str, bytes]) -> dict[PromptInput, set[str]]:
@@ -155,7 +172,7 @@ class TestSetTest(unittest.TestCase):
                 self.assertLessEqual(sources, set(by_input[item].sources))
 
     def test_sources_are_broken_files_or_samples_with_tolerated_errors(self) -> None:
-        broken = {p.stem for p in BROKEN.glob("*.xml")} - set(NOT_IN_EVAL_YET)
+        broken = {p.stem for p in BROKEN.glob("*.xml")} - set(NOT_IN_EVAL)
         for case in CASES:
             with self.subTest(case.id):
                 allowed = set(TOLERATED_ERRORS) if case.input.tolerated else broken
@@ -165,11 +182,15 @@ class TestSetTest(unittest.TestCase):
     @unittest.skipUnless(docker_available(), "Docker is not available")
     def test_inputs_are_exactly_what_kosit_produces_now(self) -> None:
         sources = dict(broken_reports())
-        left_out = {name: sources.pop(name) for name in NOT_IN_EVAL_YET}
-        for name, rule_id in NOT_IN_EVAL_YET.items():
+        left_out = {name: sources.pop(name) for name in NOT_IN_EVAL}
+        for name, rule_id in NOT_IN_EVAL.items():
             with self.subTest(name):
                 self.assertEqual([i.rule_id for i in inputs_from({name: left_out[name]})], [rule_id])
                 self.assertNotIn(rule_id, {c.input.rule_id for c in CASES})
+        for name, (_, masked) in SCHEMA_NOT_IN_EVAL_YET.items():
+            with self.subTest(name):
+                (item,) = inputs_from({name: left_out[name]})
+                self.assertEqual((item.step, item.kosit_message), ("schema", masked))
         # The official samples with tolerated errors (all well-formed) share one container.
         for path, run in run_kosit_many(SAMPLES / name for name in TOLERATED_ERRORS).items():
             assert isinstance(run, KositRun), run
@@ -180,7 +201,7 @@ class TestSetTest(unittest.TestCase):
     def test_files_not_in_the_eval_yet_are_real_broken_files(self) -> None:
         cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
         expected = {c["id"]: c["expected"]["errors"] for c in cases}
-        for name, rule_id in NOT_IN_EVAL_YET.items():
+        for name, rule_id in NOT_IN_EVAL.items():
             with self.subTest(name):
                 self.assertEqual(expected[name], [rule_id])
 

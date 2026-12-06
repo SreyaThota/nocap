@@ -35,6 +35,8 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-negative-item-price` | Item net price (BT-146) of the second line written as -26.07 | BR-27 (plus warning PEPPOL-EN16931-R120) |
 | `ubl-invoice-period-end-before-start` | From 01.05a (01.01a has no invoicing period): invoicing period (BT-73/74) ends 14.04.2015, starts 20.04.2015 | BR-29 |
 | `ubl-buyer-country-three-letters` | Buyer country code (BT-55) `DEU` instead of `DE` | BR-CL-14 |
+| `ubl-no-payable-amount` | Amount due for payment (BT-115) removed | cvc-complex-type.2.4.b (schema) |
+| `ubl-amount-without-currency` | Amount due for payment (BT-115) without its `currencyID` attribute | cvc-complex-type.4 (schema) |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -79,6 +81,13 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   `generic-error`. Both are "this is not an e-invoice we can read", not a business-rule error.
 - **Schema errors have no BR id.** They carry Xerces codes (`cvc-…`) and a line number, so the
   validation service must handle findings without a business rule.
+- **Some schema codes cannot happen with this validator.** The UBL 2.1 and CII D16B schemas in the
+  pinned configuration (zip sha256 `2530cd10…`, see `backend/nocap/schema_names.json`) contain no
+  `xsd:enumeration` and no `xsd:pattern` (the only ones are in KoSIT's own report and scenario
+  schemas and in the UBL XAdES signature schema). So a wrong code is never `cvc-enumeration-valid`
+  or `cvc-pattern-valid`; it reaches the business rules (BR-CL-…) instead. The schema codes a sender
+  can still produce include the two files above: a required element missing at the end of a group
+  (`cvc-complex-type.2.4.b`) and a required attribute missing (`cvc-complex-type.4`).
 - **A wrong amount can pass the official check.** BR-S-08 (taxable amount per VAT rate = sum of
   the lines at that rate) only fails when the difference is 1.00 or more: the pinned schematron
   tests `TaxableAmount - 1 < sum < TaxableAmount + 1`. A UBL copy of 01.01a with the taxable amount

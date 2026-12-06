@@ -87,7 +87,7 @@ class XRechnungSamplesTest(unittest.TestCase):
 class BrokenFilesTest(unittest.TestCase):
     def test_broken_files(self) -> None:
         names = sorted(p.name for p in BROKEN.glob("*.xml"))
-        self.assertEqual(len(names), 33)
+        self.assertEqual(len(names), 35)
         for name in names:
             with self.subTest(name):
                 d = detect((BROKEN / name).read_bytes())

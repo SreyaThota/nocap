@@ -241,6 +241,9 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-no-buyer-city": {"buyer.city": None},
         "ubl-negative-item-price": {"lines.1.price": Decimal("-26.07")},
         "ubl-buyer-country-three-letters": {"buyer.country": "DEU"},
+        "ubl-no-payable-amount": {"totals.payable": None},
+        # The parser reads currencyID only to pick the VAT total (BT-110), never on BT-115.
+        "ubl-amount-without-currency": {},
     }
     # Built from another sample because 01.01a has no invoicing period (BG-14). The model has no
     # invoicing period either, so the file must parse exactly like its source.
