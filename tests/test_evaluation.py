@@ -4,7 +4,7 @@
    for its source files (offline for the recorded reports; Docker for all broken files and the
    official samples with tolerated errors). No case is missing, none is invented.
 2. The references are honest: each one passes the production guards and its own checks (the
-   self-check is 39/39), stays within the input (no value from an invoice), carries the hand-check
+   self-check is 41/41), stays within the input (no value from an invoice), carries the hand-check
    TODO, and every German text is marked for review.
 3. The checks catch what they claim: a wrong who_should_fix_it, a missing subject word, a verdict, a
    missing language, no answer, a recording for an old prompt, answers for unknown cases.
@@ -84,7 +84,7 @@ BROKEN = ROOT / "data" / "broken"
 # exactly this one error, so the list can't hide anything else (docs/EVAL.md "What the eval does not
 # cover"). The two schema codes (P2-90) are explained by a template only (P2-93, nocap.written):
 # tests/test_api_off.py pins KoSIT's real masked message for them as the template's example.
-# Every business rule a broken file hits has a case (P2-91, BR-E-10 since P2-95).
+# Every business rule a broken file hits has a case (P2-91; BR-E-10 since P2-95, BR-AE-02 + BR-AE-04 since P2-97).
 NOT_IN_EVAL = {
     "ubl-no-payable-amount": "cvc-complex-type.2.4.b",
     "ubl-amount-without-currency": "cvc-complex-type.4",
@@ -124,7 +124,7 @@ def recording(responses: Mapping[str, object], prompt_version: str = PROMPT_VERS
 
 class TestSetTest(unittest.TestCase):
     def test_one_case_per_distinct_input_with_unique_ids(self) -> None:
-        self.assertEqual(len(CASES), 39)
+        self.assertEqual(len(CASES), 41)
         self.assertEqual(len(BY_ID), len(CASES))
         self.assertEqual(len({case.input for case in CASES}), len(CASES))
         self.assertEqual([c.id for c in CASES], sorted(c.id for c in CASES))
@@ -254,7 +254,7 @@ class ScoreTest(unittest.TestCase):
     def test_case_without_answer_counts_as_not_answered(self) -> None:
         scores = score(CASES, {"BR-DE-15": draft("BR-DE-15")})
         self.assertEqual(sum(s.passed for s in scores), 1)
-        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 38)
+        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 40)
 
     def test_report_counts_each_check(self) -> None:
         scores = [
@@ -303,14 +303,14 @@ class RecordingFileTest(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(main([str(old), str(new)]), 0)
         self.assertIn("Skipped: recorded for explain-v0", out.getvalue())
-        self.assertIn("| **all four** | **39/39** |", out.getvalue())
+        self.assertIn("| **all four** | **41/41** |", out.getvalue())
 
     def test_cli_without_arguments_runs_the_self_check(self) -> None:
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(main([]), 0)
         self.assertIn("References scored as answers (self-check)", out.getvalue())
-        self.assertIn("| **all four** | **39/39** |", out.getvalue())
+        self.assertIn("| **all four** | **41/41** |", out.getvalue())
 
 
 class RecordTest(unittest.TestCase):
@@ -696,7 +696,7 @@ class PreviewTest(unittest.TestCase):
         fake = FakeMessages(*[anthropic.APIConnectionError(request=request) for _ in CASES])
         record(fake.create, "claude-opus-5-5", CASES)
         shown = preview(CASES, "claude-opus-5-5")
-        self.assertEqual(len(shown["requests"]), 39)
+        self.assertEqual(len(shown["requests"]), 41)
         self.assertEqual(list(shown["requests"].values()), fake.requests)
         self.assertEqual(list(shown["requests"]), [case.id for case in CASES])
         self.assertEqual(shown["prompt_version"], PROMPT_VERSION)
