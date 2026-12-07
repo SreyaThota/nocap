@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-41 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+42 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -689,6 +689,28 @@ Business terms: BG-23, BT-118, BT-121, BT-120
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die bei der Kategorie „Exempt from VAT“ einen Befreiungsgrund nennt, als Code oder als Text. | Ask the sender for a corrected invoice that gives an exemption reason for the "exempt from VAT" category, as a code or as text. |
 
 Grounded check looks for (one word per group): DE befreiung · Exempt | EN exemption reason · exempt
+
+## BR-O-02
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-not-subject-to-vat-with-seller-vat-id`
+
+Business terms: BG-25, BT-151, BT-31, BT-63, BT-48
+
+**What the model is given**
+
+> [BR-O-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is "Not subject to VAT" shall not contain the Seller VAT identifier (BT-31), the Seller tax representative VAT identifier (BT-63) or the Buyer VAT identifier (BT-48).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Eine Rechnungsposition hat die Kategorie „Not subject to VAT“ (BT-151), aber die Rechnung enthält eine Umsatzsteuer-Identifikationsnummer: die des Verkäufers (BT-31), die seines Steuervertreters (BT-63) oder die des Käufers (BT-48). Bei dieser Kategorie ist das nicht erlaubt. | An invoice line has the VAT category "not subject to VAT" (BT-151), but the invoice contains a VAT identifier: the seller's (BT-31), the seller's tax representative's (BT-63) or the buyer's (BT-48). This category may not have one. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel passen diese Kategorie und eine Umsatzsteuer-Identifikationsnummer nicht zusammen. | NoCap has not yet determined whether this point matters for VAT. According to the rule, this category and a VAT identifier do not go together. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung ohne diese Umsatzsteuer-Identifikationsnummern. | Ask the sender for a corrected invoice without these VAT identifiers. |
+
+Grounded check looks for (one word per group): DE Not subject to VAT · Umsatzsteuer-Identifikationsnummer | EN not subject to VAT · VAT identifier
 
 ## BR-S-02
 

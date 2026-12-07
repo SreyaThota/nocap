@@ -366,6 +366,24 @@
       }
     },
     {
+      "id": "ubl-not-subject-to-vat-with-seller-vat-id",
+      "source": "xrechnung/standard/01.04a-INVOICE_ubl.xml",
+      "why": "Seller VAT identifier (BT-31) added to an invoice with VAT category O (not subject to VAT); the sample's seller only has a tax number (BT-32)",
+      "edits": [
+        {
+          "find": "            <cac:PartyTaxScheme>\n                <cbc:CompanyID>12/345/67890</cbc:CompanyID>\n",
+          "replace": "            <cac:PartyTaxScheme>\n                <cbc:CompanyID>DE123456789</cbc:CompanyID>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:PartyTaxScheme>\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>12/345/67890</cbc:CompanyID>\n"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-O-02"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",
