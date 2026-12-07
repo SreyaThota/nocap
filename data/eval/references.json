@@ -1524,7 +1524,8 @@
       "id": "BR-O-02",
       "sources": [
         "cii-not-subject-to-vat-with-seller-vat-id",
-        "ubl-not-subject-to-vat-with-seller-vat-id"
+        "ubl-not-subject-to-vat-with-seller-vat-id",
+        "zugferd-en16931-not-subject-to-vat-with-seller-vat-id"
       ],
       "input": {
         "rule_id": "BR-O-02",
