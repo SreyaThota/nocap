@@ -58,6 +58,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-reverse-charge-without-buyer-vat-id` | From 01.21a CII (VAT category AE (reverse charge)): the same edit as `ubl-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text as UBL | BR-AE-02, BR-AE-04 |
 | `cii-not-subject-to-vat-with-seller-vat-id` | From 01.04a CII (VAT category O (not subject to VAT)): the same edit as `ubl-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31, scheme `VA`) `DE123456789` added next to the seller's tax number (BT-32, scheme `FC`); same rule, same rule text as UBL | BR-O-02 |
 | `cii-intra-community-without-buyer-vat-id` | From 01.01a CII: the same 6 edits as `ubl-intra-community-without-buyer-vat-id` give a valid VAT category K (intra-community supply) invoice (no official XRechnung sample has K); then the buyer VAT identifier (BT-48, scheme `VA`) removed; same rule, same rule text as UBL, reported once per K line | BR-IC-02 |
+| `cii-zero-rated-line-with-vat-rate` | From 03.06a CII (VAT category Z (zero rated) on one line, S 19 on the others): the same edit as `ubl-zero-rated-line-with-vat-rate`, the Z line's VAT rate (BT-152) 0.00 -> 19.00; same rule, same rule text as UBL | BR-Z-05 |
 | `zugferd-en16931-unknown-payment-means-code` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: payment means code (BT-81) 999, not in UNCL 4461 | BR-CL-16 |
 | `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
 | `zugferd-en16931-reverse-charge-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.21a CII (VAT category AE (reverse charge)): the same edit as `cii-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text | BR-AE-02, BR-AE-04 |
@@ -77,7 +78,7 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 | E, exempt from VAT | BR-E | yes: `ubl-exempt-without-reason`, `cii-exempt-without-reason` | from 02.02a |
 | AE, reverse charge | BR-AE | yes: `ubl-reverse-charge-without-buyer-vat-id`, `cii-reverse-charge-without-buyer-vat-id`, `zugferd-en16931-reverse-charge-without-buyer-vat-id` | from 01.21a, the only AE sample |
 | O, not subject to VAT | BR-O | yes: `ubl-not-subject-to-vat-with-seller-vat-id`, `cii-not-subject-to-vat-with-seller-vat-id`, `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` | from 01.04a |
-| Z, zero rated | BR-Z | yes: `ubl-zero-rated-line-with-vat-rate` | from 03.06a, the only Z sample (a CII twin is possible, 03.06a CII has Z too) |
+| Z, zero rated | BR-Z | yes: `ubl-zero-rated-line-with-vat-rate`, `cii-zero-rated-line-with-vat-rate` | from 03.06a (UBL and CII), the only Z sample |
 | K, intra-community supply | BR-IC | yes (synthetic): `ubl-intra-community-without-buyer-vat-id`, `cii-intra-community-without-buyer-vat-id`, `zugferd-en16931-intra-community-without-buyer-vat-id` | 6 edits from 01.01a (UBL and CII; 7 for the ZUGFeRD PDF, which also changes BT-24): no official XRechnung sample has K, and the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
 | G, export outside the EU | BR-G | no | no sample in the repo has G |
 | L, IGIC (Canary Islands) | BR-AF | no | no sample in the repo has L |
@@ -151,7 +152,8 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   lines' rate, 19, the kind of slip a template or a copied line makes. Only the line rate (BT-152)
   changes, so the Z breakdown and the totals still add up and KoSIT reports BR-Z-05 alone. It was
   chosen over an exemption reason on the Z breakdown (BR-Z-10, also one rule alone), which is the
-  same kind of mistake as `ubl-exemption-reason-on-standard-rate`.
+  same kind of mistake as `ubl-exemption-reason-on-standard-rate`. The same edit on the CII version
+  of 03.06a gives the same single rule (`cii-zero-rated-line-with-vat-rate`).
 - **VAT category K (intra-community supply) needed 6 edits, not one.** No official XRechnung
   sample has K, so the three K files are the only ones more than one edit away from an official
   sample. `cases.json` lists the 6 edits as `base_edits`, each one needed
@@ -175,7 +177,7 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   "A VAT breakdown (BG-23) …" in UBL and "A VAT Breakdown (BG-23) …" in CII; nothing else differs.
   The explanation is built from the exact rule text, so the CII file's error is not the same eval
   case as the UBL one (`OTHER_WORDING` in `tests/test_evaluation.py`). The other rules that both
-  syntaxes hit here (BR-DE-15, BR-DE-16, BR-S-02, BR-CL-04, BR-CO-15, BR-AE-02, BR-AE-04, BR-O-02, BR-IC-02) have the
+  syntaxes hit here (BR-DE-15, BR-DE-16, BR-S-02, BR-CL-04, BR-CO-15, BR-AE-02, BR-AE-04, BR-O-02, BR-IC-02, BR-Z-05) have the
   same text in both.
 - **A wrong amount can pass the official check.** BR-S-08 (taxable amount per VAT rate = sum of
   the lines at that rate) only fails when the difference is 1.00 or more: the pinned schematron
