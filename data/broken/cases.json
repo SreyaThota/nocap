@@ -705,6 +705,50 @@
       }
     },
     {
+      "id": "cii-intra-community-without-buyer-vat-id",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "Buyer VAT identifier (BT-48) removed from an invoice with VAT category K (intra-community supply). No official XRechnung sample has K, so 6 edits of 01.01a CII first make a valid K invoice (`base_edits`, KoSIT accepts it, tested), the same 6 as in ubl-intra-community-without-buyer-vat-id: buyer country FR + buyer VAT id, a delivery (BT-72, BG-15), VAT breakdown S 7 -> K 0 with exemption code VATEX-EU-IC, the two totals with VAT, each of the 2 lines S 7 -> K 0",
+      "base_edits": [
+        {
+          "find": "<ram:CityName>[Buyer city]</ram:CityName>\n                    <ram:CountryID>DE</ram:CountryID>\n                </ram:PostalTradeAddress>                \n                <ram:URIUniversalCommunication>\n                    <ram:URIID schemeID=\"EM\">buyer@info.de</ram:URIID>\n                </ram:URIUniversalCommunication>                \n            </ram:BuyerTradeParty>",
+          "replace": "<ram:CityName>[Buyer city]</ram:CityName>\n                    <ram:CountryID>FR</ram:CountryID>\n                </ram:PostalTradeAddress>                \n                <ram:URIUniversalCommunication>\n                    <ram:URIID schemeID=\"EM\">buyer@info.de</ram:URIID>\n                </ram:URIUniversalCommunication>                \n                <ram:SpecifiedTaxRegistration>\n                    <ram:ID schemeID=\"VA\">FR12345678901</ram:ID>\n                </ram:SpecifiedTaxRegistration>\n            </ram:BuyerTradeParty>"
+        },
+        {
+          "find": "        <ram:ApplicableHeaderTradeDelivery/>\n",
+          "replace": "        <ram:ApplicableHeaderTradeDelivery>\n            <ram:ShipToTradeParty>\n                <ram:PostalTradeAddress>\n                    <ram:PostcodeCode>75001</ram:PostcodeCode>\n                    <ram:CityName>[Deliver to city]</ram:CityName>\n                    <ram:CountryID>FR</ram:CountryID>\n                </ram:PostalTradeAddress>\n            </ram:ShipToTradeParty>\n            <ram:ActualDeliverySupplyChainEvent>\n                <ram:OccurrenceDateTime>\n                    <udt:DateTimeString format=\"102\">20160404</udt:DateTimeString>\n                </ram:OccurrenceDateTime>\n            </ram:ActualDeliverySupplyChainEvent>\n        </ram:ApplicableHeaderTradeDelivery>\n"
+        },
+        {
+          "find": "<ram:CalculatedAmount>22.04</ram:CalculatedAmount>\n                <ram:TypeCode>VAT</ram:TypeCode>\n                <ram:BasisAmount>314.86</ram:BasisAmount>\n                <ram:CategoryCode>S</ram:CategoryCode>\n                <ram:RateApplicablePercent>7</ram:RateApplicablePercent>",
+          "replace": "<ram:CalculatedAmount>0.00</ram:CalculatedAmount>\n                <ram:TypeCode>VAT</ram:TypeCode>\n                <ram:BasisAmount>314.86</ram:BasisAmount>\n                <ram:CategoryCode>K</ram:CategoryCode>\n                <ram:ExemptionReasonCode>VATEX-EU-IC</ram:ExemptionReasonCode>\n                <ram:RateApplicablePercent>0</ram:RateApplicablePercent>"
+        },
+        {
+          "find": "<ram:TaxTotalAmount currencyID=\"EUR\">22.04</ram:TaxTotalAmount>\n                <ram:GrandTotalAmount>336.9</ram:GrandTotalAmount>\n                <ram:DuePayableAmount>336.9</ram:DuePayableAmount>",
+          "replace": "<ram:TaxTotalAmount currencyID=\"EUR\">0.00</ram:TaxTotalAmount>\n                <ram:GrandTotalAmount>314.86</ram:GrandTotalAmount>\n                <ram:DuePayableAmount>314.86</ram:DuePayableAmount>"
+        },
+        {
+          "find": "<ram:CategoryCode>S</ram:CategoryCode>\n                    <ram:RateApplicablePercent>7</ram:RateApplicablePercent>\n                </ram:ApplicableTradeTax>\n                <ram:BillingSpecifiedPeriod>",
+          "replace": "<ram:CategoryCode>K</ram:CategoryCode>\n                    <ram:RateApplicablePercent>0</ram:RateApplicablePercent>\n                </ram:ApplicableTradeTax>\n                <ram:BillingSpecifiedPeriod>"
+        },
+        {
+          "find": "<ram:CategoryCode>S</ram:CategoryCode>\n                    <ram:RateApplicablePercent>7</ram:RateApplicablePercent>\n                </ram:ApplicableTradeTax>\n                <ram:SpecifiedTradeSettlementLineMonetarySummation>",
+          "replace": "<ram:CategoryCode>K</ram:CategoryCode>\n                    <ram:RateApplicablePercent>0</ram:RateApplicablePercent>\n                </ram:ApplicableTradeTax>\n                <ram:SpecifiedTradeSettlementLineMonetarySummation>"
+        }
+      ],
+      "edits": [
+        {
+          "find": "                <ram:SpecifiedTaxRegistration>\n                    <ram:ID schemeID=\"VA\">FR12345678901</ram:ID>\n                </ram:SpecifiedTaxRegistration>\n",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-IC-02"
+        ]
+      }
+    },
+    {
       "id": "zugferd-en16931-unknown-payment-means-code",
       "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
       "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: payment means type code (BT-81) 999, which is not in the UNCL 4461 code list (58 = SEPA credit transfer)",

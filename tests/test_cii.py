@@ -215,6 +215,21 @@ class BrokenFilesTest(unittest.TestCase):
         # ZUGFeRD EN 16931: BT-24 is the profile's id instead of XRechnung's, plus one value.
         "zugferd-en16931-unknown-payment-means-code": {"customization_id": "urn:cen.eu:en16931:2017"},
         "zugferd-en16931-line-period-end-before-start": {"customization_id": "urn:cen.eu:en16931:2017"},
+        # The same 6 base_edits as the UBL K file, then the buyer VAT id goes again: 01.01a's buyer
+        # has none, so buyer.vat_id stays None. The delivery (BT-72, BG-15) is not in the model.
+        "cii-intra-community-without-buyer-vat-id": {
+            "buyer.country": "FR",
+            "totals.vat": Decimal("0.00"),
+            "totals.with_vat": Decimal("314.86"),
+            "totals.payable": Decimal("314.86"),
+            "vat_breakdown.0.category": "K",
+            "vat_breakdown.0.rate": Decimal("0"),
+            "vat_breakdown.0.tax_amount": Decimal("0.00"),
+            "lines.0.vat_category": "K",
+            "lines.0.vat_rate": Decimal("0"),
+            "lines.1.vat_category": "K",
+            "lines.1.vat_rate": Decimal("0"),
+        },
     }
 
     # Built from another sample because 01.01a has no VAT category E, AE or O. The model has no

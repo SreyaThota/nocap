@@ -50,6 +50,7 @@ EXPECTED_REASON = {
     "ubl-reverse-charge-without-buyer-vat-id": "unclassified_rule_error",
     "ubl-not-subject-to-vat-with-seller-vat-id": "unclassified_rule_error",
     "ubl-intra-community-without-buyer-vat-id": "unclassified_rule_error",
+    "cii-intra-community-without-buyer-vat-id": "unclassified_rule_error",
     "cii-not-subject-to-vat-with-seller-vat-id": "unclassified_rule_error",
     "cii-reverse-charge-without-buyer-vat-id": "unclassified_rule_error",
     "cii-exempt-without-reason": "unclassified_rule_error",

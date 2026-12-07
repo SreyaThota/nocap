@@ -694,7 +694,7 @@ Grounded check looks for (one word per group): DE befreiung · Exempt | EN exemp
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-intra-community-without-buyer-vat-id`
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-intra-community-without-buyer-vat-id`, `ubl-intra-community-without-buyer-vat-id`
 
 Business terms: BG-25, BT-151, BT-31, BT-63, BT-48
 

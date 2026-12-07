@@ -75,7 +75,10 @@ class BrokenFilesTest(unittest.TestCase):
 
     def test_a_file_with_base_edits_is_still_one_mistake_from_its_valid_copy(self) -> None:
         # Only K (intra-community) needs them today; a new one has to be argued, see generate.py.
-        self.assertEqual([case["id"] for case in BASE_CASES], ["ubl-intra-community-without-buyer-vat-id"])
+        self.assertEqual(
+            sorted(case["id"] for case in BASE_CASES),
+            ["cii-intra-community-without-buyer-vat-id", "ubl-intra-community-without-buyer-vat-id"],
+        )
         for case in BASE_CASES:
             with self.subTest(case["id"]):
                 self.assertEqual(len(case["edits"]), 1)
