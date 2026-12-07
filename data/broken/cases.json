@@ -384,6 +384,50 @@
       }
     },
     {
+      "id": "ubl-intra-community-without-buyer-vat-id",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Buyer VAT identifier (BT-48) removed from an invoice with VAT category K (intra-community supply). No official XRechnung sample has K, so 6 edits of 01.01a first make a valid K invoice (`base_edits`, KoSIT accepts it, tested): buyer country FR + buyer VAT id, a delivery (BT-72, BG-15), VAT breakdown S 7 -> K 0 with exemption code VATEX-EU-IC, the two totals with VAT, each of the 2 lines S 7 -> K 0",
+      "base_edits": [
+        {
+          "find": "<cbc:IdentificationCode>DE</cbc:IdentificationCode>\n                </cac:Country>\n            </cac:PostalAddress>\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>[Buyer name]",
+          "replace": "<cbc:IdentificationCode>FR</cbc:IdentificationCode>\n                </cac:Country>\n            </cac:PostalAddress>\n            <cac:PartyTaxScheme>\n                <cbc:CompanyID>FR12345678901</cbc:CompanyID>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:PartyTaxScheme>\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>[Buyer name]"
+        },
+        {
+          "find": "    </cac:AccountingCustomerParty>\n",
+          "replace": "    </cac:AccountingCustomerParty>\n    <cac:Delivery>\n        <cbc:ActualDeliveryDate>2016-04-04</cbc:ActualDeliveryDate>\n        <cac:DeliveryLocation>\n            <cac:Address>\n                <cbc:CityName>[Deliver to city]</cbc:CityName>\n                <cbc:PostalZone>75001</cbc:PostalZone>\n                <cac:Country>\n                    <cbc:IdentificationCode>FR</cbc:IdentificationCode>\n                </cac:Country>\n            </cac:Address>\n        </cac:DeliveryLocation>\n    </cac:Delivery>\n"
+        },
+        {
+          "find": "<cbc:TaxAmount currencyID=\"EUR\">22.04</cbc:TaxAmount>\n        <cac:TaxSubtotal>\n            <cbc:TaxableAmount currencyID=\"EUR\">314.86</cbc:TaxableAmount>\n            <cbc:TaxAmount currencyID=\"EUR\">22.04</cbc:TaxAmount>\n            <cac:TaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>7</cbc:Percent>\n",
+          "replace": "<cbc:TaxAmount currencyID=\"EUR\">0.00</cbc:TaxAmount>\n        <cac:TaxSubtotal>\n            <cbc:TaxableAmount currencyID=\"EUR\">314.86</cbc:TaxableAmount>\n            <cbc:TaxAmount currencyID=\"EUR\">0.00</cbc:TaxAmount>\n            <cac:TaxCategory>\n                <cbc:ID>K</cbc:ID>\n                <cbc:Percent>0</cbc:Percent>\n                <cbc:TaxExemptionReasonCode>VATEX-EU-IC</cbc:TaxExemptionReasonCode>\n"
+        },
+        {
+          "find": "<cbc:TaxInclusiveAmount currencyID=\"EUR\">336.9</cbc:TaxInclusiveAmount>\n        <cbc:PayableAmount currencyID=\"EUR\">336.9</cbc:PayableAmount>",
+          "replace": "<cbc:TaxInclusiveAmount currencyID=\"EUR\">314.86</cbc:TaxInclusiveAmount>\n        <cbc:PayableAmount currencyID=\"EUR\">314.86</cbc:PayableAmount>"
+        },
+        {
+          "find": "<cbc:ItemClassificationCode listID=\"IB\">0721-880X</cbc:ItemClassificationCode>\n            </cac:CommodityClassification>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>7</cbc:Percent>",
+          "replace": "<cbc:ItemClassificationCode listID=\"IB\">0721-880X</cbc:ItemClassificationCode>\n            </cac:CommodityClassification>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>K</cbc:ID>\n                <cbc:Percent>0</cbc:Percent>"
+        },
+        {
+          "find": "<cbc:Name>Porto + Versandkosten</cbc:Name>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>S</cbc:ID>\n                <cbc:Percent>7</cbc:Percent>",
+          "replace": "<cbc:Name>Porto + Versandkosten</cbc:Name>\n            <cac:ClassifiedTaxCategory>\n                <cbc:ID>K</cbc:ID>\n                <cbc:Percent>0</cbc:Percent>"
+        }
+      ],
+      "edits": [
+        {
+          "find": "            <cac:PartyTaxScheme>\n                <cbc:CompanyID>FR12345678901</cbc:CompanyID>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:PartyTaxScheme>\n",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-IC-02"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",

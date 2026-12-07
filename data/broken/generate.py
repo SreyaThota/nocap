@@ -5,6 +5,11 @@ edits (find -> replace). Each `find` must occur exactly once, so an edit can nev
 the wrong element. A `"\\n"` in find/replace stands for the source file's own line ending
 (the official samples use CRLF). Cases with `content` instead of `source` are synthetic files.
 
+A case may also have `base_edits`, applied before `edits`, when no official sample is a valid
+starting point for the mistake (VAT category K: no official XRechnung sample has it). The
+`base_edits` must give a VALID invoice, so the file is still one mistake away from a valid one;
+tests/test_broken.py checks that with KoSIT on `build_base(case)`, which is never committed.
+
 A case with `"pdf": true` also gets a ZUGFeRD-style PDF, `<id>.pdf`: one page that says it is a
 synthetic test file, with the case's XML attached byte for byte as `factur-x.xml`. That is the
 part NoCap reads (PDF -> embedded XML -> KoSIT); it never reads the picture. The PDF is written
@@ -44,9 +49,18 @@ def build(case: dict[str, Any]) -> bytes:
     if "content" in case:
         content: str = case["content"]
         return content.encode("utf-8")
+    return apply_edits(case, build_base(case), case["edits"])
+
+
+def build_base(case: dict[str, Any]) -> bytes:
+    """The case's source sample after its `base_edits` (if any): the valid file the mistake is made in."""
     data: bytes = (SAMPLES / case["source"]).read_bytes()
+    return apply_edits(case, data, case.get("base_edits", []))
+
+
+def apply_edits(case: dict[str, Any], data: bytes, edits: list[dict[str, str]]) -> bytes:
     eol = "\r\n" if b"\r\n" in data else "\n"
-    for edit in case["edits"]:
+    for edit in edits:
         find: bytes = edit["find"].replace("\n", eol).encode("utf-8")
         replace: bytes = edit["replace"].replace("\n", eol).encode("utf-8")
         count = data.count(find)

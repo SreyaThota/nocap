@@ -326,6 +326,14 @@
       "affects": {},
       "reason": "Forbids, when an invoice line has VAT category O (not subject to VAT), a seller VAT identifier (BT-31), a seller tax representative VAT identifier (BT-63) or a buyer VAT identifier (BT-48). BT-31 is on the Nr. 2 row, but the rule fails on what was added, not on a missing mandatory detail, and BT-63 and BT-48 are on no unconditional row recorded here. BG-25 / BT-151 are the rule's condition. In doubt."
     },
+    "BR-IC-02": {
+      "layer": "en16931",
+      "rule_terms": ["BG-25", "BT-151", "BT-31", "BT-63", "BT-48"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Asks, when an invoice line has VAT category K (intra-community supply), for a seller VAT identifier (BT-31 or BT-63) and the buyer VAT identifier (BT-48). BG-25 / BT-151 are the rule's condition. BT-31 is on the Nr. 2 row, but the rule also fails when only the buyer side (BT-48) is missing, and BT-48 is on no row recorded here, so a failure is not shown to break an unconditional mandatory VAT detail. Same reasoning as BR-AE-02. In doubt."
+    },
     "BR-DE-18": {
       "layer": "xrechnung",
       "rule_terms": ["BT-20", "BT-115"],

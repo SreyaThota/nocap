@@ -244,6 +244,21 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-no-payable-amount": {"totals.payable": None},
         # The parser reads currencyID only to pick the VAT total (BT-110), never on BT-115.
         "ubl-amount-without-currency": {},
+        # 6 base_edits make a valid K invoice, then the buyer VAT id goes again: 01.01a's buyer has
+        # none, so buyer.vat_id stays None. The delivery (BT-72, BG-15) is not in the model.
+        "ubl-intra-community-without-buyer-vat-id": {
+            "buyer.country": "FR",
+            "totals.vat": Decimal("0.00"),
+            "totals.with_vat": Decimal("314.86"),
+            "totals.payable": Decimal("314.86"),
+            "vat_breakdown.0.category": "K",
+            "vat_breakdown.0.rate": Decimal("0"),
+            "vat_breakdown.0.tax_amount": Decimal("0.00"),
+            "lines.0.vat_category": "K",
+            "lines.0.vat_rate": Decimal("0"),
+            "lines.1.vat_category": "K",
+            "lines.1.vat_rate": Decimal("0"),
+        },
     }
     # Built from another sample because 01.01a has no invoicing period (BG-14) and no VAT category E,
     # AE or O. The model has neither an invoicing period nor exemption reasons, so those files must
