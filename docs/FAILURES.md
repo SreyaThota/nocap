@@ -391,3 +391,16 @@ missed it.
 Fixed by: not switching. The measurement compared every finding on every file, not just the timing.
 Lesson: before swapping in a faster path, compare its full output with the old one on the bad inputs,
 not only the good ones.
+
+## 2026-12-07 — "Rechnung" counted as a leaked invoice value
+Error: after adding the CII reverse-charge test file, 39 checks failed with
+`AssertionError: Lists differ: ['Rechnung'] != []`, the test that no reference explanation contains a
+value from a test invoice.
+Cause: the official CII sample has the payment means text "Rechnung" ("invoice"). The test collects
+every text value from the broken files, so the ordinary German word for invoice became an "invoice
+value", and every German explanation uses that word.
+Fixed by: naming "Rechnung" as the one exception in the test, with the reason, and asserting that it
+really is in a test file. I didn't change the file (its edit must stay the same as the UBL twin's) and
+didn't loosen the check for all values.
+Lesson: a value that is also an everyday word is not a leak; make the exception one named word, not a
+weaker rule.
