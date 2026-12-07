@@ -473,5 +473,9 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   this file gets none, even after I tick BR-E-10. I kept it that way (see DECISIONS).
 - Measured running the validator as a long-lived server instead of one container per file: 0.04 s
   instead of about 6.4 s per file, but the results were not identical (wrong line numbers for schema
-  errors, a changing file name in XML errors). Not used for now (see DECISIONS and FAILURES).
+  errors, a changing file name in XML errors). Not used for now (see DECISIONS and FAILURES). The
+  numbers and the reasons are now written up in PERFORMANCE.md too, measured on my laptop, not on AWS.
+- A CII version of the reverse-charge file: same edit, same two rules, and this time the same rule text
+  as UBL, so it joined the two existing references instead of becoming a new eval case. It tripped the
+  leak test on the word "Rechnung" (see FAILURES).
 - Number: 41 of 41 reference explanations pass their own checks; lint, format and type checks clean.

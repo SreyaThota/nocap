@@ -79,7 +79,48 @@ others were decided before KoSIT". The line above comes from the new script on t
   the check. Measured the same day: the same 115 committed files in ONE container
   (`run_kosit_many`, as the tests do) took 23.8 s in total, against 13 min 21 s one container each,
   so about 0.2 s per file once the validator is up. A validator that stays running between uploads
-  is where a faster check would come from; that is a Phase 4/6 decision, not made here.
+  is where a faster check would come from. That was measured on 2026-12-07 and not chosen for now
+  (next section).
 - A file decided before KoSIT is answered in about 0.02 s.
 - With the API on, the explanations add the model's latency on top (logged per request by
   `nocap.costs`, summed by `nocap.cost_report`). Not measured here: no real API call yet.
+
+## Considered: keeping the validator running as a server
+
+The pinned KoSIT validator has a server mode (`-D`): one Java process starts once and checks each
+file sent to it over HTTP. Measured on 2026-12-07 on the same laptop and Docker Desktop, with the
+same validator image, not on AWS. A throwaway script (not in the repo) checked every file twice:
+once the way the app does today (`run_kosit`, one container per file) and once by sending it to
+one server container, then compared the two reports' verdict and findings (rule, severity,
+message, location).
+
+The files: the 38 XML files in `data/broken` at the time, and the 66 official XRechnung
+`standard` files (33 UBL + 33 CII).
+
+```
+seconds per file                    files   median      p95      max
+one container per file, broken         38     6.14     6.81     7.13
+server, broken                         38     0.04     0.10     0.35
+one container per file, standard       66     6.43     6.71     6.85
+server, standard                       66     0.04     0.07     0.31
+```
+
+- Starting the server until it answers its health check: 6.10 s and 6.23 s (the two runs). So the
+  server only pays off after the first file, and then it is about 150 times faster.
+- Memory of the server container after the run: 788 MiB (after the 38 files), 934 MiB (after the 66).
+- **Same verdict and findings: 66 of 66 official files, but only 33 of 38 broken files.** The 5
+  differences are all errors outside the business rules:
+  1. Schema errors (4 files) point to the wrong line: line 5 where the file and the
+     one-container path say 8, and 89 where they say 92. The 3 lines are the root element's
+     multi-line start tag, so the server seems to rewrite the file before the schema check. The
+     line is shown to users.
+  2. The not-well-formed file (`ubl-truncated`) gets a message naming `supplied_instance_2`, a
+     counter that changes with every request, instead of the file. The message is part of what the
+     explanation is built from, so the same file would give a different input each time.
+
+Why not now: the line numbers would be wrong output; the server needs a network, while today's
+container runs with `--network none`; one long-lived process would see every user's invoice
+instead of one throwaway container per upload; and about 1 GB of memory held all the time costs
+money on AWS. About 6.4 s per file fits a background job behind a progress screen. The decision and
+when to revisit it are in [DECISIONS.md](DECISIONS.md) (2026-12-07, "The validator keeps running one
+container per file, not as a server").
