@@ -379,3 +379,15 @@ charge indicator), and the request has a JSON flag `false`, so the test saw a ma
 Fixed by: comparing only the text strings in the request, so a JSON flag can't match, but a real `false`
 copied from the invoice into a message still fails the test.
 Lesson: a leak test should compare the same kind of thing it protects, text against text.
+
+## 2026-12-07 — A 150x faster validator mode that gave different answers
+Error: running the official validator as a server checked a file in 0.04 s instead of about 6.4 s, but
+on 5 of 38 broken files the findings were not the same: a missing element was reported on line 5
+where the file has it on line 8, and an XML error named `supplied_instance_2` instead of the file.
+Cause: the server seems to rewrite the file before the schema check (the 3 lines are the root
+element's start tag, which spans several lines in the file), and it names each upload with a counter.
+All 66 official sample files gave identical results, so a speed test on good files alone would have
+missed it.
+Fixed by: not switching. The measurement compared every finding on every file, not just the timing.
+Lesson: before swapping in a faster path, compare its full output with the old one on the bad inputs,
+not only the good ones.

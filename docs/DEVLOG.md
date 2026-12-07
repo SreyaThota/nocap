@@ -458,3 +458,20 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   seller's VAT id is accepted, because the rule also takes the seller's tax number, which the sample
   has. Decided to add the buyer file with both rules pinned (next).
 - Number: 654 tests pass on main (8 known local skips), lint, format and type checks clean.
+
+## 2026-12-07
+- Changed: a written reference explanation for BR-E-10 (VAT category E, exempt, without an exemption
+  reason), so that rule is an eval case too. Unticked, like all the others.
+- A broken file for reverse charge (VAT category AE): one edit of the official reverse-charge sample,
+  the buyer's VAT id removed. The real validator rejects it with BR-AE-02 (the line) and BR-AE-04 (the
+  charge at document level), both asking for the same missing id; both rules got a reference
+  explanation. The eval has 41 cases now; the most the first model run can cost moved to 0.37 USD on
+  Haiku 5.5 and 14.48 USD on Opus 5.5, and the spend stop to 0.40 USD.
+- A CII version of the VAT-exempt file (ZUGFeRD carries CII, which is what small businesses mostly
+  receive). Same edit, same rule, but a surprise: the validator's CII rule text says "VAT Breakdown"
+  where the UBL text says "VAT breakdown". Written explanations are matched on the exact input, so
+  this file gets none, even after I tick BR-E-10. I kept it that way (see DECISIONS).
+- Measured running the validator as a long-lived server instead of one container per file: 0.04 s
+  instead of about 6.4 s per file, but the results were not identical (wrong line numbers for schema
+  errors, a changing file name in XML errors). Not used for now (see DECISIONS and FAILURES).
+- Number: 41 of 41 reference explanations pass their own checks; lint, format and type checks clean.

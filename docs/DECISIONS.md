@@ -598,3 +598,27 @@ tax data I would have to defend, and leaving reverse charge untested skips a cas
 clients meet. "Exactly one rule per file" was a stand-in for "one known cause"; one edit with every rule
 taken from a real validator run keeps that.
 Revisit when: an official sample with reverse charge and no document-level charge appears.
+
+## 2026-12-07 — Written explanations still need the exact same input, even if only letter case differs
+Chose: leaving the CII VAT-exempt file without a written explanation, because the validator words the
+rule "VAT Breakdown" in CII and "VAT breakdown" in UBL, over adding a second case for the CII wording or
+matching rule texts without letter case
+Because: "a hand-checked text is shown only for exactly the input it was checked for" is a rule I can
+state and defend in one sentence. Loosening it for every rule to fix one would make it weaker
+everywhere; a second case needs a new naming scheme and one more text to check by hand. With the
+model on, the file is explained like any other; with it off, the user sees the validator's message.
+A test pins that only the letter case differs, so a real change in the wording would show up.
+Revisit when: more UBL/CII rule pairs turn out worded differently, or real users upload this case.
+
+## 2026-12-07 — The validator keeps running one container per file, not as a server
+Chose: keeping one short-lived validator container per upload (about 6.4 s per file), over the
+validator's built-in server mode (0.04 s per file once started)
+Because: the server mode gave different results on 5 of 38 broken files: schema errors pointed 3 lines
+too early, and XML errors named a counter that changes with every request instead of the file. The line
+number is shown to users, so that would be wrong output. The server also needs a network, sees every
+user's invoice in one long-lived process instead of a throwaway container, and holds about 1 GB of
+memory all the time, which costs money once it runs on AWS. Six seconds fits a background job behind
+a progress screen.
+Revisit when: real queue times on the live system say the wait is a problem. Then it needs the line
+numbers fixed or left out for schema errors, the file name masked, and the same equality test run
+against the server.
