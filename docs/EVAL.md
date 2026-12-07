@@ -212,6 +212,12 @@ configuration changes and this section doesn't.
   instead (2026-12-06, [AI.md](AI.md) section 9), whose example is KoSIT's real masked message, and
   a test fails if KoSIT's message changes
   ([`tests/test_api_off.py`](../tests/test_api_off.py), `TemplateExplanationTest`).
+- One broken file hits a rule that has a case, but not with that case's input:
+  `cii-exempt-without-reason` (2026-12-07) fails BR-E-10 like the UBL file, and KoSIT's CII rule
+  text says "VAT Breakdown" where the UBL one says "VAT breakdown"; nothing else differs. The input
+  is the exact rule text, so it is not the same case, and once the BR-E-10 reference is ticked the
+  CII file still gets no written explanation. `OTHER_WORDING` in
+  [`tests/test_evaluation.py`](../tests/test_evaluation.py) pins that only the letter case differs.
 
 A family is the rule id up to its number (BR-DE-15 → BR-DE). 25 families have error-level rules, 9 have a case.
 The five largest with **no case at all**, each with its first rule's official text:

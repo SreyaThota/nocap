@@ -7,7 +7,7 @@ How we know the parser reads the right elements without trusting the parser:
 - Every official CII sample was ACCEPTED by KoSIT, so the EN 16931 sum rules hold in it, as in
   tests/test_ubl.py. BR-CO-16 (amount due) is left out for the same reason as there.
 - Each broken CII file (data/broken, copies of 01.01a CII with one edit) changes exactly the field
-  its edit touched and nothing else.
+  its edit touched and nothing else; the one built from another sample parses exactly like it.
 - The XML inside every pinned ZUGFeRD PDF (53 FeRD invoices + 4 MINIMUM / BASIC-WL) parses with
   nothing unreadable, and the sum rules hold in the BASIC / EN16931 / EXTENDED ones.
 
@@ -217,13 +217,26 @@ class BrokenFilesTest(unittest.TestCase):
         "zugferd-en16931-line-period-end-before-start": {"customization_id": "urn:cen.eu:en16931:2017"},
     }
 
+    # Built from another sample because 01.01a has no VAT category E. The model has no exemption
+    # reasons, so the file must parse exactly like its source.
+    OTHER_SOURCE = {
+        "cii-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_uncefact.xml",
+    }
+
     def test_every_broken_cii_file_is_covered(self) -> None:
         cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
         cii = {c["id"] for c in cases if c["id"].startswith(("cii-", "zugferd-"))}
-        self.assertEqual(cii, set(self.EXPECTED_CHANGES))
-        self.assertTrue(
-            all(c["source"] == "xrechnung/standard/01.01a-INVOICE_uncefact.xml" for c in cases if c["id"] in cii)
-        )
+        self.assertEqual(cii, set(self.EXPECTED_CHANGES) | set(self.OTHER_SOURCE))
+        for c in cases:
+            if c["id"] in cii:
+                expected = self.OTHER_SOURCE.get(c["id"], "xrechnung/standard/01.01a-INVOICE_uncefact.xml")
+                self.assertEqual(c["source"], expected, c["id"])
+
+    def test_broken_file_from_another_sample_parses_like_its_source(self) -> None:
+        for case, source in self.OTHER_SOURCE.items():
+            with self.subTest(case):
+                original = parse_cii((ROOT / "data" / "samples" / source).read_bytes())
+                self.assertEqual(parse_cii((BROKEN / f"{case}.xml").read_bytes()), original)
 
     def test_each_broken_file_differs_from_01_01a_only_where_it_was_edited(self) -> None:
         for case, changes in self.EXPECTED_CHANGES.items():
