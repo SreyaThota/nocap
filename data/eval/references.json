@@ -1521,6 +1521,7 @@
     {
       "id": "BR-O-02",
       "sources": [
+        "cii-not-subject-to-vat-with-seller-vat-id",
         "ubl-not-subject-to-vat-with-seller-vat-id"
       ],
       "input": {
