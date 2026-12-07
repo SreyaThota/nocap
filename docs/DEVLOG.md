@@ -508,3 +508,9 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   sample: a copy of the standard sample needs 6 edits before the validator accepts it as a valid K
   invoice, and without the customer's VAT id it fails exactly one rule, BR-IC-02. Building it next.
 - Number: 659 tests pass on main (8 known local skips).
+- Built the K test file: the 6 edits are listed in the broken-files README together with the validator
+  errors each one prevents, and a test builds the valid K copy in a temporary folder and checks that
+  the validator accepts it with no message at all, so the broken file is provably one mistake away
+  from a valid invoice. The valid copy is not committed; the folder holds broken files only. BR-IC-02
+  is the first rule of its family in the eval, which now has 43 cases; the most the first model run
+  can cost is 0.38 USD on Haiku 5.5 and 15.19 USD on Opus 5.5, the spend stop stays at 0.40 USD.
