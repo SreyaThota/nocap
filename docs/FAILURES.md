@@ -430,3 +430,11 @@ Cause: the places were added without checking the rule texts. None of them names
 Fixed by: removing the place names, and a test that every category name in that table appears in
 the official rule texts, so an added name fails CI.
 Lesson: a sentence that says where its words come from has to be checked against that source.
+
+## 2026-12-07 — A count in a heading that the next change left behind
+Error: data/broken/README.md had the heading "The six ZUGFeRD PDFs" while the text under it said
+seven, after one more PDF was added.
+Cause: the number was written in two places and only one was updated.
+Fixed by: no number in the heading, and a test that the number in the text equals the real count
+of PDF cases.
+Lesson: write a count once, next to a test that recomputes it.

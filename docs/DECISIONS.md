@@ -662,3 +662,12 @@ official sample in the repo uses either code, so no file can be one edit away fr
 A file built from several edits, like the K file, is only worth it for a mistake a German receiver
 can plausibly get. A test checks every XML file in the repo for L and M.
 Revisit when: an official sample with L or M appears, or a real upload hits one of these rules.
+
+## 2026-12-07 — No test file for export outside the EU (BR-G)
+Chose: a line in EVAL.md saying why BR-G has no test file, over a synthetic export invoice
+Because: a measured four-edit copy of an official sample would work technically (the validator
+accepts it, then one mistake gives exactly one BR-G error). But the file would need a sentence on
+why a German small business receives an export invoice, and neither my sources in PROBLEM.md nor the
+rule texts say that. Writing it myself would be tax wording I can't source. The mistake it would
+test, a VAT category without its required data, is already covered by five other categories.
+Revisit when: I have a sourced fact that German receivers get such invoices, or a real upload hits BR-G.

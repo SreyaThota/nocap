@@ -546,3 +546,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
 - EVAL.md now says why two rule families will have no test file: BR-AF and BR-AG are only about the
   VAT categories IGIC and IPSI (codes L and M), and no sample in the repo uses either code. A test
   checks that against every XML file, so the sentence breaks if one ever does.
+- The first test files for the two syntax rule families (rules about how the XML is written, on top
+  of the business rules). CII: the seller has two contacts where the CII syntax rules allow one; the
+  XML schema accepts it, the validator rejects it with CII-SR-455 only. The same file also exists as
+  a ZUGFeRD PDF I generate myself (eight broken files now have a PDF). UBL: an invoice line note
+  that already reads as two sentences, split into two notes; the schema allows several, UBL-SR-34
+  only one. The eval has 48 cases now; the first model run costs at most 0.43 USD on Haiku 5.5 and
+  16.94 USD on Opus 5.5, so the spend stop moved to 0.43 USD.
+- The broken-files README heading said "six" PDFs while the text below it said seven. The heading
+  has no number now, and a test checks the number in the text against the real count.
+- Decided that export outside the EU (BR-G) gets a "no file" line instead of a test file (below).
+- Number: 665 tests pass on main (8 known local skips); the local run took 1330 s.
