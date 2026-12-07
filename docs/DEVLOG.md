@@ -557,3 +557,17 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   has no number now, and a test checks the number in the text against the real count.
 - Decided that export outside the EU (BR-G) gets a "no file" line instead of a test file (below).
 - Number: 665 tests pass on main (8 known local skips); the local run took 1330 s.
+
+## 2026-12-08
+- Changed: the slowest test, which checks that validating many files in one go says exactly what
+  validating each file alone says, had grown to 45 % of a local test run: it starts one validator
+  container per broken file, and every new broken file made it ~11 s slower. On my laptop it now
+  compares a named set of 7 files, one for each kind of difference the batch could make; GitHub CI
+  still compares every file on every push and pull request, so the gate did not get weaker.
+- EVAL.md now says why export outside the EU (BR-G) has no test file, and a test checks that no XML
+  in the repo uses that VAT category.
+- Decided: the XRechnung Extension rules (BR-DEX) get a test file from one deletion in an official
+  extension sample; the CVD rules (BR-DE-CVD) get a "no file" line instead (both below).
+- Number: local test run from 1314 s to 547 s (measured before and after the change).
+- Open question: should a rule the official samples are accepted with still count as a full error
+  when the same invoice is rejected for something else?

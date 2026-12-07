@@ -438,3 +438,11 @@ Cause: the number was written in two places and only one was updated.
 Fixed by: no number in the heading, and a test that the number in the text equals the real count
 of PDF cases.
 Lesson: write a count once, next to a test that recomputes it.
+
+## 2026-12-08 — The test that proved a speed-up became the slowest test
+Error: a local test run grew from ~9 minutes (3 Dec) to ~22 minutes (7 Dec).
+Cause: the batch validator check from 3 Dec runs one container per broken file next to the batch,
+so it grew with every broken file I added: 595 s locally, and in CI 316 s, more than the 206 s
+of the test the batching had sped up.
+Fixed by: locally it compares 7 named files, one per kind of difference; CI still compares all.
+Lesson: a test whose cost grows with the test data needs its time watched like any other cost.

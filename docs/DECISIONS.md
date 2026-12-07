@@ -671,3 +671,22 @@ why a German small business receives an export invoice, and neither my sources i
 rule texts say that. Writing it myself would be tax wording I can't source. The mistake it would
 test, a VAT category without its required data, is already covered by five other categories.
 Revisit when: I have a sourced fact that German receivers get such invoices, or a real upload hits BR-G.
+
+## 2026-12-08 — The full batch check stays in CI, only my local run is trimmed
+Chose: CI compares every broken file on every push; a local run compares a named set of 7 files,
+over comparing every file only in the weekly scheduled run
+Because: CI is the gate every merge passes. The weekly run is not a gate, and GitHub has started it
+hours late once and skipped it once, so a new broken file could go a week unchecked. The cost that
+hurt was the ~10 minutes on my laptop, not the ~5 minutes in CI.
+Revisit when: CI time becomes the bottleneck.
+
+## 2026-12-08 — A test file for the XRechnung Extension rules, none for CVD
+Chose: one broken file for BR-DEX (official extension sample 04.02a, one sub invoice line without
+its VAT category, the validator rejects it with BR-DEX-03 only), and a written "no file" line for
+BR-DE-CVD
+Because: BR-DEX only applies to XRechnung Extension invoices, which are already in the repo as
+official samples, and one deletion gives one rule. For CVD, every correct invoice already breaks
+the general rule BR-CL-13 (the code list it checks has no "CVD"), and the validator's CVD scenario
+accepts it anyway. So every broken CVD copy also reports BR-CL-13, a rule the sender can't fix, and
+the eval would have to explain it.
+Revisit when: the way tolerated rules are shown in a rejected result changes.
