@@ -646,10 +646,19 @@ Revisit when: real uploads show which Z mistakes actually happen.
 
 ## 2026-12-07 — The decimals test file rounds a calculated line amount, not a copied price
 Chose: a line net amount that is quantity x price without rounding (328 kWh x 0.0405 EUR = 13.284 on
-an official electricity invoice), over a price with 3 decimals copied into a quantity-1 line
+the gas line of an official electricity and gas invoice), over a price with 3 decimals copied into a quantity-1 line
 Because: a calculated amount is where a real tool forgets to round; a copied price is not a
 calculation. The file fails two rules for one mistake (BR-DEC-23 and the UBL syntax rule UBL-DT-01),
 and I kept both instead of hunting for an edit with one rule, because that is what the validator says
 about this mistake. The CII version fails BR-DEC-23 only, since CII has no syntax rule about
 decimals; its README row says why.
 Revisit when: real uploads show which amounts arrive unrounded.
+
+## 2026-12-07 — No test file for the IGIC and IPSI rules (BR-AF, BR-AG)
+Chose: leaving the two families without a test file and saying so in EVAL.md, over building a
+synthetic file for them
+Because: their rule texts are only about the VAT categories IGIC and IPSI (codes L and M), no
+official sample in the repo uses either code, so no file can be one edit away from an official one.
+A file built from several edits, like the K file, is only worth it for a mistake a German receiver
+can plausibly get. A test checks every XML file in the repo for L and M.
+Revisit when: an official sample with L or M appears, or a real upload hits one of these rules.

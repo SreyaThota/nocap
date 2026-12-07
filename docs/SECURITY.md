@@ -212,7 +212,10 @@ reason in the workflow: [`tests/test_audit_job.py`](../tests/test_audit_job.py)
 `test_the_schedule_starts_audit_and_image_scan_nothing_else`). A new advisory can turn CI red on a commit
 that did not change; that is on purpose. The weekly run stops by itself after 60 days without
 activity in the repository (GitHub's rule for public repositories) and has to be switched on again
-in the Actions tab.
+in the Actions tab. Seen working on 7 Dec 2026: the first Monday run (run 47874497811 on main)
+ran `audit` and `image-scan` only, both passed, the other four jobs were skipped. GitHub started it
+at 17:05 UTC, almost 12 hours after the 05:17 in the cron line, so "every Monday" means some time
+that Monday. A manual run (workflow_dispatch, run 47751331843) runs all six jobs.
 
 *What is not:* only known, published vulnerabilities in Python packages from PyPI. Not our own code,
 not the frontend's npm packages, and not a flaw nobody has reported yet.
