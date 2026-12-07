@@ -1,7 +1,7 @@
 # Broken test invoices
 
 Each file here is an official KoSIT sample with one deliberate mistake (or, for
-`not-an-invoice.xml`, a small synthetic file; for `ubl-intra-community-without-buyer-vat-id`, an
+`not-an-invoice.xml`, a small synthetic file; for the three `*-intra-community-without-buyer-vat-id` files, an
 official sample made into a valid VAT category K invoice first, see below). They test that NoCap reports the right rule
 for the right mistake. No real invoices, no personal data: the sources are the placeholder
 invoices in `data/samples/xrechnung` (see `data/samples/SOURCES.md`, Apache-2.0).
@@ -61,6 +61,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
 | `zugferd-en16931-reverse-charge-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.21a CII (VAT category AE (reverse charge)): the same edit as `cii-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text | BR-AE-02, BR-AE-04 |
 | `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.04a CII (VAT category O (not subject to VAT)): the same edit as `cii-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31) `DE123456789` added; same rule, same rule text | BR-O-02 |
+| `zugferd-en16931-intra-community-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.01a CII: 7 edits give a valid ZUGFeRD EN 16931 VAT category K (intra-community supply) invoice, BT-24 changed to the EN 16931 id plus the same 6 as `cii-intra-community-without-buyer-vat-id`; then the same mistake, the buyer VAT identifier (BT-48) removed; same rule, same rule text, reported once per K line | BR-IC-02 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
 ## VAT categories with a broken file
@@ -76,16 +77,16 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 | AE, reverse charge | BR-AE | yes: `ubl-reverse-charge-without-buyer-vat-id`, `cii-reverse-charge-without-buyer-vat-id`, `zugferd-en16931-reverse-charge-without-buyer-vat-id` | from 01.21a, the only AE sample |
 | O, not subject to VAT | BR-O | yes: `ubl-not-subject-to-vat-with-seller-vat-id`, `cii-not-subject-to-vat-with-seller-vat-id`, `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` | from 01.04a |
 | Z, zero rated | BR-Z | no | not built yet; 03.06a (UBL and CII) is an official sample with Z, so one is possible |
-| K, intra-community supply | BR-IC | yes (synthetic): `ubl-intra-community-without-buyer-vat-id`, `cii-intra-community-without-buyer-vat-id` | 6 edits from 01.01a (UBL and CII): no official XRechnung sample has K, and the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
+| K, intra-community supply | BR-IC | yes (synthetic): `ubl-intra-community-without-buyer-vat-id`, `cii-intra-community-without-buyer-vat-id`, `zugferd-en16931-intra-community-without-buyer-vat-id` | 6 edits from 01.01a (UBL and CII; 7 for the ZUGFeRD PDF, which also changes BT-24): no official XRechnung sample has K, and the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
 | G, export outside the EU | BR-G | no | no sample in the repo has G |
 | L, IGIC (Canary Islands) | BR-AF | no | no sample in the repo has L |
 | M, IPSI (Ceuta and Melilla) | BR-AG | no | no sample in the repo has M |
 
 The category names are the ones in the official rule texts (`backend/nocap/rule_texts.json`).
 
-## The four ZUGFeRD PDFs
+## The five ZUGFeRD PDFs
 
-German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so four cases also exist as a
+German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so five cases also exist as a
 PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
 attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
 
@@ -95,7 +96,9 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   from `01.01a-INVOICE_uncefact.xml` with one value made wrong; the reverse-charge one comes from
   `01.21a-INVOICE_uncefact.xml` (01.01a has no VAT category AE) with the buyer VAT identifier
   removed; the not-subject-to-VAT one comes from `01.04a-INVOICE_uncefact.xml` (the only O
-  sample) with a seller VAT identifier added. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
+  sample) with a seller VAT identifier added; the intra-community one comes from 01.01a after the
+  same 6 K edits as `cii-intra-community-without-buyer-vat-id` (so 7 edits with BT-24 before the one
+  mistake), with the buyer VAT identifier removed. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
 - **The PDF is ours:** `generate.py` writes it by hand (standard library, no pypdf): one page of
   text saying it is a synthetic test file, and the XML attached byte for byte. No bytes from FeRD's
   samples: those have no licence, so this public repo must not redistribute them.
@@ -143,8 +146,8 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   (`cii-not-subject-to-vat-with-seller-vat-id`), also as a ZUGFeRD EN 16931 PDF
   (`zugferd-en16931-not-subject-to-vat-with-seller-vat-id`).
 - **VAT category K (intra-community supply) needed 6 edits, not one.** No official XRechnung
-  sample has K, so `ubl-intra-community-without-buyer-vat-id` is the only file more than one edit
-  away from an official sample. `cases.json` lists the 6 edits as `base_edits`, each one needed
+  sample has K, so the three K files are the only ones more than one edit away from an official
+  sample. `cases.json` lists the 6 edits as `base_edits`, each one needed
   for KoSIT to accept the copy of 01.01a: (1) buyer country `DE` -> `FR` and a buyer VAT
   identifier (BT-48) `FR12345678901`; (2) a delivery: date (BT-72) and a deliver-to address
   (BG-15) with city, post code and country `FR`; (3) the VAT breakdown: category `S` -> `K`, rate
@@ -158,6 +161,9 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   (`cii-intra-community-without-buyer-vat-id`) give the same verdicts: the valid copy is accepted
   with no message, without the delivery it fails BR-IC-11 + BR-IC-12, and without the buyer VAT
   identifier BR-IC-02 only. In CII KoSIT reports BR-IC-02 once per K line (twice), in UBL once.
+  The ZUGFeRD EN 16931 PDF (`zugferd-en16931-intra-community-without-buyer-vat-id`) is the CII file with BT-24 as a 7th base edit, and KoSIT's
+  EN 16931 (CII) scenario gives the same three verdicts (valid copy accepted with no message, also
+  tested; BR-IC-11 + BR-IC-12 without the delivery; BR-IC-02 twice without the buyer VAT identifier).
 - **The same rule can be worded differently in UBL and CII.** KoSIT's message for BR-E-10 is
   "A VAT breakdown (BG-23) …" in UBL and "A VAT Breakdown (BG-23) …" in CII; nothing else differs.
   The explanation is built from the exact rule text, so the CII file's error is not the same eval

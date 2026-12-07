@@ -230,6 +230,21 @@ class BrokenFilesTest(unittest.TestCase):
             "lines.1.vat_category": "K",
             "lines.1.vat_rate": Decimal("0"),
         },
+        # The same K file as ZUGFeRD EN 16931: the BT-24 edit is its 7th base_edit.
+        "zugferd-en16931-intra-community-without-buyer-vat-id": {
+            "customization_id": "urn:cen.eu:en16931:2017",
+            "buyer.country": "FR",
+            "totals.vat": Decimal("0.00"),
+            "totals.with_vat": Decimal("314.86"),
+            "totals.payable": Decimal("314.86"),
+            "vat_breakdown.0.category": "K",
+            "vat_breakdown.0.rate": Decimal("0"),
+            "vat_breakdown.0.tax_amount": Decimal("0.00"),
+            "lines.0.vat_category": "K",
+            "lines.0.vat_rate": Decimal("0"),
+            "lines.1.vat_category": "K",
+            "lines.1.vat_rate": Decimal("0"),
+        },
     }
 
     # Built from another sample because 01.01a has no VAT category E, AE or O. The model has no

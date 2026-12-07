@@ -1524,7 +1524,8 @@
       "id": "BR-IC-02",
       "sources": [
         "cii-intra-community-without-buyer-vat-id",
-        "ubl-intra-community-without-buyer-vat-id"
+        "ubl-intra-community-without-buyer-vat-id",
+        "zugferd-en16931-intra-community-without-buyer-vat-id"
       ],
       "input": {
         "rule_id": "BR-IC-02",

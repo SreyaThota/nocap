@@ -85,6 +85,7 @@ EXPECTED_REASON = {
     "zugferd-en16931-line-period-end-before-start": "unclassified_rule_error",
     "zugferd-en16931-reverse-charge-without-buyer-vat-id": "unclassified_rule_error",
     "zugferd-en16931-not-subject-to-vat-with-seller-vat-id": "unclassified_rule_error",
+    "zugferd-en16931-intra-community-without-buyer-vat-id": "unclassified_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 
