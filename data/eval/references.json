@@ -212,6 +212,7 @@
     {
       "id": "BR-AE-02",
       "sources": [
+        "cii-reverse-charge-without-buyer-vat-id",
         "ubl-reverse-charge-without-buyer-vat-id"
       ],
       "input": {
@@ -268,6 +269,7 @@
     {
       "id": "BR-AE-04",
       "sources": [
+        "cii-reverse-charge-without-buyer-vat-id",
         "ubl-reverse-charge-without-buyer-vat-id"
       ],
       "input": {

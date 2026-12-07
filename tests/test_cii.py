@@ -217,10 +217,15 @@ class BrokenFilesTest(unittest.TestCase):
         "zugferd-en16931-line-period-end-before-start": {"customization_id": "urn:cen.eu:en16931:2017"},
     }
 
-    # Built from another sample because 01.01a has no VAT category E. The model has no exemption
-    # reasons, so the file must parse exactly like its source.
+    # Built from another sample because 01.01a has no VAT category E and no VAT category AE. The
+    # model has no exemption reasons, so the E file must parse exactly like its source; the AE file
+    # differs only where it was edited.
     OTHER_SOURCE = {
         "cii-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_uncefact.xml",
+        "cii-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_uncefact.xml",
+    }
+    OTHER_SOURCE_CHANGES: dict[str, dict[str, object]] = {
+        "cii-reverse-charge-without-buyer-vat-id": {"buyer.vat_id": None},
     }
 
     def test_every_broken_cii_file_is_covered(self) -> None:
@@ -233,10 +238,12 @@ class BrokenFilesTest(unittest.TestCase):
                 self.assertEqual(c["source"], expected, c["id"])
 
     def test_broken_file_from_another_sample_parses_like_its_source(self) -> None:
+        self.assertLessEqual(set(self.OTHER_SOURCE_CHANGES), set(self.OTHER_SOURCE))
         for case, source in self.OTHER_SOURCE.items():
             with self.subTest(case):
                 original = parse_cii((ROOT / "data" / "samples" / source).read_bytes())
-                self.assertEqual(parse_cii((BROKEN / f"{case}.xml").read_bytes()), original)
+                expected = changed(original, **self.OTHER_SOURCE_CHANGES.get(case, {}))
+                self.assertEqual(parse_cii((BROKEN / f"{case}.xml").read_bytes()), expected)
 
     def test_each_broken_file_differs_from_01_01a_only_where_it_was_edited(self) -> None:
         for case, changes in self.EXPECTED_CHANGES.items():

@@ -114,7 +114,7 @@ Grounded check looks for (one word per group): DE elektronische Adresse / elektr
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-reverse-charge-without-buyer-vat-id`
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-reverse-charge-without-buyer-vat-id`, `ubl-reverse-charge-without-buyer-vat-id`
 
 Business terms: BG-25, BT-151, BT-31, BT-32, BT-63, BT-48, BT-47
 
@@ -136,7 +136,7 @@ Grounded check looks for (one word per group): DE Reverse charge · Kennung | EN
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-reverse-charge-without-buyer-vat-id`
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-reverse-charge-without-buyer-vat-id`, `ubl-reverse-charge-without-buyer-vat-id`
 
 Business terms: BG-21, BT-102, BT-31, BT-32, BT-63, BT-48, BT-47
 

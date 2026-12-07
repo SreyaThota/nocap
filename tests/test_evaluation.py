@@ -206,8 +206,15 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(RAW["hand_checked_by"], "TODO(Sreya)")
         self.assertIn("TODO(de-review)", RAW["about"])
 
+    # Free text in a broken file that is also an ordinary word every German explanation needs: the
+    # payment means text (BT-82) of 01.21a CII, so of cii-reverse-charge-without-buyer-vat-id, is
+    # "Rechnung" ("invoice"). Not invoice data; every other value still counts.
+    ORDINARY_WORDS = {"Rechnung"}
+
     def test_no_invoice_value_in_any_reference(self) -> None:
         values = set().union(*(invoice_values(p) for p in BROKEN.glob("*.xml")))
+        self.assertLessEqual(self.ORDINARY_WORDS, values)  # each exception really is in a file
+        values -= self.ORDINARY_WORDS
         values |= {"DE 123456789", "04011000-12345-03", "26.08", "22.05", "336.99", "EURO", "04.04.2016"}
         for case in CASES:
             text = json.dumps(case.reference.model_dump(), ensure_ascii=False)
