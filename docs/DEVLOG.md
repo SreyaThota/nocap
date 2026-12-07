@@ -479,3 +479,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   as UBL, so it joined the two existing references instead of becoming a new eval case. It tripped the
   leak test on the word "Rechnung" (see FAILURES).
 - Number: 41 of 41 reference explanations pass their own checks; lint, format and type checks clean.
+- A broken file for VAT category O (not subject to VAT): one edit of the only official O sample, a seller
+  VAT id added next to the seller's tax number, like a sender whose invoice template always prints its
+  VAT id. The validator rejects it with exactly one rule, BR-O-02, which forbids VAT ids with this
+  category. I added a VAT id rather than removing the exemption reason, because that would only repeat
+  the VAT-exempt file's mistake. Its CII version gives the same rule with the same text, so the eval
+  grew by one case only, to 42; the most the first model run can cost is now 0.38 USD on Haiku 5.5 and
+  14.83 USD on Opus 5.5, the spend stop stays at 0.40 USD.
+- A third ZUGFeRD PDF test file: the CII reverse-charge file as a ZUGFeRD EN 16931 invoice inside a PDF
+  I generate myself. Same two rules, same text, so no new eval case.
+- Number: 42 of 42 reference explanations pass their own checks; 655 tests pass on main (8 known local
+  skips); lint, format and type checks clean.
