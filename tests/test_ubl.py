@@ -261,8 +261,9 @@ class BrokenFilesTest(unittest.TestCase):
         },
     }
     # Built from another sample because 01.01a has no invoicing period (BG-14), no VAT category E,
-    # AE, O or Z and no line price with 4 decimals. The model has neither an invoicing period nor exemption reasons, so those files must
-    # parse exactly like their source; the AE and O files differ only where they were edited.
+    # AE, O or Z and no line price with 4 decimals. The model has neither an invoicing period nor
+    # exemption reasons, so those files must parse exactly like their source; the AE, O, Z and
+    # three-decimals files differ only where they were edited.
     OTHER_SOURCE = {
         "ubl-invoice-period-end-before-start": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
         "ubl-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_ubl.xml",
