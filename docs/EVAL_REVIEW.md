@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-38 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+39 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -623,6 +623,28 @@ Business terms: BT-53
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die die Postleitzahl in der Anschrift des Käufers enthält. | Ask the sender for a corrected invoice that includes the post code in the buyer's address. |
 
 Grounded check looks for (one word per group): DE Postleitzahl / PLZ | EN post code / postcode / postal code
+
+## BR-E-10
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-exempt-without-reason`
+
+Business terms: BG-23, BT-118, BT-121, BT-120
+
+**What the model is given**
+
+> [BR-E-10]-A VAT breakdown (BG-23) with VAT Category code (BT-118) "Exempt from VAT" shall have a VAT exemption reason code (BT-121) or a VAT exemption reason text (BT-120).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die Aufschlüsselung für die Kategorie „Exempt from VAT“ (BT-118) nennt keinen Grund für die Steuerbefreiung, weder als Code (BT-121) noch als Text (BT-120). | The VAT breakdown with the category "exempt from VAT" (BT-118) gives no VAT exemption reason, neither as a code (BT-121) nor as text (BT-120). |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass eine Aufschlüsselung mit dieser Kategorie einen Befreiungsgrund nennt. | NoCap has not yet determined whether this point matters for VAT. The rule asks that a VAT breakdown with this category gives an exemption reason. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die bei der Kategorie „Exempt from VAT“ einen Befreiungsgrund nennt, als Code oder als Text. | Ask the sender for a corrected invoice that gives an exemption reason for the "exempt from VAT" category, as a code or as text. |
+
+Grounded check looks for (one word per group): DE befreiung · Exempt | EN exemption reason · exempt
 
 ## BR-S-02
 
