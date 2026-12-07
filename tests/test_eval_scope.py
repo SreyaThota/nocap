@@ -311,6 +311,12 @@ class NoSampleForExportTest(unittest.TestCase):
         self.assertTrue(codes, "no VAT category code found in data/")
         self.assertNotIn("G", codes)
 
+    def test_problem_md_has_no_export_fact(self) -> None:
+        # "export" alone is the accountant export (L-14); these words would mean exports outside the EU.
+        text = (ROOT / "docs" / "PROBLEM.md").read_text(encoding="utf-8").lower()
+        for word in ("outside the eu", "ausfuhr", "drittland", "third countr"):
+            self.assertNotIn(word, text)
+
     def test_every_br_g_rule_is_about_export_outside_the_eu(self) -> None:
         ids = [r for r in error_rules() if family(r) == "BR-G"]
         self.assertEqual(len(ids), 10)
