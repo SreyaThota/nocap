@@ -56,18 +56,21 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-not-subject-to-vat-with-seller-vat-id` | From 01.04a CII (VAT category O (not subject to VAT)): the same edit as `ubl-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31, scheme `VA`) `DE123456789` added next to the seller's tax number (BT-32, scheme `FC`); same rule, same rule text as UBL | BR-O-02 |
 | `zugferd-en16931-unknown-payment-means-code` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: payment means code (BT-81) 999, not in UNCL 4461 | BR-CL-16 |
 | `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
+| `zugferd-en16931-reverse-charge-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.21a CII (VAT category AE (reverse charge)): the same edit as `cii-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text | BR-AE-02, BR-AE-04 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
-## The two ZUGFeRD PDFs
+## The three ZUGFeRD PDFs
 
-German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so two cases also exist as a
+German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so three cases also exist as a
 PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
 attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
 
-- **Provenance:** the XML is the official KoSIT sample `01.01a-INVOICE_uncefact.xml` (Apache-2.0,
-  see `data/samples/SOURCES.md`) with two edits: BT-24 changed from the XRechnung id to
-  `urn:cen.eu:en16931:2017` (the ZUGFeRD / Factur-X EN 16931 profile), and one value made wrong.
-  KoSIT then checks it in its EN 16931 (CII) scenario, without the German BR-DE rules.
+- **Provenance:** the XML is an official KoSIT CII sample (Apache-2.0, see
+  `data/samples/SOURCES.md`) with two edits: BT-24 changed from the XRechnung id to
+  `urn:cen.eu:en16931:2017` (the ZUGFeRD / Factur-X EN 16931 profile), and one mistake. Two come
+  from `01.01a-INVOICE_uncefact.xml` with one value made wrong; the reverse-charge one comes from
+  `01.21a-INVOICE_uncefact.xml` (01.01a has no VAT category AE) with the buyer VAT identifier
+  removed. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
 - **The PDF is ours:** `generate.py` writes it by hand (standard library, no pypdf): one page of
   text saying it is a synthetic test file, and the XML attached byte for byte. No bytes from FeRD's
   samples: those have no licence, so this public repo must not redistribute them.
@@ -101,7 +104,9 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   identifier (BT-48) is `ubl-reverse-charge-without-buyer-vat-id`: one edit, rejected with two
   rules, BR-AE-02 (the line) and BR-AE-04 (the document level charge), both asking for the same
   missing buyer identifier. The CII version of 01.21a has the same charge, and its copy
-  (`cii-reverse-charge-without-buyer-vat-id`) fails the same two rules.
+  (`cii-reverse-charge-without-buyer-vat-id`) fails the same two rules, also as a ZUGFeRD EN 16931
+  PDF (`zugferd-en16931-reverse-charge-without-buyer-vat-id`), where KoSIT runs the EN 16931
+  scenario instead of XRechnung's.
 - **With VAT category O (not subject to VAT), a VAT identifier is the mistake.** BR-O-02 forbids
   the seller VAT identifier (BT-31), the seller tax representative VAT identifier (BT-63) and the
   buyer VAT identifier (BT-48) on an invoice with an O line. 01.04a's seller has only a tax number

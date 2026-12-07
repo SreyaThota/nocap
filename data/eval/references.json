@@ -213,7 +213,8 @@
       "id": "BR-AE-02",
       "sources": [
         "cii-reverse-charge-without-buyer-vat-id",
-        "ubl-reverse-charge-without-buyer-vat-id"
+        "ubl-reverse-charge-without-buyer-vat-id",
+        "zugferd-en16931-reverse-charge-without-buyer-vat-id"
       ],
       "input": {
         "rule_id": "BR-AE-02",
@@ -270,7 +271,8 @@
       "id": "BR-AE-04",
       "sources": [
         "cii-reverse-charge-without-buyer-vat-id",
-        "ubl-reverse-charge-without-buyer-vat-id"
+        "ubl-reverse-charge-without-buyer-vat-id",
+        "zugferd-en16931-reverse-charge-without-buyer-vat-id"
       ],
       "input": {
         "rule_id": "BR-AE-04",

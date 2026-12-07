@@ -707,6 +707,30 @@
       }
     },
     {
+      "id": "zugferd-en16931-reverse-charge-without-buyer-vat-id",
+      "source": "xrechnung/standard/01.21a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: the same edit as cii-reverse-charge-without-buyer-vat-id, buyer VAT identifier (BT-48) removed from an invoice with VAT category AE (reverse charge)",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "                <ram:SpecifiedTaxRegistration>\n                    <ram:ID schemeID=\"VA\">DE152138634</ram:ID>\n                </ram:SpecifiedTaxRegistration>                \n",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-AE-02",
+          "BR-AE-04"
+        ]
+      }
+    },
+    {
       "id": "ubl-invoice-period-end-before-start",
       "source": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
       "why": "Invoicing period end date (BT-74) 14.04.2015, before its start date 20.04.2015 (a typo in the service period)",
