@@ -59,6 +59,26 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `zugferd-en16931-reverse-charge-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.21a CII (VAT category AE (reverse charge)): the same edit as `cii-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text | BR-AE-02, BR-AE-04 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
+## VAT categories with a broken file
+
+Each VAT category (BT-151, BT-118) has its own family of 10 to 14 EN 16931 rules. A broken file
+counts for a category when it breaks a rule of that family. Every other file starts from a
+standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
+
+| Category | Rule family | Broken file | Why (not) |
+|---|---|---|---|
+| S, standard rated | BR-S | yes: `ubl-no-seller-vat-id`, `cii-no-seller-vat-id`, `ubl-exemption-reason-on-standard-rate`, `cii-wrong-vat-rate` | from 01.01a |
+| E, exempt from VAT | BR-E | yes: `ubl-exempt-without-reason`, `cii-exempt-without-reason` | from 02.02a |
+| AE, reverse charge | BR-AE | yes: `ubl-reverse-charge-without-buyer-vat-id`, `cii-reverse-charge-without-buyer-vat-id`, `zugferd-en16931-reverse-charge-without-buyer-vat-id` | from 01.21a, the only AE sample |
+| O, not subject to VAT | BR-O | yes: `ubl-not-subject-to-vat-with-seller-vat-id`, `cii-not-subject-to-vat-with-seller-vat-id` | from 01.04a |
+| Z, zero rated | BR-Z | no | not built yet; 03.06a (UBL and CII) is an official sample with Z, so one is possible |
+| K, intra-community supply | BR-IC | no | no official XRechnung sample has K; the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
+| G, export outside the EU | BR-G | no | no sample in the repo has G |
+| L, IGIC (Canary Islands) | BR-AF | no | no sample in the repo has L |
+| M, IPSI (Ceuta and Melilla) | BR-AG | no | no sample in the repo has M |
+
+The category names are the ones in the official rule texts (`backend/nocap/rule_texts.json`).
+
 ## The three ZUGFeRD PDFs
 
 German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so three cases also exist as a

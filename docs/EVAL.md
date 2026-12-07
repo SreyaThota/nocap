@@ -241,7 +241,9 @@ the BR rule never fires. data/broken now has a file for 4 of its 58 rules, each 
 there but wrong (a negative item price, an invoicing period and a line period that end before they
 start, a seller e-address without its scheme), so the schema passes and the BR rule is what fails.
 The cases were chosen for VAT and German XRechnung fields (above), not for breadth, so a score on
-these 42 says how a model explains *those* rules, not KoSIT's errors in general.
+these 42 says how a model explains *those* rules, not KoSIT's errors in general. The same goes for
+VAT categories: data/broken has a file for S, E, AE and O, and none for Z, K, G, L or M (table and
+reasons in the [broken README](../data/broken/README.md#vat-categories-with-a-broken-file)).
 
 ### What did not work / limits
 
