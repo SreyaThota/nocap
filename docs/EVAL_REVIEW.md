@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-42 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+43 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -689,6 +689,28 @@ Business terms: BG-23, BT-118, BT-121, BT-120
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die bei der Kategorie „Exempt from VAT“ einen Befreiungsgrund nennt, als Code oder als Text. | Ask the sender for a corrected invoice that gives an exemption reason for the "exempt from VAT" category, as a code or as text. |
 
 Grounded check looks for (one word per group): DE befreiung · Exempt | EN exemption reason · exempt
+
+## BR-IC-02
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-intra-community-without-buyer-vat-id`
+
+Business terms: BG-25, BT-151, BT-31, BT-63, BT-48
+
+**What the model is given**
+
+> [BR-IC-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is "Intra-community supply" shall contain the Seller VAT Identifier (BT-31) or the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48).
+
+**who_should_fix_it:** `both`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Eine Rechnungsposition hat die Kategorie „Intra-community supply“ (BT-151), aber der Rechnung fehlt die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) oder seines Steuervertreters (BT-63) oder die Umsatzsteuer-Identifikationsnummer des Käufers (BT-48). | An invoice line has the VAT category "intra-community supply" (BT-151), but the invoice is missing the VAT identifier of the seller (BT-31) or of the seller's tax representative (BT-63), or the buyer's VAT identifier (BT-48). |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Bei dieser Kategorie verlangt die Regel die Umsatzsteuer-Identifikationsnummer von beiden Seiten, Verkäufer und Käufer. | NoCap has not yet determined whether this point matters for VAT. With this category, the rule asks for a VAT identifier from both sides, seller and buyer. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung mit beiden Umsatzsteuer-Identifikationsnummern. Fehlt die des Käufers, nennen Sie dem Absender Ihre Umsatzsteuer-Identifikationsnummer. | Ask the sender for a corrected invoice with both VAT identifiers. If the buyer's is missing, give the sender your VAT identifier. |
+
+Grounded check looks for (one word per group): DE Intra-community supply · Umsatzsteuer-Identifikationsnummer | EN intra-community supply · VAT identifier
 
 ## BR-O-02
 
