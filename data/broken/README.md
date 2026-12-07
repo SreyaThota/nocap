@@ -43,6 +43,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-not-subject-to-vat-with-seller-vat-id` | From 01.04a (VAT category O (not subject to VAT), the only O sample): a seller VAT identifier (BT-31) `DE123456789` added next to the seller's tax number (BT-32); see below | BR-O-02 |
 | `ubl-intra-community-without-buyer-vat-id` | 6 edits from 01.01a, because no official XRechnung sample has VAT category K (intra-community supply), give a valid K invoice; then the buyer VAT identifier (BT-48) removed; see below | BR-IC-02 |
 | `ubl-zero-rated-line-with-vat-rate` | From 03.06a (VAT category Z (zero rated) on one line, S 19 on the others): the Z line's VAT rate (BT-152) 0.00 -> 19.00; the breakdown and totals are unchanged and still add up | BR-Z-05 |
+| `ubl-line-amount-with-three-decimals` | From 03.01a (electricity, prices with 4 decimals): invoice line net amount (BT-131) of line 2.1 13.28 -> 13.284, the exact 328 kWh x 0.0405 EUR without rounding to cents; totals unchanged, see below | BR-DEC-23, UBL-DT-01 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -157,6 +158,19 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   same kind of mistake as `ubl-exemption-reason-on-standard-rate`. The same edit on the CII version
   of 03.06a gives the same single rule (`cii-zero-rated-line-with-vat-rate`), also as a ZUGFeRD
   EN 16931 PDF (`zugferd-en16931-zero-rated-line-with-vat-rate`).
+- **A line amount that was never rounded to cents.** 03.01a is an electricity invoice with prices
+  per kWh to 4 decimals; `ubl-line-amount-with-three-decimals` writes line 2.1's net amount
+  (BT-131) as the exact product, 328 x 0.0405 = 13.284, instead of 13.28: what a tool that
+  multiplies but forgets to round would send. It was chosen over the 3-decimal price copied into a
+  quantity-1 line of 02.05a, which is not a calculation. The XML schema accepts any decimal, so the
+  business rules are what fail: BR-DEC-23 (at most 2 decimals for BT-131) and UBL-DT-01 (the UBL
+  syntax rule: every amount at most 2 decimals), two rules for one mistake. The totals are
+  unchanged and no sum rule fails, because KoSIT rounds the sum of the line amounts to cents
+  before comparing it (13.284 instead of 13.28 changes the sum by 0.004). Measured on the same
+  line: 13.285 and 13.286 also fail BR-CO-10, because the rounded sum is then a cent higher than
+  the stated total (BT-106). Whether an unrounded amount breaks a sum rule depends on whether the
+  dropped part is under half a cent; 13.284 is the real product, so this file shows the decimals
+  rule on its own.
 - **VAT category K (intra-community supply) needed 6 edits, not one.** No official XRechnung
   sample has K, so the three K files are the only ones more than one edit away from an official
   sample. `cases.json` lists the 6 edits as `base_edits`, each one needed

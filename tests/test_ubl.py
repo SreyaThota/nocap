@@ -260,8 +260,8 @@ class BrokenFilesTest(unittest.TestCase):
             "lines.1.vat_rate": Decimal("0"),
         },
     }
-    # Built from another sample because 01.01a has no invoicing period (BG-14) and no VAT category E,
-    # AE, O or Z. The model has neither an invoicing period nor exemption reasons, so those files must
+    # Built from another sample because 01.01a has no invoicing period (BG-14), no VAT category E,
+    # AE, O or Z and no line price with 4 decimals. The model has neither an invoicing period nor exemption reasons, so those files must
     # parse exactly like their source; the AE and O files differ only where they were edited.
     OTHER_SOURCE = {
         "ubl-invoice-period-end-before-start": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
@@ -269,12 +269,15 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_ubl.xml",
         "ubl-not-subject-to-vat-with-seller-vat-id": "xrechnung/standard/01.04a-INVOICE_ubl.xml",
         "ubl-zero-rated-line-with-vat-rate": "xrechnung/standard/03.06a-INVOICE_ubl.xml",
+        "ubl-line-amount-with-three-decimals": "xrechnung/standard/03.01a-INVOICE_ubl.xml",
     }
     OTHER_SOURCE_CHANGES: dict[str, dict[str, object]] = {
         "ubl-reverse-charge-without-buyer-vat-id": {"buyer.vat_id": None},
         "ubl-not-subject-to-vat-with-seller-vat-id": {"seller.vat_id": "DE123456789"},
         # The third line (ID 3) is the one with VAT category Z.
         "ubl-zero-rated-line-with-vat-rate": {"lines.2.vat_rate": Decimal("19.00")},
+        # The fifth line (ID 2.1): 328 kWh x 0.0405 EUR, not rounded.
+        "ubl-line-amount-with-three-decimals": {"lines.4.net_amount": Decimal("13.284")},
     }
 
     def test_every_broken_ubl_file_is_covered(self) -> None:
