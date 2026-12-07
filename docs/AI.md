@@ -70,7 +70,7 @@ Each box on the whiteboard, the code that does it, and one test that fails if it
   Default: mask.
 - Why: until Sreya decides what invoice data may go to Anthropic, nothing from the invoice does.
   Two tests check it with the pinned KoSIT validator: no value of a file reaches the prompt input,
-  neither for the 46 broken files [`tests/test_prompt.py`](../tests/test_prompt.py) nor for the 143
+  neither for the 47 broken files [`tests/test_prompt.py`](../tests/test_prompt.py) nor for the 143
   official invoices (86 XRechnung + 57 ZUGFeRD), which carry real-looking names, addresses, IBANs and
   amounts. The second test is stricter than the product: it turns every finding into an input,
   warnings too. [`tests/test_prompt_official.py`](../tests/test_prompt_official.py)
@@ -162,7 +162,7 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   would be unusual, but Claude's tokenizer is not public: hence "expected", not "proven". For the
   output schema, Anthropic adds instructions we can't see. They add tokens; they never remove any.
 - How we will know: every cost-log line, and every answer a recording keeps, holds
-  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 43 eval
+  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 44 eval
   cases one after another, so if caching works, the first case writes and the others read. If both
   numbers are 0 on every line, it doesn't cache, and this section says so.
   [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`record`),
@@ -261,9 +261,9 @@ measurement).
   Sreya's decisions. Until then everything runs against a fake client, and CI never calls the API.
   What would be sent can be read word for word in [`docs/REQUEST_PREVIEW.md`](REQUEST_PREVIEW.md),
   generated from the code; `python -m nocap.evaluation preview OUT.json` (from `backend/`) writes
-  all 43 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
+  all 44 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
   (`preview`)
-- How good the explanations are: the method is ready and runs offline in CI (43
+- How good the explanations are: the method is ready and runs offline in CI (44
   reference explanations, none hand-checked yet, four plain checks per answer, the API-off fallback as baseline), but no
   model has been scored yet. Recording a model needs the key. [`docs/EVAL.md`](EVAL.md),
   section "How a model is measured"; [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)

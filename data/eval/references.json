@@ -1848,6 +1848,58 @@
       }
     },
     {
+      "id": "BR-Z-05",
+      "sources": [
+        "ubl-zero-rated-line-with-vat-rate"
+      ],
+      "input": {
+        "rule_id": "BR-Z-05",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BG-25",
+          "BT-151",
+          "BT-152"
+        ],
+        "rule_texts": [
+          "[BR-Z-05]-In an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Zero rated\" the Invoiced item VAT rate (BT-152) shall be 0 (zero)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Eine Rechnungsposition hat die Kategorie „Zero rated“ (BT-151), aber ihr Steuersatz (BT-152) ist nicht 0. Bei dieser Kategorie muss der Steuersatz der Position 0 sein.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel passen diese Kategorie und ein anderer Steuersatz als 0 nicht zusammen.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der Kategorie und Steuersatz dieser Position zusammenpassen."
+        },
+        "en": {
+          "what_is_wrong": "An invoice line has the VAT category \"zero rated\" (BT-151), but its VAT rate (BT-152) is not 0. With this category the line's VAT rate must be 0.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. According to the rule, this category and a VAT rate other than 0 do not go together.",
+          "what_to_do": "Ask the sender for a corrected invoice in which this line's category and VAT rate match."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Zero rated"
+          ],
+          [
+            "Steuersatz"
+          ]
+        ],
+        "en": [
+          [
+            "zero rated"
+          ],
+          [
+            "VAT rate"
+          ]
+        ]
+      }
+    },
+    {
       "id": "CII-DT-097",
       "sources": [
         "cii-iso-date-format"
