@@ -527,7 +527,7 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   are rejected with exactly BR-Z-05, with the same rule text as UBL, so no new eval case. Z now has a
   UBL, a CII and a PDF file, like AE, O and K.
 - A first test file for the decimals rules (BR-DEC, 21 rules, none tested before): on an electricity
-  invoice with kWh prices to 4 decimals, one line's net amount is the exact 328 x 0.0405 = 13.284
+  and gas invoice with kWh prices to 4 decimals, the gas line's net amount is the exact 328 x 0.0405 = 13.284
   instead of 13.28, the amount a tool that forgets to round would write. The validator rejects it with
   BR-DEC-23 and the UBL syntax rule for amounts, UBL-DT-01. No total fails, because the validator
   rounds the sum of the line amounts before comparing it: 13.285 or more would also break BR-CO-10.
@@ -535,3 +535,14 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   16.24 USD on Opus 5.5, so the spend stop moved from 0.40 to 0.41 USD.
 - Decided the CII version of that file keeps one rule: CII has no syntax rule about decimals, so it
   can only fail BR-DEC-23.
+- The decimals file now also exists as CII and as a ZUGFeRD PDF I generate myself. Both are rejected
+  with BR-DEC-23 only, with the same rule text as UBL, so no new eval case (still 46). Seven of the
+  broken files now also exist as a PDF. Building the CII version showed the edited line is gas, not
+  electricity; the README, the file's description and this log said electricity, now corrected.
+- The weekly security run worked for the first time on main: the Monday run did only the
+  dependency audit and the image scan, both passed, and the other four jobs were skipped, as
+  SECURITY.md promised. GitHub started it at 17:05 UTC, almost 12 hours after the 05:17 in the
+  schedule, so SECURITY.md now says "some time that Monday" instead of a time.
+- EVAL.md now says why two rule families will have no test file: BR-AF and BR-AG are only about the
+  VAT categories IGIC and IPSI (codes L and M), and no sample in the repo uses either code. A test
+  checks that against every XML file, so the sentence breaks if one ever does.

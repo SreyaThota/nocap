@@ -25,11 +25,16 @@ RULE_TEXTS = ROOT / "backend" / "nocap" / "rule_texts.json"
 REFERENCES = ROOT / "data" / "eval" / "references.json"
 TEMPLATES = ROOT / "data" / "eval" / "templates.json"
 BROKEN = ROOT / "data" / "broken" / "cases.json"
+BROKEN_README = ROOT / "data" / "broken" / "README.md"
+DATA = ROOT / "data"
 
 SECTION = "### What the eval does not cover"
 ERROR_FLAGS = ("fatal", "error")
 FAMILY = re.compile(r"^(.+?)-R?\d")
 TOP = 5
+# The VAT category code (BT-151, BT-95, BT-102, BT-118) in UBL and in CII.
+UBL_VAT_CATEGORY = re.compile(r"<cac:(?:Classified)?TaxCategory>\s*<cbc:ID[^>]*>\s*(\w+)\s*</cbc:ID>")
+CII_VAT_CATEGORY = re.compile(r"<ram:CategoryCode>\s*(\w+)\s*</ram:CategoryCode>")
 
 
 @cache
@@ -253,6 +258,41 @@ class TestSetLineTest(unittest.TestCase):
             self.text,
         )
         self.assertIn(f"**{len(self.refs)} cases**", self.text)
+
+
+class NoSampleForAFamilyTest(unittest.TestCase):
+    """EVAL.md says BR-AF and BR-AG stay without a case: no XML in data/ uses their VAT category
+    (L for IGIC, M for IPSI in the pinned KoSIT schematron), so no official file can be broken
+    with one changed value. The broken README's category names must be the rule texts' own."""
+
+    def test_no_sample_uses_igic_or_ipsi(self) -> None:
+        codes: set[str] = set()
+        for path in DATA.rglob("*.xml"):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            codes |= set(UBL_VAT_CATEGORY.findall(text)) | set(CII_VAT_CATEGORY.findall(text))
+        self.assertTrue(codes, "no VAT category code found in data/")
+        self.assertFalse(codes & {"L", "M"})
+        text = " ".join(DOC.read_text(encoding="utf-8").split())
+        self.assertIn(f"(the VAT category codes in them are {', '.join(sorted(codes))})", text)
+
+    def test_the_families_are_about_igic_and_ipsi(self) -> None:
+        for name, category in (("BR-AF", "IGIC"), ("BR-AG", "IPSI")):
+            ids = [r for r in error_rules() if family(r) == name]
+            self.assertTrue(ids)
+            for rule_id in ids:
+                self.assertTrue(all(f'"{category}"' in t["text"] for t in texts(rules()[rule_id])), rule_id)
+        self.assertIn(
+            'only about invoices with the VAT category "IGIC" (BR-AF) or "IPSI" (BR-AG)',
+            " ".join(DOC.read_text(encoding="utf-8").split()),
+        )
+
+    def test_readme_category_names_are_in_the_rule_texts(self) -> None:
+        table = BROKEN_README.read_text(encoding="utf-8").split("## VAT categories with a broken file")[1]
+        names = re.findall(r"^\| [A-Z]{1,2}, ([^|]+?) \|", table.split("\n## ")[0], re.MULTILINE)
+        self.assertEqual(len(names), 9)
+        all_texts = " ".join(t["text"].lower() for rule in rules().values() for t in texts(rule))
+        for name in names:
+            self.assertTrue(name.lower() in all_texts, f"not in any rule text: {name}")
 
 
 if __name__ == "__main__":
