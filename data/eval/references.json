@@ -1470,6 +1470,7 @@
     {
       "id": "BR-DEC-23",
       "sources": [
+        "cii-line-amount-with-three-decimals",
         "ubl-line-amount-with-three-decimals"
       ],
       "input": {

@@ -247,14 +247,15 @@ class BrokenFilesTest(unittest.TestCase):
         },
     }
 
-    # Built from another sample because 01.01a has no VAT category E, AE, O or Z. The model has no
-    # exemption reasons, so the E file must parse exactly like its source; the AE, O and Z files
-    # differ only where they were edited.
+    # Built from another sample because 01.01a has no VAT category E, AE, O or Z, and no prices with
+    # 4 decimals (03.01a has them). The model has no exemption reasons, so the E file must parse
+    # exactly like its source; the others differ only where they were edited.
     OTHER_SOURCE = {
         "cii-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_uncefact.xml",
         "cii-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_uncefact.xml",
         "cii-not-subject-to-vat-with-seller-vat-id": "xrechnung/standard/01.04a-INVOICE_uncefact.xml",
         "cii-zero-rated-line-with-vat-rate": "xrechnung/standard/03.06a-INVOICE_uncefact.xml",
+        "cii-line-amount-with-three-decimals": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
         "zugferd-en16931-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_uncefact.xml",
         "zugferd-en16931-not-subject-to-vat-with-seller-vat-id": "xrechnung/standard/01.04a-INVOICE_uncefact.xml",
         "zugferd-en16931-zero-rated-line-with-vat-rate": "xrechnung/standard/03.06a-INVOICE_uncefact.xml",
@@ -264,6 +265,8 @@ class BrokenFilesTest(unittest.TestCase):
         "cii-not-subject-to-vat-with-seller-vat-id": {"seller.vat_id": "DE123456789"},
         # The third line (LineID 3) is the one with VAT category Z.
         "cii-zero-rated-line-with-vat-rate": {"lines.2.vat_rate": Decimal("19.00")},
+        # The fifth line (LineID 2.1) is the edited one, as in UBL.
+        "cii-line-amount-with-three-decimals": {"lines.4.net_amount": Decimal("13.284")},
         "zugferd-en16931-reverse-charge-without-buyer-vat-id": {
             "buyer.vat_id": None,
             "customization_id": "urn:cen.eu:en16931:2017",

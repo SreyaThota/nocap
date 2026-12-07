@@ -672,7 +672,7 @@ Grounded check looks for (one word per group): DE Postleitzahl / PLZ | EN post c
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-line-amount-with-three-decimals`
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-line-amount-with-three-decimals`, `ubl-line-amount-with-three-decimals`
 
 Business terms: BT-131
 

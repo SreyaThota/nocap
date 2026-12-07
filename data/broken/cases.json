@@ -836,7 +836,7 @@
     {
       "id": "ubl-line-amount-with-three-decimals",
       "source": "xrechnung/standard/03.01a-INVOICE_ubl.xml",
-      "why": "Invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 of an electricity invoice: 328 kWh x 0.0405 EUR, the exact product, not rounded to cents. Energy prices with 4 decimals make this the line amount a tool that forgets to round would write. Chosen over a 3-decimal copy of a price into a quantity-1 line (02.05a), which is not a calculation. The totals are unchanged and KoSIT rounds the sum of the line amounts before comparing it with them, so no BR-CO rule fails. The UBL syntax rule for amounts (UBL-DT-01) fails next to BR-DEC-23: same mistake, two rules",
+      "why": "Invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 (gas) of an electricity and gas invoice: 328 kWh x 0.0405 EUR, the exact product, not rounded to cents. Energy prices with 4 decimals make this the line amount a tool that forgets to round would write. Chosen over a 3-decimal copy of a price into a quantity-1 line (02.05a), which is not a calculation. The totals are unchanged and KoSIT rounds the sum of the line amounts before comparing it with them, so no BR-CO rule fails. The UBL syntax rule for amounts (UBL-DT-01) fails next to BR-DEC-23: same mistake, two rules",
       "edits": [
         {
           "find": "<cbc:LineExtensionAmount currencyID=\"EUR\">13.28</cbc:LineExtensionAmount>",
@@ -849,6 +849,24 @@
         "errors": [
           "BR-DEC-23",
           "UBL-DT-01"
+        ]
+      }
+    },
+    {
+      "id": "cii-line-amount-with-three-decimals",
+      "source": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
+      "why": "The same edit as ubl-line-amount-with-three-decimals on the CII version of 03.01a: invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 (gas, 328 kWh x 0.0405 EUR), the exact product, not rounded to cents. Totals unchanged, no BR-CO rule fails. Only BR-DEC-23 fails: the second rule of the UBL file, UBL-DT-01, is a UBL syntax rule and the CII rules have none about decimals",
+      "edits": [
+        {
+          "find": "<ram:LineTotalAmount>13.28</ram:LineTotalAmount>",
+          "replace": "<ram:LineTotalAmount>13.284</ram:LineTotalAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DEC-23"
         ]
       }
     },
