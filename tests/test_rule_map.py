@@ -81,6 +81,7 @@ EXPECTED_REASON = {
     "cii-seller-e-address-without-scheme": "unclassified_rule_error",
     "zugferd-en16931-unknown-payment-means-code": "unclassified_rule_error",
     "zugferd-en16931-line-period-end-before-start": "unclassified_rule_error",
+    "zugferd-en16931-reverse-charge-without-buyer-vat-id": "unclassified_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 

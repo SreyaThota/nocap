@@ -181,7 +181,7 @@ class BrokenPdfTest(unittest.TestCase):
     """
 
     def test_there_are_broken_pdfs(self) -> None:
-        self.assertEqual(len(PDF_CASES), 2)
+        self.assertEqual(len(PDF_CASES), 3)
 
     def test_the_extracted_xml_is_the_committed_xml(self) -> None:
         sys.path.insert(0, str(ROOT / "backend"))
