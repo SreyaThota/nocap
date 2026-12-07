@@ -245,12 +245,16 @@ class BrokenFilesTest(unittest.TestCase):
         # The parser reads currencyID only to pick the VAT total (BT-110), never on BT-115.
         "ubl-amount-without-currency": {},
     }
-    # Built from another sample because 01.01a has no invoicing period (BG-14) and no VAT category E.
-    # The model has neither an invoicing period nor exemption reasons, so each file must parse
-    # exactly like its source.
+    # Built from another sample because 01.01a has no invoicing period (BG-14), no VAT category E and
+    # no VAT category AE. The model has neither an invoicing period nor exemption reasons, so those
+    # files must parse exactly like their source; the AE file differs only where it was edited.
     OTHER_SOURCE = {
         "ubl-invoice-period-end-before-start": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
         "ubl-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_ubl.xml",
+        "ubl-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_ubl.xml",
+    }
+    OTHER_SOURCE_CHANGES: dict[str, dict[str, object]] = {
+        "ubl-reverse-charge-without-buyer-vat-id": {"buyer.vat_id": None},
     }
 
     def test_every_broken_ubl_file_is_covered(self) -> None:
@@ -263,10 +267,12 @@ class BrokenFilesTest(unittest.TestCase):
                 self.assertEqual(c["source"], expected, c["id"])
 
     def test_broken_file_from_another_sample_parses_like_its_source(self) -> None:
+        self.assertLessEqual(set(self.OTHER_SOURCE_CHANGES), set(self.OTHER_SOURCE))
         for case, source in self.OTHER_SOURCE.items():
             with self.subTest(case):
                 original = parse_ubl((ROOT / "data" / "samples" / source).read_bytes())
-                self.assertEqual(parse_ubl((BROKEN / f"{case}.xml").read_bytes()), original)
+                expected = changed(original, **self.OTHER_SOURCE_CHANGES.get(case, {}))
+                self.assertEqual(parse_ubl((BROKEN / f"{case}.xml").read_bytes()), expected)
 
     def test_each_broken_file_differs_from_01_01a_only_where_it_was_edited(self) -> None:
         for case, changes in self.EXPECTED_CHANGES.items():

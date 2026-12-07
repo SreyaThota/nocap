@@ -347,6 +347,25 @@
       }
     },
     {
+      "id": "ubl-reverse-charge-without-buyer-vat-id",
+      "source": "xrechnung/standard/01.21a-INVOICE_ubl.xml",
+      "why": "Buyer VAT identifier (BT-48) removed from an invoice with VAT category AE (reverse charge); the sample's AE document-level charge makes a second rule fail",
+      "edits": [
+        {
+          "find": "            <cac:PartyTaxScheme>\n                <cbc:CompanyID>DE152138634</cbc:CompanyID>\n                <cac:TaxScheme>\n                    <cbc:ID>VAT</cbc:ID>\n                </cac:TaxScheme>\n            </cac:PartyTaxScheme>            \n",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-AE-02",
+          "BR-AE-04"
+        ]
+      }
+    },
+    {
       "id": "ubl-truncated",
       "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
       "why": "Closing root tag missing (file cut off), so the XML is not well-formed",

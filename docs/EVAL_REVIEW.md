@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-39 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+41 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -109,6 +109,50 @@ Business terms: BT-34
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der die elektronische Adresse des Verkäufers eine Kennung des Schemas hat. | Ask the sender for a corrected invoice in which the seller electronic address has a scheme identifier. |
 
 Grounded check looks for (one word per group): DE elektronische Adresse / elektronischen Adresse · Schema | EN electronic address · scheme
+
+## BR-AE-02
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-reverse-charge-without-buyer-vat-id`
+
+Business terms: BG-25, BT-151, BT-31, BT-32, BT-63, BT-48, BT-47
+
+**What the model is given**
+
+> [BR-AE-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is "Reverse charge" shall contain the Seller VAT Identifier (BT-31), the Seller Tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) and/or the Buyer legal registration identifier (BT-47).
+
+**who_should_fix_it:** `both`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Eine Rechnungsposition hat die Kategorie „Reverse charge“ (BT-151), aber der Rechnung fehlt eine Kennung des Verkäufers (BT-31, BT-32 oder BT-63) oder eine Kennung des Käufers (Umsatzsteuer-Identifikationsnummer BT-48 oder Registrierungskennung BT-47). | An invoice line has the VAT category "reverse charge" (BT-151), but the invoice is missing an identifier of the seller (BT-31, BT-32 or BT-63) or an identifier of the buyer (VAT identifier BT-48 or registration identifier BT-47). |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Bei dieser Kategorie verlangt die Regel eine Kennung von beiden Seiten, Verkäufer und Käufer. | NoCap has not yet determined whether this point matters for VAT. With this category, the rule asks for an identifier from both sides, seller and buyer. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung mit einer Kennung des Verkäufers und einer des Käufers. Fehlt die Kennung des Käufers, nennen Sie dem Absender Ihre Umsatzsteuer-Identifikationsnummer. | Ask the sender for a corrected invoice with an identifier of the seller and one of the buyer. If the buyer identifier is missing, give the sender your VAT identifier. |
+
+Grounded check looks for (one word per group): DE Reverse charge · Kennung | EN reverse charge · identifier
+
+## BR-AE-04
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-reverse-charge-without-buyer-vat-id`
+
+Business terms: BG-21, BT-102, BT-31, BT-32, BT-63, BT-48, BT-47
+
+**What the model is given**
+
+> [BR-AE-04]-An Invoice that contains a Document level charge (BG-21) where the Document level charge VAT category code (BT-102) is "Reverse charge" shall contain the Seller VAT Identifier (BT-31), the Seller tax registration identifier (BT-32) and/or the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) and/or the Buyer legal registration identifier (BT-47).
+
+**who_should_fix_it:** `both`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Ein Zuschlag auf Rechnungsebene hat die Kategorie „Reverse charge“ (BT-102), aber der Rechnung fehlt eine Kennung des Verkäufers (BT-31, BT-32 oder BT-63) oder eine Kennung des Käufers (Umsatzsteuer-Identifikationsnummer BT-48 oder Registrierungskennung BT-47). | A document level charge has the VAT category "reverse charge" (BT-102), but the invoice is missing an identifier of the seller (BT-31, BT-32 or BT-63) or an identifier of the buyer (VAT identifier BT-48 or registration identifier BT-47). |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Bei dieser Kategorie verlangt die Regel eine Kennung von beiden Seiten, Verkäufer und Käufer. | NoCap has not yet determined whether this point matters for VAT. With this category, the rule asks for an identifier from both sides, seller and buyer. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung mit einer Kennung des Verkäufers und einer des Käufers. Fehlt die Kennung des Käufers, nennen Sie dem Absender Ihre Umsatzsteuer-Identifikationsnummer. | Ask the sender for a corrected invoice with an identifier of the seller and one of the buyer. If the buyer identifier is missing, give the sender your VAT identifier. |
+
+Grounded check looks for (one word per group): DE Reverse charge · Kennung | EN reverse charge · identifier
 
 ## BR-CL-01
 
