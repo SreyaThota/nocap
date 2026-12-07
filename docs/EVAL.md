@@ -19,7 +19,7 @@ input that our test files produce. A prompt input is exactly what the model is s
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- 38 of the 42 broken XML files in [`data/broken`](../data/broken) → 38 inputs (some rules fail in several
+- 39 of the 43 broken XML files in [`data/broken`](../data/broken) → 38 inputs (some rules fail in several
   files with the same input, e.g. BR-CO-15 in four); of the other 4, `not-an-invoice` has no error
   and 3 are not in the eval (2 schema codes and the CII BR-E-10 wording, see "What the eval does not
   cover");
