@@ -110,9 +110,9 @@ class GateTest(unittest.TestCase):
         others = [i for i in ALL_IDS if i != CASE.id]
         self.assertEqual(ReferenceExplainer(usable(CASES, others)).explain(FINDING), Explanation.unavailable())
 
-    def test_only_the_37_business_rule_cases_can_ever_be_used(self) -> None:
+    def test_only_the_38_business_rule_cases_can_ever_be_used(self) -> None:
         used = usable(CASES, ALL_IDS)
-        self.assertEqual(len(used), 37)
+        self.assertEqual(len(used), 38)
         self.assertEqual({i.step for i in used}, {STEP})
         left_out = sorted(c.id for c in CASES if c.input not in used)
         self.assertEqual(
