@@ -91,6 +91,7 @@ EXPECTED_REASON = {
     "cii-zero-rated-line-with-vat-rate": "unclassified_rule_error",
     "ubl-line-amount-with-three-decimals": "unclassified_rule_error",
     "cii-line-amount-with-three-decimals": "unclassified_rule_error",
+    "zugferd-en16931-line-amount-with-three-decimals": "unclassified_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 

@@ -67,6 +67,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.04a CII (VAT category O (not subject to VAT)): the same edit as `cii-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31) `DE123456789` added; same rule, same rule text | BR-O-02 |
 | `zugferd-en16931-intra-community-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.01a CII: 7 edits give a valid ZUGFeRD EN 16931 VAT category K (intra-community supply) invoice, BT-24 changed to the EN 16931 id plus the same 6 as `cii-intra-community-without-buyer-vat-id`; then the same mistake, the buyer VAT identifier (BT-48) removed; same rule, same rule text, reported once per K line | BR-IC-02 |
 | `zugferd-en16931-zero-rated-line-with-vat-rate` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 03.06a CII (VAT category Z (zero rated) on one line): the same edit as `cii-zero-rated-line-with-vat-rate`, the Z line's VAT rate (BT-152) 0.00 -> 19.00; same rule, same rule text | BR-Z-05 |
+| `zugferd-en16931-line-amount-with-three-decimals` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 03.01a CII: the same edit as `cii-line-amount-with-three-decimals`, line 2.1's net amount (BT-131) 13.28 -> 13.284; same rule, same rule text | BR-DEC-23 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
 ## VAT categories with a broken file
@@ -91,7 +92,7 @@ The category names are the ones in the official rule texts (`backend/nocap/rule_
 
 ## The six ZUGFeRD PDFs
 
-German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so six cases also exist as a
+German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so seven cases also exist as a
 PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
 attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
 
@@ -104,7 +105,8 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   sample) with a seller VAT identifier added; the intra-community one comes from 01.01a after the
   same 6 K edits as `cii-intra-community-without-buyer-vat-id` (so 7 edits with BT-24 before the one
   mistake), with the buyer VAT identifier removed; the zero-rated one comes from
-  `03.06a-INVOICE_uncefact.xml` (the only Z sample) with the Z line's VAT rate set to 19. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
+  `03.06a-INVOICE_uncefact.xml` (the only Z sample) with the Z line's VAT rate set to 19; the three-decimals one comes from
+  `03.01a-INVOICE_uncefact.xml` (prices with 4 decimals) with line 2.1's net amount 13.284. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
 - **The PDF is ours:** `generate.py` writes it by hand (standard library, no pypdf): one page of
   text saying it is a synthetic test file, and the XML attached byte for byte. No bytes from FeRD's
   samples: those have no licence, so this public repo must not redistribute them.
@@ -173,7 +175,8 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   dropped part is under half a cent; 13.284 is the real product, so this file shows the decimals
   rule on its own. The same edit on the CII version of 03.01a (`cii-line-amount-with-three-decimals`)
   gives BR-DEC-23 alone: UBL-DT-01 checks the UBL syntax only, and none of the CII rules in the
-  pinned configuration is about the number of decimals.
+  pinned configuration is about the number of decimals. The same holds for the ZUGFeRD EN 16931 PDF
+  (`zugferd-en16931-line-amount-with-three-decimals`).
 - **VAT category K (intra-community supply) needed 6 edits, not one.** No official XRechnung
   sample has K, so the three K files are the only ones more than one edit away from an official
   sample. `cases.json` lists the 6 edits as `base_edits`, each one needed
