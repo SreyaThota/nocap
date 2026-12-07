@@ -731,6 +731,29 @@
       }
     },
     {
+      "id": "zugferd-en16931-not-subject-to-vat-with-seller-vat-id",
+      "source": "xrechnung/standard/01.04a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: the same edit as cii-not-subject-to-vat-with-seller-vat-id, seller VAT identifier (BT-31) added to an invoice with VAT category O (not subject to VAT); the sample's seller only has a tax number (BT-32)",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "                    <ram:ID schemeID=\"FC\">12/345/67890</ram:ID>\n                </ram:SpecifiedTaxRegistration>\n",
+          "replace": "                    <ram:ID schemeID=\"FC\">12/345/67890</ram:ID>\n                </ram:SpecifiedTaxRegistration>\n                <ram:SpecifiedTaxRegistration>\n                    <ram:ID schemeID=\"VA\">DE123456789</ram:ID>\n                </ram:SpecifiedTaxRegistration>\n"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-O-02"
+        ]
+      }
+    },
+    {
       "id": "ubl-invoice-period-end-before-start",
       "source": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
       "why": "Invoicing period end date (BT-74) 14.04.2015, before its start date 20.04.2015 (a typo in the service period)",

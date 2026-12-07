@@ -57,6 +57,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `zugferd-en16931-unknown-payment-means-code` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: payment means code (BT-81) 999, not in UNCL 4461 | BR-CL-16 |
 | `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
 | `zugferd-en16931-reverse-charge-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.21a CII (VAT category AE (reverse charge)): the same edit as `cii-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text | BR-AE-02, BR-AE-04 |
+| `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.04a CII (VAT category O (not subject to VAT)): the same edit as `cii-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31) `DE123456789` added; same rule, same rule text | BR-O-02 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
 ## VAT categories with a broken file
@@ -70,7 +71,7 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 | S, standard rated | BR-S | yes: `ubl-no-seller-vat-id`, `cii-no-seller-vat-id`, `ubl-exemption-reason-on-standard-rate`, `cii-wrong-vat-rate` | from 01.01a |
 | E, exempt from VAT | BR-E | yes: `ubl-exempt-without-reason`, `cii-exempt-without-reason` | from 02.02a |
 | AE, reverse charge | BR-AE | yes: `ubl-reverse-charge-without-buyer-vat-id`, `cii-reverse-charge-without-buyer-vat-id`, `zugferd-en16931-reverse-charge-without-buyer-vat-id` | from 01.21a, the only AE sample |
-| O, not subject to VAT | BR-O | yes: `ubl-not-subject-to-vat-with-seller-vat-id`, `cii-not-subject-to-vat-with-seller-vat-id` | from 01.04a |
+| O, not subject to VAT | BR-O | yes: `ubl-not-subject-to-vat-with-seller-vat-id`, `cii-not-subject-to-vat-with-seller-vat-id`, `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` | from 01.04a |
 | Z, zero rated | BR-Z | no | not built yet; 03.06a (UBL and CII) is an official sample with Z, so one is possible |
 | K, intra-community supply | BR-IC | no | no official XRechnung sample has K; the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
 | G, export outside the EU | BR-G | no | no sample in the repo has G |
@@ -79,9 +80,9 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 
 The category names are the ones in the official rule texts (`backend/nocap/rule_texts.json`).
 
-## The three ZUGFeRD PDFs
+## The four ZUGFeRD PDFs
 
-German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so three cases also exist as a
+German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so four cases also exist as a
 PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
 attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
 
@@ -90,7 +91,8 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   `urn:cen.eu:en16931:2017` (the ZUGFeRD / Factur-X EN 16931 profile), and one mistake. Two come
   from `01.01a-INVOICE_uncefact.xml` with one value made wrong; the reverse-charge one comes from
   `01.21a-INVOICE_uncefact.xml` (01.01a has no VAT category AE) with the buyer VAT identifier
-  removed. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
+  removed; the not-subject-to-VAT one comes from `01.04a-INVOICE_uncefact.xml` (the only O
+  sample) with a seller VAT identifier added. KoSIT then checks each in its EN 16931 (CII) scenario, without the German BR-DE rules.
 - **The PDF is ours:** `generate.py` writes it by hand (standard library, no pypdf): one page of
   text saying it is a synthetic test file, and the XML attached byte for byte. No bytes from FeRD's
   samples: those have no licence, so this public repo must not redistribute them.
@@ -135,7 +137,8 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   its VAT identifier would send exactly this. One edit, rejected with BR-O-02 only. It was chosen
   over removing the exemption reason (BR-O-10), which would be the same kind of mistake as
   `ubl-exempt-without-reason`. The CII version of 01.04a gives the same single rule
-  (`cii-not-subject-to-vat-with-seller-vat-id`).
+  (`cii-not-subject-to-vat-with-seller-vat-id`), also as a ZUGFeRD EN 16931 PDF
+  (`zugferd-en16931-not-subject-to-vat-with-seller-vat-id`).
 - **The same rule can be worded differently in UBL and CII.** KoSIT's message for BR-E-10 is
   "A VAT breakdown (BG-23) …" in UBL and "A VAT Breakdown (BG-23) …" in CII; nothing else differs.
   The explanation is built from the exact rule text, so the CII file's error is not the same eval
