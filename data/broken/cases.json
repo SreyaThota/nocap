@@ -871,6 +871,24 @@
       }
     },
     {
+      "id": "cii-seller-with-two-contacts",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "A second seller contact (DefinedTradeContact: name, phone, e-mail, all placeholders) after the first one in the seller (SellerTradeParty). A tool whose address book keeps several contact persons per company (e.g. sales and accounting) could write all of them. The CII schema allows any number of DefinedTradeContact, so the file is schema-valid and only the CII syntax rule CII-SR-455 (at most one) fails. Chosen because a small business can picture the mistake; the totals rules (CII-SR-477 to 494, a total written twice) seemed less plausible, the payment rules (CII-SR-467 to 470) were not tried",
+      "edits": [
+        {
+          "find": "</ram:DefinedTradeContact>",
+          "replace": "</ram:DefinedTradeContact>\n                <ram:DefinedTradeContact>\n                    <ram:PersonName>[Seller second contact]</ram:PersonName>\n                    <ram:TelephoneUniversalCommunication>\n                        <ram:CompleteNumber>+49 1234-5679</ram:CompleteNumber>\n                    </ram:TelephoneUniversalCommunication>\n                    <ram:EmailURIUniversalCommunication>\n                        <ram:URIID>seller-second@email.de</ram:URIID>\n                    </ram:EmailURIUniversalCommunication>\n                </ram:DefinedTradeContact>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "CII-SR-455"
+        ]
+      }
+    },
+    {
       "id": "zugferd-en16931-unknown-payment-means-code",
       "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
       "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: payment means type code (BT-81) 999, which is not in the UNCL 4461 code list (58 = SEPA credit transfer)",

@@ -212,6 +212,8 @@ class BrokenFilesTest(unittest.TestCase):
         "cii-no-buyer-postcode": {"buyer.postcode": None},
         "cii-line-period-end-before-start": {},  # line periods are not in the model
         "cii-seller-e-address-without-scheme": {},  # electronic addresses are not in the model
+        # The second contact comes after the first, and the model reads the seller's first contact.
+        "cii-seller-with-two-contacts": {},
         # ZUGFeRD EN 16931: BT-24 is the profile's id instead of XRechnung's, plus one value.
         "zugferd-en16931-unknown-payment-means-code": {"customization_id": "urn:cen.eu:en16931:2017"},
         "zugferd-en16931-line-period-end-before-start": {"customization_id": "urn:cen.eu:en16931:2017"},
