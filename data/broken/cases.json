@@ -816,6 +816,24 @@
       }
     },
     {
+      "id": "cii-zero-rated-line-with-vat-rate",
+      "source": "xrechnung/standard/03.06a-INVOICE_uncefact.xml",
+      "why": "The same edit as ubl-zero-rated-line-with-vat-rate on the CII version of 03.06a: VAT rate (BT-152) 19 instead of 0 on the one invoice line with VAT category Z (zero rated), the rate of the sample's other lines. Only the line rate changed, so the VAT breakdown and totals still add up",
+      "edits": [
+        {
+          "find": "<ram:CategoryCode>Z</ram:CategoryCode>\n               <ram:RateApplicablePercent>0.00</ram:RateApplicablePercent>",
+          "replace": "<ram:CategoryCode>Z</ram:CategoryCode>\n               <ram:RateApplicablePercent>19.00</ram:RateApplicablePercent>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-Z-05"
+        ]
+      }
+    },
+    {
       "id": "zugferd-en16931-unknown-payment-means-code",
       "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
       "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: payment means type code (BT-81) 999, which is not in the UNCL 4461 code list (58 = SEPA credit transfer)",

@@ -1850,6 +1850,7 @@
     {
       "id": "BR-Z-05",
       "sources": [
+        "cii-zero-rated-line-with-vat-rate",
         "ubl-zero-rated-line-with-vat-rate"
       ],
       "input": {
