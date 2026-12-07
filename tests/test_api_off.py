@@ -181,7 +181,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
 
     def test_totals(self) -> None:
         kinds = Counter(kind for kind, _ in self.documents.values())
-        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 62})
+        self.assertEqual(kinds, {"xrechnung": 86, "zugferd": 116, "broken": 63})
         codes = Counter(doc["summary"]["code"] for _, doc in self.documents.values())
         errors = sum(f["severity"] == "error" for _, doc in self.documents.values() for f in doc["findings"])
         self.assertEqual(
@@ -191,7 +191,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "valid_with_notes": 11,
                 "format_error": 5,
                 "vat_relevant_rule_error": 13,
-                "unclassified_rule_error": 41,
+                "unclassified_rule_error": 42,
                 "other_rule_error_only": 2,
                 "unknown_document_type": 1,  # not-an-invoice.xml
                 # 28 ZUGFeRD BASIC + EXTENDED: no XRechnung scenario for them, so KoSIT is not asked.
@@ -201,7 +201,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
                 "profile_not_allowed": 4,
             },
         )
-        self.assertEqual(errors, 87)  # every one of them `unavailable` (test above)
+        self.assertEqual(errors, 88)  # every one of them `unavailable` (test above)
 
 
 class RealEntryPointTest(unittest.TestCase):

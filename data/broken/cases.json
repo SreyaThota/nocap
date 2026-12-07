@@ -853,6 +853,24 @@
       }
     },
     {
+      "id": "ubl-line-with-two-notes",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "The first invoice line's note (BT-127) split into two notes (cbc:Note) where its text already reads as two sentences: 'Die letzte Lieferung im Rahmen des abgerechneten Abonnements erfolgt in 12/2016' and 'Lieferung erfolgt / erfolgte direkt vom Verlag'. A tool that writes each line of a multi-line item comment as its own note would do this. The UBL schema allows any number of cbc:Note on an invoice line, so the file is schema-valid and only the UBL syntax rule UBL-SR-34 (at most one) fails. Chosen because it uses the sample's own text, no invented value, and a small business can picture the mistake; the document-level rules (e.g. UBL-SR-05 payment terms, UBL-SR-45 due date) were not tried",
+      "edits": [
+        {
+          "find": "<cbc:Note>Die letzte Lieferung im Rahmen des abgerechneten Abonnements erfolgt in 12/2016 Lieferung erfolgt / erfolgte direkt vom Verlag</cbc:Note>",
+          "replace": "<cbc:Note>Die letzte Lieferung im Rahmen des abgerechneten Abonnements erfolgt in 12/2016</cbc:Note>\n        <cbc:Note>Lieferung erfolgt / erfolgte direkt vom Verlag</cbc:Note>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "UBL-SR-34"
+        ]
+      }
+    },
+    {
       "id": "cii-line-amount-with-three-decimals",
       "source": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
       "why": "The same edit as ubl-line-amount-with-three-decimals on the CII version of 03.01a: invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 (gas, 328 kWh x 0.0405 EUR), the exact product, not rounded to cents. Totals unchanged, no BR-CO rule fails. Only BR-DEC-23 fails: the second rule of the UBL file, UBL-DT-01, is a UBL syntax rule and the CII rules have none about decimals",
