@@ -318,6 +318,14 @@
       "affects": {},
       "reason": "The same check as BR-AE-02 for a document level charge (BG-21 / BT-102 are the condition). BT-31 and BT-32 are on the Nr. 2 row, but the rule also fails when only the buyer side (BT-48 and BT-47) is missing, and those are on no row recorded here, so a failure is not shown to break an unconditional mandatory VAT detail. In doubt."
     },
+    "BR-O-02": {
+      "layer": "en16931",
+      "rule_terms": ["BG-25", "BT-151", "BT-31", "BT-63", "BT-48"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Forbids, when an invoice line has VAT category O (not subject to VAT), a seller VAT identifier (BT-31), a seller tax representative VAT identifier (BT-63) or a buyer VAT identifier (BT-48). BT-31 is on the Nr. 2 row, but the rule fails on what was added, not on a missing mandatory detail, and BT-63 and BT-48 are on no unconditional row recorded here. BG-25 / BT-151 are the rule's condition. In doubt."
+    },
     "BR-DE-18": {
       "layer": "xrechnung",
       "rule_terms": ["BT-20", "BT-115"],

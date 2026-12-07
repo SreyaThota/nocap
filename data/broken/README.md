@@ -39,6 +39,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-amount-without-currency` | Amount due for payment (BT-115) without its `currencyID` attribute | cvc-complex-type.4 (schema) |
 | `ubl-exempt-without-reason` | From 02.02a (VAT category E (exempt) only): the VAT exemption reason code (BT-121) removed from the VAT breakdown; the sample has no reason text (BT-120) | BR-E-10 |
 | `ubl-reverse-charge-without-buyer-vat-id` | From 01.21a (VAT category AE (reverse charge)): the buyer VAT identifier (BT-48) removed; two rules fail because the sample has an AE line and an AE document level charge, see below | BR-AE-02, BR-AE-04 |
+| `ubl-not-subject-to-vat-with-seller-vat-id` | From 01.04a (VAT category O (not subject to VAT), the only O sample): a seller VAT identifier (BT-31) `DE123456789` added next to the seller's tax number (BT-32); see below | BR-O-02 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -100,6 +101,14 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   rules, BR-AE-02 (the line) and BR-AE-04 (the document level charge), both asking for the same
   missing buyer identifier. The CII version of 01.21a has the same charge, and its copy
   (`cii-reverse-charge-without-buyer-vat-id`) fails the same two rules.
+- **With VAT category O (not subject to VAT), a VAT identifier is the mistake.** BR-O-02 forbids
+  the seller VAT identifier (BT-31), the seller tax representative VAT identifier (BT-63) and the
+  buyer VAT identifier (BT-48) on an invoice with an O line. 01.04a's seller has only a tax number
+  (BT-32), so `ubl-not-subject-to-vat-with-seller-vat-id` adds one BT-31 (`DE123456789`, the
+  placeholder most official samples use) before it: a sender whose invoice template always prints
+  its VAT identifier would send exactly this. One edit, rejected with BR-O-02 only. It was chosen
+  over removing the exemption reason (BR-O-10), which would be the same kind of mistake as
+  `ubl-exempt-without-reason`.
 - **The same rule can be worded differently in UBL and CII.** KoSIT's message for BR-E-10 is
   "A VAT breakdown (BG-23) …" in UBL and "A VAT Breakdown (BG-23) …" in CII; nothing else differs.
   The explanation is built from the exact rule text, so the CII file's error is not the same eval
