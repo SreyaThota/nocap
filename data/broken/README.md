@@ -1,7 +1,8 @@
 # Broken test invoices
 
 Each file here is an official KoSIT sample with one deliberate mistake (or, for
-`not-an-invoice.xml`, a small synthetic file). They test that NoCap reports the right rule
+`not-an-invoice.xml`, a small synthetic file; for `ubl-intra-community-without-buyer-vat-id`, an
+official sample made into a valid VAT category K invoice first, see below). They test that NoCap reports the right rule
 for the right mistake. No real invoices, no personal data: the sources are the placeholder
 invoices in `data/samples/xrechnung` (see `data/samples/SOURCES.md`, Apache-2.0).
 
@@ -40,6 +41,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-exempt-without-reason` | From 02.02a (VAT category E (exempt) only): the VAT exemption reason code (BT-121) removed from the VAT breakdown; the sample has no reason text (BT-120) | BR-E-10 |
 | `ubl-reverse-charge-without-buyer-vat-id` | From 01.21a (VAT category AE (reverse charge)): the buyer VAT identifier (BT-48) removed; two rules fail because the sample has an AE line and an AE document level charge, see below | BR-AE-02, BR-AE-04 |
 | `ubl-not-subject-to-vat-with-seller-vat-id` | From 01.04a (VAT category O (not subject to VAT), the only O sample): a seller VAT identifier (BT-31) `DE123456789` added next to the seller's tax number (BT-32); see below | BR-O-02 |
+| `ubl-intra-community-without-buyer-vat-id` | 6 edits from 01.01a, because no official XRechnung sample has VAT category K (intra-community supply), give a valid K invoice; then the buyer VAT identifier (BT-48) removed; see below | BR-IC-02 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -73,7 +75,7 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 | AE, reverse charge | BR-AE | yes: `ubl-reverse-charge-without-buyer-vat-id`, `cii-reverse-charge-without-buyer-vat-id`, `zugferd-en16931-reverse-charge-without-buyer-vat-id` | from 01.21a, the only AE sample |
 | O, not subject to VAT | BR-O | yes: `ubl-not-subject-to-vat-with-seller-vat-id`, `cii-not-subject-to-vat-with-seller-vat-id`, `zugferd-en16931-not-subject-to-vat-with-seller-vat-id` | from 01.04a |
 | Z, zero rated | BR-Z | no | not built yet; 03.06a (UBL and CII) is an official sample with Z, so one is possible |
-| K, intra-community supply | BR-IC | no | no official XRechnung sample has K; the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
+| K, intra-community supply | BR-IC | yes (synthetic): `ubl-intra-community-without-buyer-vat-id` | 6 edits from 01.01a: no official XRechnung sample has K, and the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
 | G, export outside the EU | BR-G | no | no sample in the repo has G |
 | L, IGIC (Canary Islands) | BR-AF | no | no sample in the repo has L |
 | M, IPSI (Ceuta and Melilla) | BR-AG | no | no sample in the repo has M |
@@ -139,6 +141,19 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   `ubl-exempt-without-reason`. The CII version of 01.04a gives the same single rule
   (`cii-not-subject-to-vat-with-seller-vat-id`), also as a ZUGFeRD EN 16931 PDF
   (`zugferd-en16931-not-subject-to-vat-with-seller-vat-id`).
+- **VAT category K (intra-community supply) needed 6 edits, not one.** No official XRechnung
+  sample has K, so `ubl-intra-community-without-buyer-vat-id` is the only file more than one edit
+  away from an official sample. `cases.json` lists the 6 edits as `base_edits`, each one needed
+  for KoSIT to accept the copy of 01.01a: (1) buyer country `DE` -> `FR` and a buyer VAT
+  identifier (BT-48) `FR12345678901`; (2) a delivery: date (BT-72) and a deliver-to address
+  (BG-15) with city, post code and country `FR`; (3) the VAT breakdown: category `S` -> `K`, rate
+  7 -> 0, both VAT amounts 22.04 -> 0.00, exemption reason code (BT-121) `VATEX-EU-IC`; (4) amount
+  with VAT (BT-112) and amount due (BT-115) 336.9 -> 314.86; (5) and (6) each of the two lines
+  `S` 7 -> `K` 0. Without (2) KoSIT gives BR-IC-11 + BR-IC-12; with a deliver-to country but no
+  city and post code, BR-DE-10 + BR-DE-11. The one mistake (`edits`) then removes the buyer VAT
+  identifier again: BR-IC-02 only. `tests/test_broken.py` checks with KoSIT that the copy after
+  the 6 edits is accepted with no message at all; that valid copy is built in a temp dir and not
+  committed, because this folder holds broken files only.
 - **The same rule can be worded differently in UBL and CII.** KoSIT's message for BR-E-10 is
   "A VAT breakdown (BG-23) …" in UBL and "A VAT Breakdown (BG-23) …" in CII; nothing else differs.
   The explanation is built from the exact rule text, so the CII file's error is not the same eval

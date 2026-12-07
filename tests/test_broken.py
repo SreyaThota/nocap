@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from functools import cache
@@ -32,6 +33,7 @@ generate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(generate)
 CASES = generate.load_cases()
 PDF_CASES = [case for case in CASES if case.get("pdf")]
+BASE_CASES = [case for case in CASES if "base_edits" in case]
 
 
 def docker_available() -> bool:
@@ -71,6 +73,15 @@ class BrokenFilesTest(unittest.TestCase):
         self.assertEqual(generate.build_pdf(b"<x/>"), generate.build_pdf(b"<x/>"))
         self.assertNotEqual(generate.build_pdf(b"<x/>"), generate.build_pdf(b"<y/>"))
 
+    def test_a_file_with_base_edits_is_still_one_mistake_from_its_valid_copy(self) -> None:
+        # Only K (intra-community) needs them today; a new one has to be argued, see generate.py.
+        self.assertEqual([case["id"] for case in BASE_CASES], ["ubl-intra-community-without-buyer-vat-id"])
+        for case in BASE_CASES:
+            with self.subTest(case["id"]):
+                self.assertEqual(len(case["edits"]), 1)
+                self.assertIn(f"{len(case['base_edits'])} edits", case["why"])
+                self.assertNotEqual(generate.build_base(case), generate.build(case))
+
     def test_edit_that_matches_twice_is_refused(self) -> None:
         case = {
             "id": "ambiguous",
@@ -107,7 +118,6 @@ class OneDockerCommandTest(unittest.TestCase):
         self.assertEqual(len(DOCKER_RUN.findall('[\n    "docker",\n    "run",\n    "--rm",\n]')), 1)
 
 
-@cache
 def broken_reports() -> dict[str, bytes]:
     """KoSIT's report for every broken file, by case id. One container run per test process.
 
@@ -118,6 +128,18 @@ def broken_reports() -> dict[str, bytes]:
     verdicts and scenarios, or the masked prompt input, where the path is already masked.
     A file without a usable report is left out (test_every_file_has_a_report then fails).
     """
+    return _kosit_batch()[0]
+
+
+def base_reports() -> dict[str, bytes]:
+    """KoSIT's report for the valid copy (generate.build_base) of every case with `base_edits`, by case id."""
+    return _kosit_batch()[1]
+
+
+@cache
+def _kosit_batch() -> tuple[dict[str, bytes], dict[str, bytes]]:
+    # The valid copies go into the same container run as the broken files, written to a temp dir
+    # because data/broken holds broken files only.
     # Imported here so part 1 of this file stays stdlib only.
     sys.path.insert(0, str(ROOT / "backend"))
     from nocap.kosit import KositRun, run_kosit_many
@@ -125,8 +147,14 @@ def broken_reports() -> dict[str, bytes]:
     subprocess.run(
         ["docker", "build", "-q", "-t", IMAGE, str(VALIDATOR_DIR)], check=True, capture_output=True, timeout=600
     )
-    runs = run_kosit_many(BROKEN / f"{case['id']}.xml" for case in CASES)
-    return {path.stem: run.report_xml for path, run in runs.items() if isinstance(run, KositRun)}
+    with tempfile.TemporaryDirectory(prefix="nocap-base-") as tmp:
+        bases = [Path(tmp, f"{case['id']}.xml") for case in BASE_CASES]
+        for case, path in zip(BASE_CASES, bases, strict=True):
+            path.write_bytes(generate.build_base(case))
+        runs = run_kosit_many([*(BROKEN / f"{case['id']}.xml" for case in CASES), *bases])
+    reports = {path: run.report_xml for path, run in runs.items() if isinstance(run, KositRun)}
+    broken = {path.stem: raw for path, raw in reports.items() if path.parent == BROKEN}
+    return broken, {path.stem: raw for path, raw in reports.items() if path in bases}
 
 
 @unittest.skipUnless(docker_available(), "Docker is not available")
@@ -153,6 +181,16 @@ class BrokenValidationTest(unittest.TestCase):
                     m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")
                 }
                 self.assertEqual(sorted(errors), expected["errors"])
+
+    def test_the_valid_copy_before_the_mistake_is_accepted_without_any_message(self) -> None:
+        # The proof that a base_edits file breaks only where its one `edits` entry says.
+        reports = {case_id: ET.fromstring(raw) for case_id, raw in base_reports().items()}
+        self.assertEqual(sorted(reports), sorted(case["id"] for case in BASE_CASES))
+        for case_id, report in reports.items():
+            with self.subTest(case_id):
+                self.assertIsNotNone(report.find("rep:assessment/rep:accept", NS))
+                self.assertIsNotNone(report.find("rep:scenarioMatched", NS))
+                self.assertEqual([m.get("code") for m in report.iterfind(".//rep:message", NS)], [])
 
     def test_every_file_gets_the_expected_result_type(self) -> None:
         # Imported here so part 1 of this file stays stdlib only.

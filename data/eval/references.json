@@ -1521,6 +1521,60 @@
       }
     },
     {
+      "id": "BR-IC-02",
+      "sources": [
+        "ubl-intra-community-without-buyer-vat-id"
+      ],
+      "input": {
+        "rule_id": "BR-IC-02",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BG-25",
+          "BT-151",
+          "BT-31",
+          "BT-63",
+          "BT-48"
+        ],
+        "rule_texts": [
+          "[BR-IC-02]-An Invoice that contains an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is \"Intra-community supply\" shall contain the Seller VAT Identifier (BT-31) or the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "both",
+        "de": {
+          "what_is_wrong": "Eine Rechnungsposition hat die Kategorie „Intra-community supply“ (BT-151), aber der Rechnung fehlt die Umsatzsteuer-Identifikationsnummer des Verkäufers (BT-31) oder seines Steuervertreters (BT-63) oder die Umsatzsteuer-Identifikationsnummer des Käufers (BT-48).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Bei dieser Kategorie verlangt die Regel die Umsatzsteuer-Identifikationsnummer von beiden Seiten, Verkäufer und Käufer.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung mit beiden Umsatzsteuer-Identifikationsnummern. Fehlt die des Käufers, nennen Sie dem Absender Ihre Umsatzsteuer-Identifikationsnummer."
+        },
+        "en": {
+          "what_is_wrong": "An invoice line has the VAT category \"intra-community supply\" (BT-151), but the invoice is missing the VAT identifier of the seller (BT-31) or of the seller's tax representative (BT-63), or the buyer's VAT identifier (BT-48).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. With this category, the rule asks for a VAT identifier from both sides, seller and buyer.",
+          "what_to_do": "Ask the sender for a corrected invoice with both VAT identifiers. If the buyer's is missing, give the sender your VAT identifier."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Intra-community supply"
+          ],
+          [
+            "Umsatzsteuer-Identifikationsnummer"
+          ]
+        ],
+        "en": [
+          [
+            "intra-community supply"
+          ],
+          [
+            "VAT identifier"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-O-02",
       "sources": [
         "cii-not-subject-to-vat-with-seller-vat-id",
