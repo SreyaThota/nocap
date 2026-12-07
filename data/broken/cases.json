@@ -927,6 +927,29 @@
       }
     },
     {
+      "id": "zugferd-en16931-zero-rated-line-with-vat-rate",
+      "source": "xrechnung/standard/03.06a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: the same edit as cii-zero-rated-line-with-vat-rate, VAT rate (BT-152) 19 instead of 0 on the one invoice line with VAT category Z (zero rated), the rate of the sample's other lines. Only the line rate changed, so the VAT breakdown and totals still add up",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "<ram:CategoryCode>Z</ram:CategoryCode>\n               <ram:RateApplicablePercent>0.00</ram:RateApplicablePercent>",
+          "replace": "<ram:CategoryCode>Z</ram:CategoryCode>\n               <ram:RateApplicablePercent>19.00</ram:RateApplicablePercent>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-Z-05"
+        ]
+      }
+    },
+    {
       "id": "ubl-invoice-period-end-before-start",
       "source": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
       "why": "Invoicing period end date (BT-74) 14.04.2015, before its start date 20.04.2015 (a typo in the service period)",
