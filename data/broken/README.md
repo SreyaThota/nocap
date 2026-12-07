@@ -69,6 +69,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `zugferd-en16931-intra-community-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.01a CII: 7 edits give a valid ZUGFeRD EN 16931 VAT category K (intra-community supply) invoice, BT-24 changed to the EN 16931 id plus the same 6 as `cii-intra-community-without-buyer-vat-id`; then the same mistake, the buyer VAT identifier (BT-48) removed; same rule, same rule text, reported once per K line | BR-IC-02 |
 | `zugferd-en16931-zero-rated-line-with-vat-rate` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 03.06a CII (VAT category Z (zero rated) on one line): the same edit as `cii-zero-rated-line-with-vat-rate`, the Z line's VAT rate (BT-152) 0.00 -> 19.00; same rule, same rule text | BR-Z-05 |
 | `zugferd-en16931-line-amount-with-three-decimals` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 03.01a CII: the same edit as `cii-line-amount-with-three-decimals`, line 2.1's net amount (BT-131) 13.28 -> 13.284; same rule, same rule text | BR-DEC-23 |
+| `zugferd-en16931-seller-with-two-contacts` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.01a CII: the same edit as `cii-seller-with-two-contacts`, a second seller contact (`DefinedTradeContact`) after the first; same rule, same rule text | CII-SR-455 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
 
 ## VAT categories with a broken file
@@ -93,14 +94,14 @@ The category names are the ones in the official rule texts (`backend/nocap/rule_
 
 ## The six ZUGFeRD PDFs
 
-German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so seven cases also exist as a
+German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so eight cases also exist as a
 PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
 attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
 
 - **Provenance:** the XML is an official KoSIT CII sample (Apache-2.0, see
   `data/samples/SOURCES.md`) with two edits: BT-24 changed from the XRechnung id to
-  `urn:cen.eu:en16931:2017` (the ZUGFeRD / Factur-X EN 16931 profile), and one mistake. Two come
-  from `01.01a-INVOICE_uncefact.xml` with one value made wrong; the reverse-charge one comes from
+  `urn:cen.eu:en16931:2017` (the ZUGFeRD / Factur-X EN 16931 profile), and one mistake. Three come
+  from `01.01a-INVOICE_uncefact.xml`: two with one value made wrong, one with a second seller contact added; the reverse-charge one comes from
   `01.21a-INVOICE_uncefact.xml` (01.01a has no VAT category AE) with the buyer VAT identifier
   removed; the not-subject-to-VAT one comes from `01.04a-INVOICE_uncefact.xml` (the only O
   sample) with a seller VAT identifier added; the intra-community one comes from 01.01a after the

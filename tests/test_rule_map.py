@@ -93,6 +93,7 @@ EXPECTED_REASON = {
     "cii-line-amount-with-three-decimals": "unclassified_rule_error",
     "cii-seller-with-two-contacts": "unclassified_rule_error",
     "zugferd-en16931-line-amount-with-three-decimals": "unclassified_rule_error",
+    "zugferd-en16931-seller-with-two-contacts": "unclassified_rule_error",
     "not-an-invoice": "unknown_document_type",
 }
 

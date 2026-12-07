@@ -1028,6 +1028,29 @@
       }
     },
     {
+      "id": "zugferd-en16931-seller-with-two-contacts",
+      "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: the same edit as cii-seller-with-two-contacts, a second seller contact (DefinedTradeContact: name, phone, e-mail, all placeholders) after the first one. The CII schema allows several, the CII syntax rule CII-SR-455 only one",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "</ram:DefinedTradeContact>",
+          "replace": "</ram:DefinedTradeContact>\n                <ram:DefinedTradeContact>\n                    <ram:PersonName>[Seller second contact]</ram:PersonName>\n                    <ram:TelephoneUniversalCommunication>\n                        <ram:CompleteNumber>+49 1234-5679</ram:CompleteNumber>\n                    </ram:TelephoneUniversalCommunication>\n                    <ram:EmailURIUniversalCommunication>\n                        <ram:URIID>seller-second@email.de</ram:URIID>\n                    </ram:EmailURIUniversalCommunication>\n                </ram:DefinedTradeContact>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "CII-SR-455"
+        ]
+      }
+    },
+    {
       "id": "ubl-invoice-period-end-before-start",
       "source": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
       "why": "Invoicing period end date (BT-74) 14.04.2015, before its start date 20.04.2015 (a typo in the service period)",
