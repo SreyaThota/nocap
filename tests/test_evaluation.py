@@ -89,6 +89,13 @@ NOT_IN_EVAL = {
     "ubl-no-payable-amount": "cvc-complex-type.2.4.b",
     "ubl-amount-without-currency": "cvc-complex-type.4",
 }
+# Broken files whose error is a rule that has a case, but not that case's input: KoSIT's CII rule
+# text differs from the UBL one only in letter case (P2-98, BR-E-10: "VAT Breakdown" vs "VAT
+# breakdown"). A written explanation needs the exact input, so this file gets none (nocap.written);
+# a second case for the same rule id is a later decision, not made here.
+OTHER_WORDING = {
+    "cii-exempt-without-reason": "BR-E-10",
+}
 
 
 def inputs_from(sources: dict[str, bytes]) -> dict[PromptInput, set[str]]:
@@ -167,6 +174,14 @@ class TestSetTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual([i.rule_id for i in inputs_from({name: left_out[name]})], [rule_id])
                 self.assertNotIn(rule_id, {c.input.rule_id for c in CASES})
+        for name, rule_id in OTHER_WORDING.items():
+            with self.subTest(name):
+                [item] = inputs_from({name: sources.pop(name)})
+                [case] = [c for c in CASES if c.input.rule_id == rule_id]
+                self.assertNotEqual(item, case.input)
+                # Only the rule text differs, and only in letter case.
+                self.assertEqual(replace(item, rule_texts=case.input.rule_texts), case.input)
+                self.assertEqual([t.casefold() for t in item.rule_texts], [t.casefold() for t in case.input.rule_texts])
         # The official samples with tolerated errors (all well-formed) share one container.
         for path, run in run_kosit_many(SAMPLES / name for name in TOLERATED_ERRORS).items():
             assert isinstance(run, KositRun), run
@@ -177,7 +192,7 @@ class TestSetTest(unittest.TestCase):
     def test_files_not_in_the_eval_yet_are_real_broken_files(self) -> None:
         cases = json.loads((BROKEN / "cases.json").read_text(encoding="utf-8"))["cases"]
         expected = {c["id"]: c["expected"]["errors"] for c in cases}
-        for name, rule_id in NOT_IN_EVAL.items():
+        for name, rule_id in (NOT_IN_EVAL | OTHER_WORDING).items():
             with self.subTest(name):
                 self.assertEqual(expected[name], [rule_id])
 

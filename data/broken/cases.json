@@ -588,6 +588,24 @@
       }
     },
     {
+      "id": "cii-exempt-without-reason",
+      "source": "xrechnung/standard/02.02a-INVOICE_uncefact.xml",
+      "why": "VAT exemption reason code (BT-121) removed from the VAT breakdown with category E (exempt); the sample has no reason text (BT-120), so neither is left",
+      "edits": [
+        {
+          "find": "                <ram:CategoryCode>E</ram:CategoryCode>\n                <ram:ExemptionReasonCode>VATEX-EU-132-1A</ram:ExemptionReasonCode>\n",
+          "replace": "                <ram:CategoryCode>E</ram:CategoryCode>\n"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-E-10"
+        ]
+      }
+    },
+    {
       "id": "zugferd-en16931-unknown-payment-means-code",
       "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
       "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: payment means type code (BT-81) 999, which is not in the UNCL 4461 code list (58 = SEPA credit transfer)",
