@@ -90,6 +90,7 @@ EXPECTED_REASON = {
     "ubl-zero-rated-line-with-vat-rate": "unclassified_rule_error",
     "cii-zero-rated-line-with-vat-rate": "unclassified_rule_error",
     "ubl-line-amount-with-three-decimals": "unclassified_rule_error",
+    "ubl-line-with-two-notes": "unclassified_rule_error",
     "cii-line-amount-with-three-decimals": "unclassified_rule_error",
     "cii-seller-with-two-contacts": "unclassified_rule_error",
     "zugferd-en16931-line-amount-with-three-decimals": "unclassified_rule_error",

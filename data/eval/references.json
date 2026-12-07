@@ -2150,6 +2150,54 @@
       }
     },
     {
+      "id": "UBL-SR-34",
+      "sources": [
+        "ubl-line-with-two-notes"
+      ],
+      "input": {
+        "rule_id": "UBL-SR-34",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[UBL-SR-34]-Invoice line note shall occur maximum once"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Eine Rechnungsposition enthält mehr als eine Notiz zur Position (Note). Erlaubt ist höchstens eine.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel darf jede Rechnungsposition höchstens eine Notiz enthalten.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jede Rechnungsposition höchstens eine Notiz enthält."
+        },
+        "en": {
+          "what_is_wrong": "An invoice line contains more than one invoice line note (Note). At most one is allowed.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. According to the rule, each invoice line may contain at most one note.",
+          "what_to_do": "Ask the sender for a corrected invoice in which each invoice line contains at most one note."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Notiz"
+          ],
+          [
+            "Rechnungsposition"
+          ]
+        ],
+        "en": [
+          [
+            "note"
+          ],
+          [
+            "invoice line"
+          ]
+        ]
+      }
+    },
+    {
       "id": "cvc-complex-type.2.2",
       "sources": [
         "ubl-german-date-format"

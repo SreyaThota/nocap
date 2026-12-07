@@ -44,6 +44,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-intra-community-without-buyer-vat-id` | 6 edits from 01.01a, because no official XRechnung sample has VAT category K (intra-community supply), give a valid K invoice; then the buyer VAT identifier (BT-48) removed; see below | BR-IC-02 |
 | `ubl-zero-rated-line-with-vat-rate` | From 03.06a (VAT category Z (zero rated) on one line, S 19 on the others): the Z line's VAT rate (BT-152) 0.00 -> 19.00; the breakdown and totals are unchanged and still add up | BR-Z-05 |
 | `ubl-line-amount-with-three-decimals` | From 03.01a (electricity and gas, prices with 4 decimals): invoice line net amount (BT-131) of line 2.1 (gas) 13.28 -> 13.284, the exact 328 kWh x 0.0405 EUR without rounding to cents; totals unchanged, see below | BR-DEC-23, UBL-DT-01 |
+| `ubl-line-with-two-notes` | The first invoice line's note (BT-127) split into two `cbc:Note` where its text already reads as two sentences; the UBL schema allows several, the UBL syntax rule only one. The first file for a UBL syntax rule (UBL-SR) | UBL-SR-34 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |

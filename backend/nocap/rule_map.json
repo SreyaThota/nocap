@@ -358,6 +358,14 @@
       "affects": {},
       "reason": "UBL syntax rule (every amount at most 2 decimals) tied to no single business term."
     },
+    "UBL-SR-34": {
+      "layer": "en16931_syntax",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "UBL syntax rule (an invoice line has at most one cbc:Note, the invoice line note BT-127) tied to no single business term in its text. A second note does not make a mandatory VAT detail missing: in data/broken the line's note text is only split in two, every amount and VAT detail stays as it was. In doubt."
+    },
     "CII-SR-455": {
       "layer": "en16931_syntax",
       "rule_terms": [],

@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-47 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+48 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -947,6 +947,26 @@ Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der jeder Betrag höchstens 2 Nachkommastellen hat. | Ask the sender for a corrected invoice in which every amount has at most 2 decimals. |
 
 Grounded check looks for (one word per group): DE Betrag / Beträge · Nachkommastellen | EN amount · decimals
+
+## UBL-SR-34
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-line-with-two-notes`
+
+**What the model is given**
+
+> [UBL-SR-34]-Invoice line note shall occur maximum once
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Eine Rechnungsposition enthält mehr als eine Notiz zur Position (Note). Erlaubt ist höchstens eine. | An invoice line contains more than one invoice line note (Note). At most one is allowed. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel darf jede Rechnungsposition höchstens eine Notiz enthalten. | NoCap has not yet determined whether this point matters for VAT. According to the rule, each invoice line may contain at most one note. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der jede Rechnungsposition höchstens eine Notiz enthält. | Ask the sender for a corrected invoice in which each invoice line contains at most one note. |
+
+Grounded check looks for (one word per group): DE Notiz · Rechnungsposition | EN note · invoice line
 
 ## cvc-complex-type.2.2
 
