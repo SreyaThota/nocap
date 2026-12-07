@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-46 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+47 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -885,6 +885,26 @@ Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der jedes Datum mit Format 102 als YYYYMMDD geschrieben ist. | Ask the sender for a corrected invoice in which every date with format 102 is written as YYYYMMDD. |
 
 Grounded check looks for (one word per group): DE Datum · YYYYMMDD | EN date · YYYYMMDD
+
+## CII-SR-455
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-seller-with-two-contacts`
+
+**What the model is given**
+
+> [CII-SR-455] - DefinedTradeContact of SellerTradeParty shall exist maximum once
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Die Rechnung enthält für den Verkäufer mehr als einen Kontakt (DefinedTradeContact). Erlaubt ist höchstens einer. | The invoice contains more than one contact (DefinedTradeContact) for the seller. At most one is allowed. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel darf die Rechnung für den Verkäufer höchstens einen Kontakt enthalten. | NoCap has not yet determined whether this point matters for VAT. According to the rule, the invoice may contain at most one contact for the seller. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die für den Verkäufer höchstens einen Kontakt enthält. | Ask the sender for a corrected invoice that contains at most one contact for the seller. |
+
+Grounded check looks for (one word per group): DE Kontakt · Verkäufer | EN contact · seller
 
 ## PEPPOL-EN16931-R054
 

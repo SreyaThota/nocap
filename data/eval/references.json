@@ -2002,6 +2002,54 @@
       }
     },
     {
+      "id": "CII-SR-455",
+      "sources": [
+        "cii-seller-with-two-contacts"
+      ],
+      "input": {
+        "rule_id": "CII-SR-455",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[CII-SR-455] - DefinedTradeContact of SellerTradeParty shall exist maximum once"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Rechnung enthält für den Verkäufer mehr als einen Kontakt (DefinedTradeContact). Erlaubt ist höchstens einer.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel darf die Rechnung für den Verkäufer höchstens einen Kontakt enthalten.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die für den Verkäufer höchstens einen Kontakt enthält."
+        },
+        "en": {
+          "what_is_wrong": "The invoice contains more than one contact (DefinedTradeContact) for the seller. At most one is allowed.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. According to the rule, the invoice may contain at most one contact for the seller.",
+          "what_to_do": "Ask the sender for a corrected invoice that contains at most one contact for the seller."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Kontakt"
+          ],
+          [
+            "Verkäufer"
+          ]
+        ],
+        "en": [
+          [
+            "contact"
+          ],
+          [
+            "seller"
+          ]
+        ]
+      }
+    },
+    {
       "id": "PEPPOL-EN16931-R054",
       "sources": [
         "cii-unknown-currency"

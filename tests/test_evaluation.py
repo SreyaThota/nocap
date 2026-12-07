@@ -4,7 +4,7 @@
    for its source files (offline for the recorded reports; Docker for all broken files and the
    official samples with tolerated errors). No case is missing, none is invented.
 2. The references are honest: each one passes the production guards and its own checks (the
-   self-check is 46/46), stays within the input (no value from an invoice), carries the hand-check
+   self-check is 47/47), stays within the input (no value from an invoice), carries the hand-check
    TODO, and every German text is marked for review.
 3. The checks catch what they claim: a wrong who_should_fix_it, a missing subject word, a verdict, a
    missing language, no answer, a recording for an old prompt, answers for unknown cases.
@@ -133,7 +133,7 @@ def recording(responses: Mapping[str, object], prompt_version: str = PROMPT_VERS
 
 class TestSetTest(unittest.TestCase):
     def test_one_case_per_distinct_input_with_unique_ids(self) -> None:
-        self.assertEqual(len(CASES), 46)
+        self.assertEqual(len(CASES), 47)
         self.assertEqual(len(BY_ID), len(CASES))
         self.assertEqual(len({case.input for case in CASES}), len(CASES))
         self.assertEqual([c.id for c in CASES], sorted(c.id for c in CASES))
@@ -278,7 +278,7 @@ class ScoreTest(unittest.TestCase):
     def test_case_without_answer_counts_as_not_answered(self) -> None:
         scores = score(CASES, {"BR-DE-15": draft("BR-DE-15")})
         self.assertEqual(sum(s.passed for s in scores), 1)
-        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 45)
+        self.assertEqual(sum(s.failed == ("answered",) for s in scores), 46)
 
     def test_report_counts_each_check(self) -> None:
         scores = [
@@ -327,14 +327,14 @@ class RecordingFileTest(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(main([str(old), str(new)]), 0)
         self.assertIn("Skipped: recorded for explain-v0", out.getvalue())
-        self.assertIn("| **all four** | **46/46** |", out.getvalue())
+        self.assertIn("| **all four** | **47/47** |", out.getvalue())
 
     def test_cli_without_arguments_runs_the_self_check(self) -> None:
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(main([]), 0)
         self.assertIn("References scored as answers (self-check)", out.getvalue())
-        self.assertIn("| **all four** | **46/46** |", out.getvalue())
+        self.assertIn("| **all four** | **47/47** |", out.getvalue())
 
 
 class RecordTest(unittest.TestCase):
@@ -720,7 +720,7 @@ class PreviewTest(unittest.TestCase):
         fake = FakeMessages(*[anthropic.APIConnectionError(request=request) for _ in CASES])
         record(fake.create, "claude-opus-5-5", CASES)
         shown = preview(CASES, "claude-opus-5-5")
-        self.assertEqual(len(shown["requests"]), 46)
+        self.assertEqual(len(shown["requests"]), 47)
         self.assertEqual(list(shown["requests"].values()), fake.requests)
         self.assertEqual(list(shown["requests"]), [case.id for case in CASES])
         self.assertEqual(shown["prompt_version"], PROMPT_VERSION)

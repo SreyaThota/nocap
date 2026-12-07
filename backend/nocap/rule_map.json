@@ -358,6 +358,14 @@
       "affects": {},
       "reason": "UBL syntax rule (every amount at most 2 decimals) tied to no single business term."
     },
+    "CII-SR-455": {
+      "layer": "en16931_syntax",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "CII syntax rule (the seller, SellerTradeParty, has at most one DefinedTradeContact) tied to no single business term. A second contact does not make a mandatory VAT detail missing: in data/broken the first contact and every other seller detail stay as they were. In doubt."
+    },
     "BR-DE-18": {
       "layer": "xrechnung",
       "rule_terms": ["BT-20", "BT-115"],
