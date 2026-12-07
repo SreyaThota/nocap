@@ -228,6 +228,18 @@ class BrokenPdfTest(unittest.TestCase):
     def test_there_are_broken_pdfs(self) -> None:
         self.assertEqual(len(PDF_CASES), 8)
 
+    def test_the_readme_counts_the_pdfs_right(self) -> None:
+        # P2-115 added a PDF and left "six" in the heading while the text said seven. The heading
+        # carries no number now; the one number in the section text must be the real count.
+        words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+                 "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+                 "eighteen", "nineteen", "twenty"]  # fmt: skip
+        readme = (BROKEN / "README.md").read_text(encoding="utf-8")
+        headings = [line for line in readme.splitlines() if line.startswith("## ") and "PDF" in line]
+        self.assertEqual(headings, ["## The ZUGFeRD PDFs"])
+        counted = re.findall(r"so (\w+) cases also exist as a\s+PDF", readme)
+        self.assertEqual(counted, [words[len(PDF_CASES)]])
+
     def test_the_extracted_xml_is_the_committed_xml(self) -> None:
         sys.path.insert(0, str(ROOT / "backend"))
         from nocap.formats import detect
