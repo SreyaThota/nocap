@@ -826,7 +826,7 @@ Grounded check looks for (one word per group): DE Befreiung | EN exemption
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-zero-rated-line-with-vat-rate`, `ubl-zero-rated-line-with-vat-rate`
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-zero-rated-line-with-vat-rate`, `ubl-zero-rated-line-with-vat-rate`, `zugferd-en16931-zero-rated-line-with-vat-rate`
 
 Business terms: BG-25, BT-151, BT-152
 
