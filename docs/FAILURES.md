@@ -404,3 +404,11 @@ really is in a test file. I didn't change the file (its edit must stay the same 
 didn't loosen the check for all values.
 Lesson: a value that is also an everyday word is not a leak; make the exception one named word, not a
 weaker rule.
+
+## 2026-12-07 — A German explanation that said more than the rule
+Error: the first German reference text for BR-Z-05 said the zero-rated line's VAT rate was "über 0"
+(above 0). Caught by reading the saved reference back, before it was committed.
+Cause: the rule says the rate must be 0; it does not say the wrong rate is above 0. A negative rate
+breaks the same rule, so the sentence would have been wrong for that file.
+Fixed by: "ein anderer Steuersatz als 0" (a rate other than 0), which is exactly what the rule says.
+Lesson: an explanation may only restate the rule; a paraphrase that narrows it is an invented fact.

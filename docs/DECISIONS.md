@@ -634,3 +634,12 @@ uses K. Each of the 6 edits is needed: leaving one out made the validator reject
 different reason. The valid copy is to be built and checked by a test instead of being committed, so
 the folder keeps holding only broken files and the claim "valid until the VAT id is removed" runs in CI.
 Revisit when: an official XRechnung sample with VAT category K appears; then rebuild from it with one edit.
+
+## 2026-12-07 — The zero-rated (Z) test file has a wrong line rate, not a wrong exemption reason
+Chose: giving the zero-rated line of the official Z sample the 19 % rate of its other lines (BR-Z-05),
+over adding an exemption reason to the Z part of the VAT breakdown (BR-Z-10)
+Because: both edits break exactly one rule, but an exemption reason where none belongs is already
+covered by the standard-rate test file, so it would test the same kind of mistake twice. A rate typed
+into the wrong line is a different, believable slip (a copied line or a template default). Only the
+line rate changes, so the breakdown and totals still add up and the validator reports BR-Z-05 alone.
+Revisit when: real uploads show which Z mistakes actually happen.

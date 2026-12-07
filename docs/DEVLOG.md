@@ -514,3 +514,12 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   from a valid invoice. The valid copy is not committed; the folder holds broken files only. BR-IC-02
   is the first rule of its family in the eval, which now has 43 cases; the most the first model run
   can cost is 0.38 USD on Haiku 5.5 and 15.19 USD on Opus 5.5, the spend stop stays at 0.40 USD.
+- The K test file now also exists as CII and as a ZUGFeRD PDF I generate myself. Both give the same
+  verdicts as the UBL file: the valid copy is accepted with no message, and without the customer's VAT
+  id only BR-IC-02 fails. One surprise: in CII the validator reports BR-IC-02 once per K line (twice
+  here), in UBL once. Same rule text, so no new eval case.
+- A broken file for VAT category Z (zero rated), one edit of the only official Z sample: the
+  zero-rated line gets the 19 % rate of the other lines, like a copied line. The validator rejects it
+  with exactly one rule, BR-Z-05. The eval now has 44 cases; the most the first model run can cost is
+  0.39 USD on Haiku 5.5 and 15.54 USD on Opus 5.5, the spend stop stays at 0.40 USD.
+- Number: 661 tests pass on main (8 known local skips).
