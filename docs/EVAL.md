@@ -254,6 +254,11 @@ category "IGIC" (BR-AF) or "IPSI" (BR-AG), written as code L or M in the XML. No
 data/samples or data/broken uses either code (the VAT category codes in them are AE, E, K, O, S, Z),
 so there is no official file in which one changed value could break them, and no file is planned.
 
+BR-G stays in this table too. Its rule texts are only about invoices with the VAT category "Export
+outside the EU", which the pinned KoSIT schematron checks as code G (`cbc:ID` = 'G' in UBL,
+`ram:CategoryCode` = 'G' in CII). No XML in data/ uses G, and [PROBLEM.md](PROBLEM.md) has no fact
+on who receives such invoices, so no file is planned.
+
 BR, the core EN 16931 rules (mandatory fields such as the invoice number), is still mostly a gap,
 though it now has cases and so is not in the table: a broken file that removes a mandatory field
 can hit the XML schema first (no invoice number in UBL is `cvc-complex-type.2.4.a`, not BR-02), so

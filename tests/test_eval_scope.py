@@ -65,6 +65,16 @@ def error_rules() -> frozenset[str]:
     return frozenset({rule_id for rule_id, rule in rules().items() if flags(rule) & set(ERROR_FLAGS)})
 
 
+@cache
+def vat_category_codes() -> frozenset[str]:
+    """Every VAT category code used by an XML file in data/ (UBL and CII)."""
+    codes: set[str] = set()
+    for path in DATA.rglob("*.xml"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        codes |= set(UBL_VAT_CATEGORY.findall(text)) | set(CII_VAT_CATEGORY.findall(text))
+    return frozenset(codes)
+
+
 def eval_inputs() -> list[str]:
     """The rule id of every eval case's input, one per case (a rule can be two cases)."""
     cases = _load(REFERENCES)["cases"]
@@ -266,10 +276,7 @@ class NoSampleForAFamilyTest(unittest.TestCase):
     with one changed value. The broken README's category names must be the rule texts' own."""
 
     def test_no_sample_uses_igic_or_ipsi(self) -> None:
-        codes: set[str] = set()
-        for path in DATA.rglob("*.xml"):
-            text = path.read_text(encoding="utf-8", errors="replace")
-            codes |= set(UBL_VAT_CATEGORY.findall(text)) | set(CII_VAT_CATEGORY.findall(text))
+        codes = vat_category_codes()
         self.assertTrue(codes, "no VAT category code found in data/")
         self.assertFalse(codes & {"L", "M"})
         text = " ".join(DOC.read_text(encoding="utf-8").split())
@@ -293,6 +300,27 @@ class NoSampleForAFamilyTest(unittest.TestCase):
         all_texts = " ".join(t["text"].lower() for rule in rules().values() for t in texts(rule))
         for name in names:
             self.assertTrue(name.lower() in all_texts, f"not in any rule text: {name}")
+
+
+class NoSampleForExportTest(unittest.TestCase):
+    """EVAL.md says BR-G stays without a case: its rule texts are about "Export outside the EU" (code G
+    in the pinned KoSIT schematron) and no XML in data/ uses G."""
+
+    def test_no_sample_uses_export_outside_the_eu(self) -> None:
+        codes = vat_category_codes()
+        self.assertTrue(codes, "no VAT category code found in data/")
+        self.assertNotIn("G", codes)
+
+    def test_every_br_g_rule_is_about_export_outside_the_eu(self) -> None:
+        ids = [r for r in error_rules() if family(r) == "BR-G"]
+        self.assertEqual(len(ids), 10)
+        for rule_id in ids:
+            self.assertTrue(all('"Export outside the EU"' in t["text"] for t in texts(rules()[rule_id])), rule_id)
+        self.assertIn(
+            "BR-G stays in this table too. Its rule texts are only about invoices with the VAT category "
+            '"Export outside the EU"',
+            " ".join(DOC.read_text(encoding="utf-8").split()),
+        )
 
 
 if __name__ == "__main__":
