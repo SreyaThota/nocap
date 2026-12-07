@@ -199,5 +199,61 @@ class WrittenCoverageTest(unittest.TestCase):
         self.assertIn(f"({len(templates)} templates, {ticked_templates} ticked)", text)
 
 
+class TestSetLineTest(unittest.TestCase):
+    """EVAL.md "Test set": which broken XML files feed the eval, counted from cases.json (one case per
+    XML file, a ZUGFeRD PDF carries the same XML) and the `sources` of references.json. It went stale
+    once (P2-101: "35 of the 37" while the data said 36 of 40)."""
+
+    def setUp(self) -> None:
+        self.text = " ".join(DOC.read_text(encoding="utf-8").split())
+        broken = _load(BROKEN)["cases"]
+        refs = _load(REFERENCES)["cases"]
+        assert isinstance(broken, list) and isinstance(refs, list)
+        self.broken = broken
+        self.refs = refs
+        self.ids = {c["id"] for c in broken}
+        self.sources = {s for c in refs for s in c["sources"]}
+
+    def test_one_case_per_broken_xml_file(self) -> None:
+        on_disk = {p.stem for p in BROKEN.parent.glob("*.xml")}
+        self.assertEqual(on_disk, self.ids)
+
+    def test_broken_files_in_the_eval(self) -> None:
+        in_eval = self.ids & self.sources
+        inputs = [c for c in self.refs if set(c["sources"]) & self.ids]
+        self.assertIn(
+            f"{len(in_eval)} of the {len(self.ids)} broken XML files in [`data/broken`](../data/broken)"
+            f" → {len(inputs)} inputs",
+            self.text,
+        )
+
+    def test_broken_files_left_out(self) -> None:
+        left_out = [c for c in self.broken if c["id"] not in self.sources]
+        no_error = sorted(c["id"] for c in left_out if not c["expected"].get("errors"))
+        with_errors = [c for c in left_out if c["expected"].get("errors")]
+        schema = [c for c in with_errors if not set(c["expected"]["errors"]) & set(rules())]
+        rule_files = [c for c in with_errors if c not in schema]
+        # The sentence names the one rule file left out by its wording; a new one needs a new sentence.
+        self.assertEqual(
+            [(c["id"], c["expected"]["errors"]) for c in rule_files], [("cii-exempt-without-reason", ["BR-E-10"])]
+        )
+        named = " and ".join(f"`{i}`" for i in no_error)
+        self.assertIn(
+            f"of the other {len(left_out)}, {named} has no error and {len(with_errors)} are not in the eval"
+            f" ({len(schema)} schema codes and the CII BR-E-10 wording",
+            self.text,
+        )
+
+    def test_official_samples_line(self) -> None:
+        official = [c for c in self.refs if not set(c["sources"]) & self.ids]
+        self.assertTrue(all(c["input"]["tolerated"] for c in official))
+        self.assertIn(
+            f"the {len({s for c in official for s in c['sources']})} official KoSIT samples with errors"
+            f" KoSIT tolerates → {len(official)} inputs",
+            self.text,
+        )
+        self.assertIn(f"**{len(self.refs)} cases**", self.text)
+
+
 if __name__ == "__main__":
     unittest.main()
