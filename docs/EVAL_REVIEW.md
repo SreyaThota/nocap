@@ -890,7 +890,7 @@ Grounded check looks for (one word per group): DE Datum · YYYYMMDD | EN date ·
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
 
-Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-seller-with-two-contacts`
+Step `business_rules` · category `unclassified` · tolerated: no · from: `cii-seller-with-two-contacts`, `zugferd-en16931-seller-with-two-contacts`
 
 **What the model is given**
 

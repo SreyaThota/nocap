@@ -2004,7 +2004,8 @@
     {
       "id": "CII-SR-455",
       "sources": [
-        "cii-seller-with-two-contacts"
+        "cii-seller-with-two-contacts",
+        "zugferd-en16931-seller-with-two-contacts"
       ],
       "input": {
         "rule_id": "CII-SR-455",
