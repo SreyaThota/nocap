@@ -19,7 +19,7 @@ input that our test files produce. A prompt input is exactly what the model is s
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- 36 of the 40 broken XML files in [`data/broken`](../data/broken) → 38 inputs (some rules fail in several
+- 37 of the 41 broken XML files in [`data/broken`](../data/broken) → 38 inputs (some rules fail in several
   files with the same input, e.g. BR-CO-15 in four); of the other 4, `not-an-invoice` has no error
   and 3 are not in the eval (2 schema codes and the CII BR-E-10 wording, see "What the eval does not
   cover");
@@ -201,7 +201,8 @@ configuration changes and this section doesn't.
   official samples where KoSIT tolerates them.
 - **34 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
   them). Every one of these 34 has an eval case. The last four got theirs on 2026-12-07: BR-O-02 (a
-  seller VAT identifier on an invoice with VAT category O (not subject to VAT)), BR-E-10 (a
+  seller VAT identifier on an invoice with VAT category O (not subject to VAT); a UBL file and its
+  CII twin), BR-E-10 (a
   VAT breakdown with VAT category E (exempt) and no exemption reason) and BR-AE-02 + BR-AE-04 (VAT
   category AE (reverse charge) without the buyer VAT identifier; a UBL file and its CII twin each fail both, see the broken
   README), each from an official sample. The 6 before them (BR-27, BR-29, BR-30, BR-62, BR-CL-14, BR-CL-16) got theirs on 2026-12-06: BR-27, BR-29, BR-30 and BR-62 are the first files for the

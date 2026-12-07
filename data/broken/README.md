@@ -53,6 +53,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-seller-e-address-without-scheme` | Seller electronic address (BT-34) without its `schemeID` | BR-62 |
 | `cii-exempt-without-reason` | From 02.02a CII (VAT category E (exempt) only): the same edit as `ubl-exempt-without-reason`, the VAT exemption reason code (BT-121) removed; the sample has no reason text (BT-120) | BR-E-10 (rule text worded differently from UBL, see below) |
 | `cii-reverse-charge-without-buyer-vat-id` | From 01.21a CII (VAT category AE (reverse charge)): the same edit as `ubl-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text as UBL | BR-AE-02, BR-AE-04 |
+| `cii-not-subject-to-vat-with-seller-vat-id` | From 01.04a CII (VAT category O (not subject to VAT)): the same edit as `ubl-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31, scheme `VA`) `DE123456789` added next to the seller's tax number (BT-32, scheme `FC`); same rule, same rule text as UBL | BR-O-02 |
 | `zugferd-en16931-unknown-payment-means-code` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: payment means code (BT-81) 999, not in UNCL 4461 | BR-CL-16 |
 | `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
 | `not-an-invoice` | Well-formed XML, but not UBL or CII | none, no scenario |
@@ -108,12 +109,13 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   placeholder most official samples use) before it: a sender whose invoice template always prints
   its VAT identifier would send exactly this. One edit, rejected with BR-O-02 only. It was chosen
   over removing the exemption reason (BR-O-10), which would be the same kind of mistake as
-  `ubl-exempt-without-reason`.
+  `ubl-exempt-without-reason`. The CII version of 01.04a gives the same single rule
+  (`cii-not-subject-to-vat-with-seller-vat-id`).
 - **The same rule can be worded differently in UBL and CII.** KoSIT's message for BR-E-10 is
   "A VAT breakdown (BG-23) …" in UBL and "A VAT Breakdown (BG-23) …" in CII; nothing else differs.
   The explanation is built from the exact rule text, so the CII file's error is not the same eval
   case as the UBL one (`OTHER_WORDING` in `tests/test_evaluation.py`). The other rules that both
-  syntaxes hit here (BR-DE-15, BR-DE-16, BR-S-02, BR-CL-04, BR-CO-15, BR-AE-02, BR-AE-04) have the
+  syntaxes hit here (BR-DE-15, BR-DE-16, BR-S-02, BR-CL-04, BR-CO-15, BR-AE-02, BR-AE-04, BR-O-02) have the
   same text in both.
 - **A wrong amount can pass the official check.** BR-S-08 (taxable amount per VAT rate = sum of
   the lines at that rate) only fails when the difference is 1.00 or more: the pinned schematron

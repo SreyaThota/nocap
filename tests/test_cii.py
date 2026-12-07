@@ -217,15 +217,17 @@ class BrokenFilesTest(unittest.TestCase):
         "zugferd-en16931-line-period-end-before-start": {"customization_id": "urn:cen.eu:en16931:2017"},
     }
 
-    # Built from another sample because 01.01a has no VAT category E and no VAT category AE. The
-    # model has no exemption reasons, so the E file must parse exactly like its source; the AE file
-    # differs only where it was edited.
+    # Built from another sample because 01.01a has no VAT category E, AE or O. The model has no
+    # exemption reasons, so the E file must parse exactly like its source; the AE and O files differ
+    # only where they were edited.
     OTHER_SOURCE = {
         "cii-exempt-without-reason": "xrechnung/standard/02.02a-INVOICE_uncefact.xml",
         "cii-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_uncefact.xml",
+        "cii-not-subject-to-vat-with-seller-vat-id": "xrechnung/standard/01.04a-INVOICE_uncefact.xml",
     }
     OTHER_SOURCE_CHANGES: dict[str, dict[str, object]] = {
         "cii-reverse-charge-without-buyer-vat-id": {"buyer.vat_id": None},
+        "cii-not-subject-to-vat-with-seller-vat-id": {"seller.vat_id": "DE123456789"},
     }
 
     def test_every_broken_cii_file_is_covered(self) -> None:
