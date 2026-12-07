@@ -200,7 +200,7 @@ configuration changes and this section doesn't.
 - **33 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
   them). Every one of these 33 has an eval case. The last three got theirs on 2026-12-07: BR-E-10 (a
   VAT breakdown with VAT category E (exempt) and no exemption reason) and BR-AE-02 + BR-AE-04 (VAT
-  category AE (reverse charge) without the buyer VAT identifier; one file fails both, see the broken
+  category AE (reverse charge) without the buyer VAT identifier; a UBL file and its CII twin each fail both, see the broken
   README), each from an official sample. The 6 before them (BR-27, BR-29, BR-30, BR-62, BR-CL-14, BR-CL-16) got theirs on 2026-12-06: BR-27, BR-29, BR-30 and BR-62 are the first files for the
   core BR family; BR-CL-16 (a payment means code not in its code list) comes from one of the two
   broken ZUGFeRD files (BR-30 is the other); BR-CL-14 is a three-letter country code. Their
