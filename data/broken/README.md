@@ -43,7 +43,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `ubl-not-subject-to-vat-with-seller-vat-id` | From 01.04a (VAT category O (not subject to VAT), the only O sample): a seller VAT identifier (BT-31) `DE123456789` added next to the seller's tax number (BT-32); see below | BR-O-02 |
 | `ubl-intra-community-without-buyer-vat-id` | 6 edits from 01.01a, because no official XRechnung sample has VAT category K (intra-community supply), give a valid K invoice; then the buyer VAT identifier (BT-48) removed; see below | BR-IC-02 |
 | `ubl-zero-rated-line-with-vat-rate` | From 03.06a (VAT category Z (zero rated) on one line, S 19 on the others): the Z line's VAT rate (BT-152) 0.00 -> 19.00; the breakdown and totals are unchanged and still add up | BR-Z-05 |
-| `ubl-line-amount-with-three-decimals` | From 03.01a (electricity, prices with 4 decimals): invoice line net amount (BT-131) of line 2.1 13.28 -> 13.284, the exact 328 kWh x 0.0405 EUR without rounding to cents; totals unchanged, see below | BR-DEC-23, UBL-DT-01 |
+| `ubl-line-amount-with-three-decimals` | From 03.01a (electricity and gas, prices with 4 decimals): invoice line net amount (BT-131) of line 2.1 (gas) 13.28 -> 13.284, the exact 328 kWh x 0.0405 EUR without rounding to cents; totals unchanged, see below | BR-DEC-23, UBL-DT-01 |
 | `ubl-truncated` | Closing tag missing, not well-formed XML | generic-error, no scenario |
 | `cii-no-buyer-reference` | Buyer reference (BT-10) removed | BR-DE-15 |
 | `cii-iso-date-format` | Date 2016-04-04 where format 102 needs 20160404 | CII-DT-097 (plus warning BR-TMP-7) |
@@ -60,6 +60,7 @@ exactly the listed error-level rules (warnings and information messages are not 
 | `cii-not-subject-to-vat-with-seller-vat-id` | From 01.04a CII (VAT category O (not subject to VAT)): the same edit as `ubl-not-subject-to-vat-with-seller-vat-id`, a seller VAT identifier (BT-31, scheme `VA`) `DE123456789` added next to the seller's tax number (BT-32, scheme `FC`); same rule, same rule text as UBL | BR-O-02 |
 | `cii-intra-community-without-buyer-vat-id` | From 01.01a CII: the same 6 edits as `ubl-intra-community-without-buyer-vat-id` give a valid VAT category K (intra-community supply) invoice (no official XRechnung sample has K); then the buyer VAT identifier (BT-48, scheme `VA`) removed; same rule, same rule text as UBL, reported once per K line | BR-IC-02 |
 | `cii-zero-rated-line-with-vat-rate` | From 03.06a CII (VAT category Z (zero rated) on one line, S 19 on the others): the same edit as `ubl-zero-rated-line-with-vat-rate`, the Z line's VAT rate (BT-152) 0.00 -> 19.00; same rule, same rule text as UBL | BR-Z-05 |
+| `cii-line-amount-with-three-decimals` | From 03.01a CII: the same edit as `ubl-line-amount-with-three-decimals`, line 2.1's net amount (BT-131) 13.28 -> 13.284; same BR-DEC-23 text as UBL, and no second rule: UBL-DT-01 is a UBL syntax rule and no CII rule is about decimals | BR-DEC-23 |
 | `zugferd-en16931-unknown-payment-means-code` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: payment means code (BT-81) 999, not in UNCL 4461 | BR-CL-16 |
 | `zugferd-en16931-line-period-end-before-start` (`.xml` and `.pdf`) | ZUGFeRD EN 16931: line period (BT-134/135) ends before it starts | BR-30 |
 | `zugferd-en16931-reverse-charge-without-buyer-vat-id` (`.xml` and `.pdf`) | ZUGFeRD EN 16931, from 01.21a CII (VAT category AE (reverse charge)): the same edit as `cii-reverse-charge-without-buyer-vat-id`, the buyer VAT identifier (BT-48) removed; same two rules, same rule text | BR-AE-02, BR-AE-04 |
@@ -170,7 +171,9 @@ attached `factur-x.xml`, read the profile from BT-24, send that XML to KoSIT.
   line: 13.285 and 13.286 also fail BR-CO-10, because the rounded sum is then a cent higher than
   the stated total (BT-106). Whether an unrounded amount breaks a sum rule depends on whether the
   dropped part is under half a cent; 13.284 is the real product, so this file shows the decimals
-  rule on its own.
+  rule on its own. The same edit on the CII version of 03.01a (`cii-line-amount-with-three-decimals`)
+  gives BR-DEC-23 alone: UBL-DT-01 checks the UBL syntax only, and none of the CII rules in the
+  pinned configuration is about the number of decimals.
 - **VAT category K (intra-community supply) needed 6 edits, not one.** No official XRechnung
   sample has K, so the three K files are the only ones more than one edit away from an official
   sample. `cases.json` lists the 6 edits as `base_edits`, each one needed
