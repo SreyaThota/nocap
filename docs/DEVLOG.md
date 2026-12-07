@@ -496,3 +496,15 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   load, so I am not guessing at a cause after one miss: I check again on Monday 14 December, and only
   look for a cause if it misses twice. SECURITY.md gets its "seen working" line only once a scheduled
   run really happened.
+- A table in the broken-files README of which VAT categories have a test file: S, E, AE and O do; Z, K,
+  G, L and M don't, each with the reason. Z turned out to have none, although I had assumed it did; the
+  table follows the files, not my plan. Z has an official sample, so a file is possible; K has no
+  official XRechnung sample at all.
+- A fourth ZUGFeRD PDF test file: the CII "not subject to VAT" file inside a PDF I generate myself.
+  Same rule (BR-O-02), same text, so no new eval case.
+- A test that recomputes the counts in EVAL.md's "Test set" line from the data, after that line had
+  gone stale once. Changing one number in the sentence now fails the suite.
+- Measured whether a VAT category K (intra-community supply) test file is possible without an official
+  sample: a copy of the standard sample needs 6 edits before the validator accepts it as a valid K
+  invoice, and without the customer's VAT id it fails exactly one rule, BR-IC-02. Building it next.
+- Number: 659 tests pass on main (8 known local skips).

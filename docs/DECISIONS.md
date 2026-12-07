@@ -622,3 +622,15 @@ a progress screen.
 Revisit when: real queue times on the live system say the wait is a problem. Then it needs the line
 numbers fixed or left out for schema errors, the file name masked, and the same equality test run
 against the server.
+
+## 2026-12-07 — A test file for intra-community supply (K), even though it is 6 edits from the sample
+Chose: building the K test file from the standard official sample with 6 edits (customer country and
+VAT id, a delivery address, VAT category K at rate 0 with its exemption code, totals), then leaving out
+the customer's VAT id, over having no K file at all
+Because: selling goods to a business in another EU country is everyday for German small businesses,
+and a forgotten customer VAT id is the mistake the rule BR-IC-02 catches; no test file covered any K
+rule. Every other test file is one edit away from an official sample, but no official XRechnung sample
+uses K. Each of the 6 edits is needed: leaving one out made the validator reject the "valid" copy for a
+different reason. The valid copy is to be built and checked by a test instead of being committed, so
+the folder keeps holding only broken files and the claim "valid until the VAT id is removed" runs in CI.
+Revisit when: an official XRechnung sample with VAT category K appears; then rebuild from it with one edit.
