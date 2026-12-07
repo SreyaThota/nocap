@@ -2,11 +2,11 @@
 
 Generated from `backend/` by `python -m nocap.evaluation preview --excerpt ../docs/REQUEST_PREVIEW.md`;
 do not edit by hand (a test checks this file against the code). Nothing has been sent: no key is
-set. `python -m nocap.evaluation preview OUT.json` writes all 44 eval requests in full.
+set. `python -m nocap.evaluation preview OUT.json` writes all 46 eval requests in full.
 
 Every request is one validator error. All of them are the same except for the user message:
 the settings and the system prompt below are sent unchanged every time (a test checks that for
-all 44 eval cases). Model shown: `claude-haiku-5-5`, the default; `NOCAP_MODEL` can change it.
+all 46 eval cases). Model shown: `claude-haiku-5-5`, the default; `NOCAP_MODEL` can change it.
 
 ## Settings, output schema and cache marker (every request)
 
