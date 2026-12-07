@@ -19,7 +19,7 @@ input that our test files produce. A prompt input is exactly what the model is s
 (rule id, step, category, tolerated, business terms, official rule text, or KoSIT's masked message
 for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.py)). The sources:
 
-- 47 of the 51 broken XML files in [`data/broken`](../data/broken) → 42 inputs (some rules fail in several
+- 48 of the 52 broken XML files in [`data/broken`](../data/broken) → 42 inputs (some rules fail in several
   files with the same input, e.g. BR-CO-15 in four); of the other 4, `not-an-invoice` has no error
   and 3 are not in the eval (2 schema codes and the CII BR-E-10 wording, see "What the eval does not
   cover");
@@ -205,7 +205,7 @@ configuration changes and this section doesn't.
 - **38 of 463** error-level rules are triggered by data/broken, the test files (the eval is a subset of
   them). Every one of these 38 has an eval case. The last eight got theirs on 2026-12-07: BR-DEC-23
   and UBL-DT-01 (an invoice line net amount with 3 decimals, quantity x price not rounded to cents;
-  one UBL file, one edit from 03.01a, and its CII twin for BR-DEC-23; the first case for the BR-DEC family), BR-Z-05
+  one UBL file, one edit from 03.01a, and for BR-DEC-23 also its CII twin and a ZUGFeRD EN 16931 PDF of it (plus BT-24); the first case for the BR-DEC family), BR-Z-05
   (VAT rate 19 on an invoice line with VAT category Z (zero rated); a UBL file, its CII twin and a ZUGFeRD EN 16931 PDF, each one edit from
   03.06a, the PDF plus BT-24), BR-IC-02
   (VAT category K (intra-community supply) without the buyer VAT identifier; a UBL file, its CII twin and a ZUGFeRD EN 16931 PDF

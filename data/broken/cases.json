@@ -987,6 +987,29 @@
       }
     },
     {
+      "id": "zugferd-en16931-line-amount-with-three-decimals",
+      "source": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
+      "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: the same edit as cii-line-amount-with-three-decimals, invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 (gas, 328 kWh x 0.0405 EUR), the exact product, not rounded to cents. Totals unchanged, no BR-CO rule fails",
+      "pdf": true,
+      "edits": [
+        {
+          "find": "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>",
+          "replace": "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+        },
+        {
+          "find": "<ram:LineTotalAmount>13.28</ram:LineTotalAmount>",
+          "replace": "<ram:LineTotalAmount>13.284</ram:LineTotalAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DEC-23"
+        ]
+      }
+    },
+    {
       "id": "ubl-invoice-period-end-before-start",
       "source": "xrechnung/standard/01.05a-INVOICE_ubl.xml",
       "why": "Invoicing period end date (BT-74) 14.04.2015, before its start date 20.04.2015 (a typo in the service period)",

@@ -1471,7 +1471,8 @@
       "id": "BR-DEC-23",
       "sources": [
         "cii-line-amount-with-three-decimals",
-        "ubl-line-amount-with-three-decimals"
+        "ubl-line-amount-with-three-decimals",
+        "zugferd-en16931-line-amount-with-three-decimals"
       ],
       "input": {
         "rule_id": "BR-DEC-23",

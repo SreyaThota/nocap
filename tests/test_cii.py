@@ -259,6 +259,7 @@ class BrokenFilesTest(unittest.TestCase):
         "zugferd-en16931-reverse-charge-without-buyer-vat-id": "xrechnung/standard/01.21a-INVOICE_uncefact.xml",
         "zugferd-en16931-not-subject-to-vat-with-seller-vat-id": "xrechnung/standard/01.04a-INVOICE_uncefact.xml",
         "zugferd-en16931-zero-rated-line-with-vat-rate": "xrechnung/standard/03.06a-INVOICE_uncefact.xml",
+        "zugferd-en16931-line-amount-with-three-decimals": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
     }
     OTHER_SOURCE_CHANGES: dict[str, dict[str, object]] = {
         "cii-reverse-charge-without-buyer-vat-id": {"buyer.vat_id": None},
@@ -277,6 +278,10 @@ class BrokenFilesTest(unittest.TestCase):
         },
         "zugferd-en16931-zero-rated-line-with-vat-rate": {
             "lines.2.vat_rate": Decimal("19.00"),
+            "customization_id": "urn:cen.eu:en16931:2017",
+        },
+        "zugferd-en16931-line-amount-with-three-decimals": {
+            "lines.4.net_amount": Decimal("13.284"),
             "customization_id": "urn:cen.eu:en16931:2017",
         },
     }
