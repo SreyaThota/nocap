@@ -92,7 +92,7 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 
 The category names are the ones in the official rule texts (`backend/nocap/rule_texts.json`).
 
-## The six ZUGFeRD PDFs
+## The ZUGFeRD PDFs
 
 German small businesses mostly receive e-invoices as ZUGFeRD PDFs, so eight cases also exist as a
 PDF (`"pdf": true` in `cases.json`). They test NoCap's real path for a PDF upload: find the
