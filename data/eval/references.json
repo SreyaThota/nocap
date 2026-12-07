@@ -1468,6 +1468,56 @@
       }
     },
     {
+      "id": "BR-DEC-23",
+      "sources": [
+        "ubl-line-amount-with-three-decimals"
+      ],
+      "input": {
+        "rule_id": "BR-DEC-23",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-131"
+        ],
+        "rule_texts": [
+          "[BR-DEC-23]-The allowed maximum number of decimals for the Invoice line net amount (BT-131) is 2."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Der Nettobetrag einer Rechnungsposition (BT-131) hat mehr als 2 Nachkommastellen. Erlaubt sind höchstens 2.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel darf der Nettobetrag einer Position höchstens 2 Nachkommastellen haben.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der der Nettobetrag jeder Position höchstens 2 Nachkommastellen hat."
+        },
+        "en": {
+          "what_is_wrong": "The net amount of an invoice line (BT-131) has more than 2 decimals. At most 2 are allowed.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. According to the rule, the net amount of a line may have at most 2 decimals.",
+          "what_to_do": "Ask the sender for a corrected invoice in which every line's net amount has at most 2 decimals."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Nettobetrag"
+          ],
+          [
+            "Nachkommastellen"
+          ]
+        ],
+        "en": [
+          [
+            "net amount"
+          ],
+          [
+            "decimals"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-E-10",
       "sources": [
         "ubl-exempt-without-reason"
@@ -1995,6 +2045,55 @@
           ],
           [
             "tax total"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "UBL-DT-01",
+      "sources": [
+        "ubl-line-amount-with-three-decimals"
+      ],
+      "input": {
+        "rule_id": "UBL-DT-01",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[UBL-DT-01]-Amounts shall be decimal up to two fraction digits"
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Ein Betrag in der Rechnung hat mehr als 2 Nachkommastellen. Beträge dürfen höchstens 2 Nachkommastellen haben.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel gilt für jeden Betrag in der Rechnung, nicht nur für einen bestimmten.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jeder Betrag höchstens 2 Nachkommastellen hat."
+        },
+        "en": {
+          "what_is_wrong": "An amount in the invoice has more than 2 decimals. Amounts may have at most 2 decimals.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule applies to every amount in the invoice, not only to one particular amount.",
+          "what_to_do": "Ask the sender for a corrected invoice in which every amount has at most 2 decimals."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Betrag",
+            "Beträge"
+          ],
+          [
+            "Nachkommastellen"
+          ]
+        ],
+        "en": [
+          [
+            "amount"
+          ],
+          [
+            "decimals"
           ]
         ]
       }

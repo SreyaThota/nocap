@@ -15,14 +15,14 @@ Two answers are needed first, and neither is a technical one:
 - **The key and its spend limit.** The key gets a monthly limit in the Anthropic console. The code
   has its own hard stop too (`--max-usd`, step 4), so the limit is enforced twice.
 - **What may be sent.** [docs/REQUEST_PREVIEW.md](REQUEST_PREVIEW.md) shows one request word for
-  word: no invoice value is in it. Recording sends 44 requests built exactly this way.
+  word: no invoice value is in it. Recording sends 46 requests built exactly this way.
 
-Docker is not needed: recording reads the 44 cases from
+Docker is not needed: recording reads the 46 cases from
 [`data/eval/references.json`](../data/eval/references.json), not from invoices.
 
-What it can cost: recording Haiku 5.5 costs at most **0.39 USD** (an upper bound with every step
+What it can cost: recording Haiku 5.5 costs at most **0.41 USD** (an upper bound with every step
 rounded up, not a measurement: [docs/EVAL.md](EVAL.md), "Before recording"). This page records
-Haiku 5.5 only. Opus 5.5's bound is 15.54 USD; record it only after its own yes.
+Haiku 5.5 only. Opus 5.5's bound is 16.24 USD; record it only after its own yes.
 
 ## Set up once: the Python environment
 
@@ -95,13 +95,13 @@ $out = "..\data\eval\recorded\claude-haiku-5-5-$(Get-Date -Format yyyy-MM-dd).js
 ## 4. Record
 
 ```powershell
-..\.venv\Scripts\python.exe -m nocap.evaluation record --max-usd 0.40 $out
+..\.venv\Scripts\python.exe -m nocap.evaluation record --max-usd 0.41 $out
 ```
 
-44 paid requests, one per case, each answer saved to `$out.partial` the moment it arrives. The
-file gets its real name only when all 44 are in. `--max-usd 0.40` is the hard stop: before each
+46 paid requests, one per case, each answer saved to `$out.partial` the moment it arrives. The
+file gets its real name only when all 46 are in. `--max-usd 0.41` is the hard stop: before each
 request the code adds that request's upper bound to what the recording has cost so far, and stops
-if the sum could pass 0.40. At 0.40 the whole recording always fits, so a stop here means
+if the sum could pass 0.41. At 0.41 the whole recording always fits, so a stop here means
 something is wrong.
 
 ## 5. If it stops halfway
@@ -111,7 +111,7 @@ with `--resume` sends only the missing cases, so no answer is paid twice. In a n
 step 2 and set `$out` to the same name as before (the date of the first try).
 
 ```powershell
-..\.venv\Scripts\python.exe -m nocap.evaluation record --resume --max-usd 0.40 $out
+..\.venv\Scripts\python.exe -m nocap.evaluation record --resume --max-usd 0.41 $out
 ```
 
 If it stopped because of `--max-usd`, don't raise the limit to get past it. That is a new spending
@@ -123,10 +123,10 @@ first.
 When `record` ends (finished, resumed or stopped), it prints one screen, from the logged answers
 only:
 
-- `N of 44 cases recorded with claude-haiku-5-5`: how many answers are kept.
+- `N of 46 cases recorded with claude-haiku-5-5`: how many answers are kept.
 - `outcomes:` how many came back ready, rejected by a guard, invalid output, refused, API error.
 - `cost:` the logged USD. An answer without a price (an API error has no token count) is counted
-  apart, never guessed. This is the real number to compare with the 0.39 USD bound.
+  apart, never guessed. This is the real number to compare with the 0.41 USD bound.
 - `cache tokens:` cache_write and cache_read tokens, summed.
 - `prompt cache:` `seen` or `not seen`. This answers
   [docs/AI.md section 8](AI.md#8-prompt-caching-does-it-actually-happen): with caching, the first
@@ -144,7 +144,7 @@ Offline, no API, the same command CI runs (`make eval` where make is installed):
 ..\.venv\Scripts\python.exe -m nocap.evaluation $out
 ```
 
-The first prints the self-check (must stay 44/44) and every recording in `data/eval/recorded/`; the
+The first prints the self-check (must stay 46/46) and every recording in `data/eval/recorded/`; the
 second only this recording, with every failed case and why.
 
 ## 8. Write it down
@@ -155,7 +155,7 @@ second only this recording, with every failed case and why.
 - [docs/AI.md](AI.md), section 8: replace "expected to, not yet seen" with what the summary showed
   (seen, with the cache_read tokens, or not seen), and keep the numbers next to it.
   `tests/test_ai_doc.py` checks that section, so update it in the same change.
-- Commit the recording itself (it holds model answers to the 44 cases, no invoice data), so CI
+- Commit the recording itself (it holds model answers to the 46 cases, no invoice data), so CI
   scores it on every push.
 
 ## 9. Unload the key

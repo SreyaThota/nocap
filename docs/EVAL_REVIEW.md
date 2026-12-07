@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-44 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+46 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -668,6 +668,28 @@ Business terms: BT-53
 
 Grounded check looks for (one word per group): DE Postleitzahl / PLZ | EN post code / postcode / postal code
 
+## BR-DEC-23
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-line-amount-with-three-decimals`
+
+Business terms: BT-131
+
+**What the model is given**
+
+> [BR-DEC-23]-The allowed maximum number of decimals for the Invoice line net amount (BT-131) is 2.
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Der Nettobetrag einer Rechnungsposition (BT-131) hat mehr als 2 Nachkommastellen. Erlaubt sind höchstens 2. | The net amount of an invoice line (BT-131) has more than 2 decimals. At most 2 are allowed. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel darf der Nettobetrag einer Position höchstens 2 Nachkommastellen haben. | NoCap has not yet determined whether this point matters for VAT. According to the rule, the net amount of a line may have at most 2 decimals. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der der Nettobetrag jeder Position höchstens 2 Nachkommastellen hat. | Ask the sender for a corrected invoice in which every line's net amount has at most 2 decimals. |
+
+Grounded check looks for (one word per group): DE Nettobetrag · Nachkommastellen | EN net amount · decimals
+
 ## BR-E-10
 
 - [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
@@ -885,6 +907,26 @@ Business terms: BT-6
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung und nennen Sie ihm diese Regel und die Währung der Umsatzsteuerbuchung (BT-6). | Ask the sender for a corrected invoice and point them to this rule and the VAT accounting currency (BT-6). |
 
 Grounded check looks for (one word per group): DE Währung · Steuergesamtbetrag | EN currency · tax total
+
+## UBL-DT-01
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-line-amount-with-three-decimals`
+
+**What the model is given**
+
+> [UBL-DT-01]-Amounts shall be decimal up to two fraction digits
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Ein Betrag in der Rechnung hat mehr als 2 Nachkommastellen. Beträge dürfen höchstens 2 Nachkommastellen haben. | An amount in the invoice has more than 2 decimals. Amounts may have at most 2 decimals. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel gilt für jeden Betrag in der Rechnung, nicht nur für einen bestimmten. | NoCap has not yet determined whether this point matters for VAT. The rule applies to every amount in the invoice, not only to one particular amount. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der jeder Betrag höchstens 2 Nachkommastellen hat. | Ask the sender for a corrected invoice in which every amount has at most 2 decimals. |
+
+Grounded check looks for (one word per group): DE Betrag / Beträge · Nachkommastellen | EN amount · decimals
 
 ## cvc-complex-type.2.2
 

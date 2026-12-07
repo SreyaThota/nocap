@@ -78,7 +78,7 @@ class CommittedSheetTest(unittest.TestCase):
 class ContentTest(unittest.TestCase):
     def test_every_case_once_with_input_and_every_text(self) -> None:
         sheet = review_sheet(CASES)
-        self.assertEqual(sheet.count(BOX), 44)
+        self.assertEqual(sheet.count(BOX), 46)
         for case in CASES:
             self.assertEqual(sheet.count(f"\n## {case.id}\n"), 1, case.id)
             for text in case.input.rule_texts:
@@ -96,8 +96,8 @@ class ContentTest(unittest.TestCase):
 
     def test_every_template_once_after_the_cases_with_placeholders_and_a_filled_example(self) -> None:
         sheet = review_sheet(CASES, TEMPLATES)
-        self.assertEqual(sheet.count(BOX), 44 + 6)
-        self.assertIn("44 cases and 6 templates.", sheet)
+        self.assertEqual(sheet.count(BOX), 46 + 6)
+        self.assertIn("46 cases and 6 templates.", sheet)
         last_case = max(sheet.index(f"\n## {c.id}\n") for c in CASES)
         for template in TEMPLATES:
             with self.subTest(template.id):
@@ -168,7 +168,7 @@ class KeepReviewTest(unittest.TestCase):
             out.write_text(reviewed, encoding="utf-8", newline="\n")
             with redirect_stdout(io.StringIO()) as said:
                 self.assertEqual(main([str(out)], refs), 0)
-            self.assertIn("1 of 50 ticked", said.getvalue())
+            self.assertIn("1 of 52 ticked", said.getvalue())
             self.assertIn("checked = BR-DE-3", said.getvalue())
             self.assertEqual(json.loads(refs.read_text(encoding="utf-8"))["checked"], ["BR-DE-3"])
             self.assertEqual(load_references(refs), CASES)  # only the list changed

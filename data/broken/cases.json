@@ -834,6 +834,25 @@
       }
     },
     {
+      "id": "ubl-line-amount-with-three-decimals",
+      "source": "xrechnung/standard/03.01a-INVOICE_ubl.xml",
+      "why": "Invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 of an electricity invoice: 328 kWh x 0.0405 EUR, the exact product, not rounded to cents. Energy prices with 4 decimals make this the line amount a tool that forgets to round would write. Chosen over a 3-decimal copy of a price into a quantity-1 line (02.05a), which is not a calculation. The totals are unchanged and KoSIT rounds the sum of the line amounts before comparing it with them, so no BR-CO rule fails. The UBL syntax rule for amounts (UBL-DT-01) fails next to BR-DEC-23: same mistake, two rules",
+      "edits": [
+        {
+          "find": "<cbc:LineExtensionAmount currencyID=\"EUR\">13.28</cbc:LineExtensionAmount>",
+          "replace": "<cbc:LineExtensionAmount currencyID=\"EUR\">13.284</cbc:LineExtensionAmount>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DEC-23",
+          "UBL-DT-01"
+        ]
+      }
+    },
+    {
       "id": "zugferd-en16931-unknown-payment-means-code",
       "source": "xrechnung/standard/01.01a-INVOICE_uncefact.xml",
       "why": "ZUGFeRD EN 16931 (BT-24 urn:cen.eu:en16931:2017), also as PDF: payment means type code (BT-81) 999, which is not in the UNCL 4461 code list (58 = SEPA credit transfer)",
