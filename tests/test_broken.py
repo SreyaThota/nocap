@@ -77,7 +77,11 @@ class BrokenFilesTest(unittest.TestCase):
         # Only K (intra-community) needs them today; a new one has to be argued, see generate.py.
         self.assertEqual(
             sorted(case["id"] for case in BASE_CASES),
-            ["cii-intra-community-without-buyer-vat-id", "ubl-intra-community-without-buyer-vat-id"],
+            [
+                "cii-intra-community-without-buyer-vat-id",
+                "ubl-intra-community-without-buyer-vat-id",
+                "zugferd-en16931-intra-community-without-buyer-vat-id",
+            ],
         )
         for case in BASE_CASES:
             with self.subTest(case["id"]):
@@ -222,7 +226,7 @@ class BrokenPdfTest(unittest.TestCase):
     """
 
     def test_there_are_broken_pdfs(self) -> None:
-        self.assertEqual(len(PDF_CASES), 4)
+        self.assertEqual(len(PDF_CASES), 5)
 
     def test_the_extracted_xml_is_the_committed_xml(self) -> None:
         sys.path.insert(0, str(ROOT / "backend"))
