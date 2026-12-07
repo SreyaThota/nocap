@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-43 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+44 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -821,6 +821,28 @@ Business terms: BG-23, BT-118, BT-121, BT-120
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung ohne Befreiungsgrund bei der Kategorie „Standard rate“. | Ask the sender for a corrected invoice without an exemption reason for the "standard rate" category. |
 
 Grounded check looks for (one word per group): DE Befreiung | EN exemption
+
+## BR-Z-05
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-zero-rated-line-with-vat-rate`
+
+Business terms: BG-25, BT-151, BT-152
+
+**What the model is given**
+
+> [BR-Z-05]-In an Invoice line (BG-25) where the Invoiced item VAT category code (BT-151) is "Zero rated" the Invoiced item VAT rate (BT-152) shall be 0 (zero).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Eine Rechnungsposition hat die Kategorie „Zero rated“ (BT-151), aber ihr Steuersatz (BT-152) ist nicht 0. Bei dieser Kategorie muss der Steuersatz der Position 0 sein. | An invoice line has the VAT category "zero rated" (BT-151), but its VAT rate (BT-152) is not 0. With this category the line's VAT rate must be 0. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel passen diese Kategorie und ein anderer Steuersatz als 0 nicht zusammen. | NoCap has not yet determined whether this point matters for VAT. According to the rule, this category and a VAT rate other than 0 do not go together. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der Kategorie und Steuersatz dieser Position zusammenpassen. | Ask the sender for a corrected invoice in which this line's category and VAT rate match. |
+
+Grounded check looks for (one word per group): DE Zero rated · Steuersatz | EN zero rated · VAT rate
 
 ## CII-DT-097
 

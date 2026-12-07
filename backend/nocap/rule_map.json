@@ -334,6 +334,14 @@
       "affects": {},
       "reason": "Asks, when an invoice line has VAT category K (intra-community supply), for a seller VAT identifier (BT-31 or BT-63) and the buyer VAT identifier (BT-48). BG-25 / BT-151 are the rule's condition. BT-31 is on the Nr. 2 row, but the rule also fails when only the buyer side (BT-48) is missing, and BT-48 is on no row recorded here, so a failure is not shown to break an unconditional mandatory VAT detail. Same reasoning as BR-AE-02. In doubt."
     },
+    "BR-Z-05": {
+      "layer": "en16931",
+      "rule_terms": ["BG-25", "BT-151", "BT-152"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Asks that an invoice line with VAT category Z (zero rated) has the line VAT rate (BT-152) 0. BG-25 / BT-151 are the rule's condition. BT-152 is on no row recorded here: the table's Nr. 7 and Nr. 8 rows are the breakdown and totals (BT-116, BG-23, BT-110), which can still be right when only a line's rate is wrong, as in data/broken where KoSIT reports this rule alone. In doubt."
+    },
     "BR-DE-18": {
       "layer": "xrechnung",
       "rule_terms": ["BT-20", "BT-115"],
