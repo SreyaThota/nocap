@@ -421,3 +421,12 @@ became a real newline, which JSON strings may not contain.
 Fixed by: making the edit with an editor instead, and for the next file writing the edit script to a
 file first and running it from there.
 Lesson: text full of backslashes doesn't belong in a shell heredoc; the shell is not a text editor.
+
+## 2026-12-07 — Place names in a table that claimed to quote the rules
+Error: the VAT category table in data/broken/README.md said "IGIC (Canary Islands)" and "IPSI (Ceuta
+and Melilla)", right above the sentence "The category names are the ones in the official rule texts".
+Cause: the places were added without checking the rule texts. None of them names a place; they only say
+"IGIC" and "IPSI".
+Fixed by: removing the place names, and a test that every category name in that table appears in
+the official rule texts, so an added name fails CI.
+Lesson: a sentence that says where its words come from has to be checked against that source.
