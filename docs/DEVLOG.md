@@ -490,3 +490,9 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   I generate myself. Same two rules, same text, so no new eval case.
 - Number: 42 of 42 reference explanations pass their own checks; 655 tests pass on main (8 known local
   skips); lint, format and type checks clean.
+- The weekly CI schedule (Mondays 05:17 UTC, dependency audit and image scan) did not start this
+  morning: by 07:43 UTC GitHub had never started a scheduled run of this workflow. A manual run of the
+  same workflow on main passed all 6 jobs. GitHub says scheduled runs can be delayed or dropped under
+  load, so I am not guessing at a cause after one miss: I check again on Monday 14 December, and only
+  look for a cause if it misses twice. SECURITY.md gets its "seen working" line only once a scheduled
+  run really happened.
