@@ -1352,6 +1352,59 @@
       }
     },
     {
+      "id": "BR-E-10",
+      "sources": [
+        "ubl-exempt-without-reason"
+      ],
+      "input": {
+        "rule_id": "BR-E-10",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BG-23",
+          "BT-118",
+          "BT-121",
+          "BT-120"
+        ],
+        "rule_texts": [
+          "[BR-E-10]-A VAT breakdown (BG-23) with VAT Category code (BT-118) \"Exempt from VAT\" shall have a VAT exemption reason code (BT-121) or a VAT exemption reason text (BT-120)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Die Aufschlüsselung für die Kategorie „Exempt from VAT“ (BT-118) nennt keinen Grund für die Steuerbefreiung, weder als Code (BT-121) noch als Text (BT-120).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass eine Aufschlüsselung mit dieser Kategorie einen Befreiungsgrund nennt.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die bei der Kategorie „Exempt from VAT“ einen Befreiungsgrund nennt, als Code oder als Text."
+        },
+        "en": {
+          "what_is_wrong": "The VAT breakdown with the category \"exempt from VAT\" (BT-118) gives no VAT exemption reason, neither as a code (BT-121) nor as text (BT-120).",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule asks that a VAT breakdown with this category gives an exemption reason.",
+          "what_to_do": "Ask the sender for a corrected invoice that gives an exemption reason for the \"exempt from VAT\" category, as a code or as text."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "befreiung"
+          ],
+          [
+            "Exempt"
+          ]
+        ],
+        "en": [
+          [
+            "exemption reason"
+          ],
+          [
+            "exempt"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-S-02",
       "sources": [
         "cii-no-seller-vat-id",

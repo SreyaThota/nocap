@@ -162,7 +162,7 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
   would be unusual, but Claude's tokenizer is not public: hence "expected", not "proven". For the
   output schema, Anthropic adds instructions we can't see. They add tokens; they never remove any.
 - How we will know: every cost-log line, and every answer a recording keeps, holds
-  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 38 eval
+  `cache_write_tokens`, `cache_read_tokens` and `prompt_cache_hit`. A recording sends the 39 eval
   cases one after another, so if caching works, the first case writes and the others read. If both
   numbers are 0 on every line, it doesn't cache, and this section says so.
   [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`record`),
@@ -261,9 +261,9 @@ measurement).
   Sreya's decisions. Until then everything runs against a fake client, and CI never calls the API.
   What would be sent can be read word for word in [`docs/REQUEST_PREVIEW.md`](REQUEST_PREVIEW.md),
   generated from the code; `python -m nocap.evaluation preview OUT.json` (from `backend/`) writes
-  all 38 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
+  all 39 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
   (`preview`)
-- How good the explanations are: the method is ready and runs offline in CI (38
+- How good the explanations are: the method is ready and runs offline in CI (39
   reference explanations, none hand-checked yet, four plain checks per answer, the API-off fallback as baseline), but no
   model has been scored yet. Recording a model needs the key. [`docs/EVAL.md`](EVAL.md),
   section "How a model is measured"; [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
