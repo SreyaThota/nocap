@@ -243,6 +243,11 @@ The five largest with **no case at all**, each with its first rule's official te
 | BR-AF | 10 | [BR-AF-01]-An Invoice that contains an Invoice line (BG-25), a Document level allowance (BG-20) or a Document level charge (BG-21) where the VAT category code (BT-151, BT-95 or BT-102) is "IGIC" shall contain in the VAT breakdown (BG-23) at least one VAT category code (BT-118) equal with "IGIC". |
 | BR-AG | 10 | [BR-AG-01]-An Invoice that contains an Invoice line (BG-25), a Document level allowance (BG-20) or a Document level charge (BG-21) where the VAT category code (BT-151, BT-95 or BT-102) is "IPSI" shall contain in the VAT breakdown (BG-23) at least one VAT category code (BT-118) equal with "IPSI". |
 
+BR-AF and BR-AG will stay in this table. Their rule texts are only about invoices with the VAT
+category "IGIC" (BR-AF) or "IPSI" (BR-AG), written as code L or M in the XML. No sample in
+data/samples or data/broken uses either code (the VAT category codes in them are AE, E, K, O, S, Z),
+so there is no official file in which one changed value could break them, and no file is planned.
+
 BR, the core EN 16931 rules (mandatory fields such as the invoice number), is still mostly a gap,
 though it now has cases and so is not in the table: a broken file that removes a mandatory field
 can hit the XML schema first (no invoice number in UBL is `cvc-complex-type.2.4.a`, not BR-02), so

@@ -85,8 +85,8 @@ standard-rated (S) sample, except `not-an-invoice`, which has no VAT at all.
 | Z, zero rated | BR-Z | yes: `ubl-zero-rated-line-with-vat-rate`, `cii-zero-rated-line-with-vat-rate`, `zugferd-en16931-zero-rated-line-with-vat-rate` | from 03.06a (UBL and CII), the only Z sample |
 | K, intra-community supply | BR-IC | yes (synthetic): `ubl-intra-community-without-buyer-vat-id`, `cii-intra-community-without-buyer-vat-id`, `zugferd-en16931-intra-community-without-buyer-vat-id` | 6 edits from 01.01a (UBL and CII; 7 for the ZUGFeRD PDF, which also changes BT-24): no official XRechnung sample has K, and the only K samples in the repo are FeRD's (E12, X09), which may not be committed (no licence, see the PDF section below) |
 | G, export outside the EU | BR-G | no | no sample in the repo has G |
-| L, IGIC (Canary Islands) | BR-AF | no | no sample in the repo has L |
-| M, IPSI (Ceuta and Melilla) | BR-AG | no | no sample in the repo has M |
+| L, IGIC | BR-AF | no | no sample in the repo has L |
+| M, IPSI | BR-AG | no | no sample in the repo has M |
 
 The category names are the ones in the official rule texts (`backend/nocap/rule_texts.json`).
 
