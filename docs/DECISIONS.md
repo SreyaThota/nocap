@@ -643,3 +643,13 @@ covered by the standard-rate test file, so it would test the same kind of mistak
 into the wrong line is a different, believable slip (a copied line or a template default). Only the
 line rate changes, so the breakdown and totals still add up and the validator reports BR-Z-05 alone.
 Revisit when: real uploads show which Z mistakes actually happen.
+
+## 2026-12-07 — The decimals test file rounds a calculated line amount, not a copied price
+Chose: a line net amount that is quantity x price without rounding (328 kWh x 0.0405 EUR = 13.284 on
+an official electricity invoice), over a price with 3 decimals copied into a quantity-1 line
+Because: a calculated amount is where a real tool forgets to round; a copied price is not a
+calculation. The file fails two rules for one mistake (BR-DEC-23 and the UBL syntax rule UBL-DT-01),
+and I kept both instead of hunting for an edit with one rule, because that is what the validator says
+about this mistake. The CII version fails BR-DEC-23 only, since CII has no syntax rule about
+decimals; its README row says why.
+Revisit when: real uploads show which amounts arrive unrounded.

@@ -412,3 +412,12 @@ Cause: the rule says the rate must be 0; it does not say the wrong rate is above
 breaks the same rule, so the sentence would have been wrong for that file.
 Fixed by: "ein anderer Steuersatz als 0" (a rate other than 0), which is exactly what the rule says.
 Lesson: an explanation may only restate the rule; a paraphrase that narrows it is an invented fact.
+
+## 2026-12-07 — A shell heredoc broke a JSON file
+Error: `json.decoder.JSONDecodeError: Invalid control character at: line 824 column 58` after adding a
+test case to data/broken/cases.json.
+Cause: I wrote the insert through a bash heredoc, and the JSON escape `\n` inside the search text
+became a real newline, which JSON strings may not contain.
+Fixed by: making the edit with an editor instead, and for the next file writing the edit script to a
+file first and running it from there.
+Lesson: text full of backslashes doesn't belong in a shell heredoc; the shell is not a text editor.

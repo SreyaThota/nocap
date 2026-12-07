@@ -523,3 +523,15 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   with exactly one rule, BR-Z-05. The eval now has 44 cases; the most the first model run can cost is
   0.39 USD on Haiku 5.5 and 15.54 USD on Opus 5.5, the spend stop stays at 0.40 USD.
 - Number: 661 tests pass on main (8 known local skips).
+- The zero-rated (Z) test file now also exists as CII and as a ZUGFeRD PDF I generate myself. Both
+  are rejected with exactly BR-Z-05, with the same rule text as UBL, so no new eval case. Z now has a
+  UBL, a CII and a PDF file, like AE, O and K.
+- A first test file for the decimals rules (BR-DEC, 21 rules, none tested before): on an electricity
+  invoice with kWh prices to 4 decimals, one line's net amount is the exact 328 x 0.0405 = 13.284
+  instead of 13.28, the amount a tool that forgets to round would write. The validator rejects it with
+  BR-DEC-23 and the UBL syntax rule for amounts, UBL-DT-01. No total fails, because the validator
+  rounds the sum of the line amounts before comparing it: 13.285 or more would also break BR-CO-10.
+  The eval now has 46 cases; the most the first model run can cost is 0.41 USD on Haiku 5.5 and
+  16.24 USD on Opus 5.5, so the spend stop moved from 0.40 to 0.41 USD.
+- Decided the CII version of that file keeps one rule: CII has no syntax rule about decimals, so it
+  can only fail BR-DEC-23.
