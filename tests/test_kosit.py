@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
+from ci import in_ci  # noqa: E402
+
 from nocap.kosit import IMAGE, KositError, KositReport, KositRun, parse_report, run_kosit, run_kosit_many  # noqa: E402
 
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
@@ -273,9 +275,43 @@ class RunKositManyOfflineTest(unittest.TestCase):
             run_kosit_many([self.a])
 
 
+# One single run is one container: ~6 s per file in CI, ~11 s locally (Docker Desktop), so every
+# broken file would make this test ~10 min locally (P2-122). CI (every push and PR) still compares
+# every file; a local run compares only these files, one per kind of difference the batch could
+# make. File name -> why it is in the set.
+COVERING_SET = {
+    "ubl-truncated.xml": "not well-formed XML: the one allowed difference (the file name in the message)",
+    "not-an-invoice.xml": "well-formed but no scenario matches: KoSIT stops before any rule",
+    "ubl-no-buyer-reference.xml": "UBL schematron reject (BR-DE-15)",
+    "cii-no-seller-vat-id.xml": "CII schematron reject (BR-DE-16, BR-S-02)",
+    "ubl-line-with-two-notes.xml": "UBL syntax rule reject (UBL-SR-34)",
+    "cii-seller-with-two-contacts.xml": "CII syntax rule reject (CII-SR-455)",
+    "zugferd-en16931-unknown-payment-means-code.xml": "ZUGFeRD XML: scenario EN16931 (CII), not XRechnung (BR-CL-16)",
+}
+
+
+def files_to_compare(paths: list[Path], ci: bool) -> list[Path]:
+    """Every file in CI, only the covering set locally."""
+    return paths if ci else [p for p in paths if p.name in COVERING_SET]
+
+
+class FilesToCompareTest(unittest.TestCase):
+    def test_every_covering_file_exists_so_the_local_set_never_shrinks_silently(self) -> None:
+        names = {p.name for p in BROKEN.glob("*.xml")}
+        self.assertEqual(sorted(set(COVERING_SET) - names), [])
+
+    def test_ci_compares_every_file_locally_only_the_covering_set(self) -> None:
+        paths = sorted(BROKEN.glob("*.xml"))
+        self.assertEqual(files_to_compare(paths, ci=True), paths)
+        self.assertEqual(sorted(p.name for p in files_to_compare(paths, ci=False)), sorted(COVERING_SET))
+
+    def test_covering_set_has_the_not_well_formed_file(self) -> None:
+        self.assertEqual([n for n in COVERING_SET if not well_formed(BROKEN / n)], ["ubl-truncated.xml"])
+
+
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class RunKositManyTest(unittest.TestCase):
-    """The batch says exactly what one run per file says, for every broken file."""
+    """The batch says exactly what one run per file says: every broken file in CI, the covering set locally."""
 
     def test_equal_to_run_kosit_for_every_broken_file(self) -> None:
         subprocess.run(
@@ -284,8 +320,12 @@ class RunKositManyTest(unittest.TestCase):
             capture_output=True,
             timeout=600,
         )
-        paths = sorted(BROKEN.glob("*.xml"))
-        self.assertGreaterEqual(len(paths), 10)
+        every = sorted(BROKEN.glob("*.xml"))
+        self.assertGreaterEqual(len(every), 10)
+        ci = in_ci()
+        paths = files_to_compare(every, ci)
+        how = "CI compares all" if ci else "covering set, CI compares all"
+        print(f"\n{len(paths)} of {len(every)} files compared ({how})", file=sys.stderr)
         many = run_kosit_many(paths)
         # The single runs are independent containers; a few at a time keeps this test short.
         with ThreadPoolExecutor(max_workers=4) as pool:
