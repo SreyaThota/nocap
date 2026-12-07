@@ -70,7 +70,7 @@ Each box on the whiteboard, the code that does it, and one test that fails if it
   Default: mask.
 - Why: until Sreya decides what invoice data may go to Anthropic, nothing from the invoice does.
   Two tests check it with the pinned KoSIT validator: no value of a file reaches the prompt input,
-  neither for the 49 broken files [`tests/test_prompt.py`](../tests/test_prompt.py) nor for the 143
+  neither for the 50 broken files [`tests/test_prompt.py`](../tests/test_prompt.py) nor for the 143
   official invoices (86 XRechnung + 57 ZUGFeRD), which carry real-looking names, addresses, IBANs and
   amounts. The second test is stricter than the product: it turns every finding into an input,
   warnings too. [`tests/test_prompt_official.py`](../tests/test_prompt_official.py)
