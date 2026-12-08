@@ -21,6 +21,8 @@ import xml.etree.ElementTree as ET
 from functools import cache
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 BROKEN = ROOT / "data" / "broken"
 VALIDATOR_DIR = ROOT / "validator"
@@ -261,6 +263,7 @@ class BrokenPdfTest(unittest.TestCase):
                 self.assertIsNone(found.problem)
                 self.assertEqual(found.xml, (BROKEN / f"{case['id']}.xml").read_bytes())
 
+    @slow
     @unittest.skipUnless(docker_available(), "Docker is not available")
     def test_the_real_result_path_reports_the_expected_rules(self) -> None:
         sys.path.insert(0, str(ROOT / "backend"))

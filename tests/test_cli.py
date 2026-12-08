@@ -18,6 +18,8 @@ import sys
 import unittest
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 GONE = "no-such-folder"  # relative to backend/, and checked not to exist
@@ -81,6 +83,7 @@ class HelpTest(unittest.TestCase):
         self.assertIn("python -m nocap.evaluation preview [--excerpt] OUT", out)
 
 
+@slow
 class UsageErrorTest(unittest.TestCase):
     def test_one_plain_line_and_exit_2(self) -> None:
         self.assertFalse((BACKEND / GONE).exists())

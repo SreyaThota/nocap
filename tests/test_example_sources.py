@@ -26,6 +26,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -169,6 +171,7 @@ class KositExamplesTest(unittest.TestCase):
         self.assertEqual(r["format"], format_block(d))
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker not running")
 class RecordedReportsAreCurrentTest(unittest.TestCase):
     """The pinned validator, run today, says exactly what the recorded report says."""

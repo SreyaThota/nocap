@@ -19,6 +19,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -145,6 +147,7 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(rule_texts._text(el), "[BR-X] Das Element {name()} muss da sein.")
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class GeneratedFromImageTest(unittest.TestCase):
     broken: dict[Path, KositRun | KositError]

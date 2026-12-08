@@ -17,6 +17,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "validator"))
@@ -123,6 +125,7 @@ class GeneratorTest(unittest.TestCase):
                 schema_names.build(config)
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class GeneratedFromImageTest(unittest.TestCase):
     def test_committed_file_is_what_the_pinned_image_gives(self) -> None:

@@ -11,6 +11,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATOR_DIR = ROOT / "validator"
 FIXTURES = VALIDATOR_DIR / "fixtures"
@@ -60,6 +62,7 @@ def error_codes(report: ET.Element) -> set[str]:
     return {m.attrib["code"] for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")}
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class KositValidatorTest(unittest.TestCase):
     _tmp: tempfile.TemporaryDirectory[str]

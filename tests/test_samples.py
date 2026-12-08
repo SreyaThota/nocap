@@ -15,6 +15,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
 VALIDATOR_DIR = ROOT / "validator"
@@ -60,6 +62,7 @@ class SampleIntegrityTest(unittest.TestCase):
                 self.assertEqual(hashlib.sha256((SAMPLES / name).read_bytes()).hexdigest(), digest)
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class SampleValidationTest(unittest.TestCase):
     reports: dict[str, ET.Element]

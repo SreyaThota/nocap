@@ -24,6 +24,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
@@ -420,6 +422,7 @@ def docker_available() -> bool:
     return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class CreditNoteKositTest(unittest.TestCase):
     """The synthetic credit note is a real one: the pinned KoSIT accepts it as a UBL CreditNote."""

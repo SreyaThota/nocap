@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from ci import in_ci  # noqa: E402
+from ci import in_ci, slow  # noqa: E402
 
 from nocap.kosit import IMAGE, KositError, KositReport, KositRun, parse_report, run_kosit, run_kosit_many  # noqa: E402
 
@@ -309,6 +309,7 @@ class FilesToCompareTest(unittest.TestCase):
         self.assertEqual([n for n in COVERING_SET if not well_formed(BROKEN / n)], ["ubl-truncated.xml"])
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class RunKositManyTest(unittest.TestCase):
     """The batch says exactly what one run per file says: every broken file in CI, the covering set locally."""
