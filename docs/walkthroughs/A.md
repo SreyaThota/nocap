@@ -122,8 +122,8 @@ how many tests ran and, for the fast run, how many slow tests were left to CI.
 - The private task board starts with a "RETIRED 8 Dec 2026" line (it is not in git).
 - docs/BACKLOG.md holds every task that was open on the old board, with its old id.
 - docs/STATUS.md exists, with the command and the real output for every row.
-- `make test-fast` under 3 minutes: **yes while Docker answered normally, not yet proven since.**
-  At 22:47, `python tests\ci.py --fast` printed:
+- `make test-fast` under 3 minutes: **yes.** At 22:47 on 8 Dec, `python tests\ci.py --fast`
+  printed:
 
   ```
   115 s total: 75 s inside tests, 40 s outside them (class/module setup, discovery)
@@ -132,9 +132,14 @@ how many tests ran and, for the fast run, how many slow tests were left to CI.
 
   From about 23:05 Docker Desktop was failing (`docker info` 19 to 25 s, engine pipe errors):
   the same command took 214 s, then 197 s with one Docker error. Section 5 removes most of the
-  `docker info` calls; the quick run still has to be measured again after a Docker Desktop
-  restart.
-- CI green: **not checked yet.** CI runs when the branch is pushed. Locally: ruff check and
+  `docker info` calls. After a Docker Desktop restart (`docker info` 0.6 to 1.9 s), at 00:46 on
+  9 Dec, it printed:
+
+  ```
+  99 s total: 70 s inside tests, 30 s outside them (class/module setup, discovery)
+  708 run, OK, 8 known local skips, 25 slow tests left to CI
+  ```
+- CI green: **not finished when this was written.** It runs on PR #123. Locally: ruff check and
   format clean (117 files), mypy strict clean (92 files).
 - No new file in data/broken/: `git diff --stat main -- data/` prints nothing; data/broken has
   68 tracked files on main and on this branch.
@@ -142,7 +147,7 @@ how many tests ran and, for the fast run, how many slow tests were left to CI.
 
 ## Not done
 
-- CI on this branch (needs a push), and the quick run measured again on a healthy Docker.
+- CI on PR #123: not finished when this was written.
 - The full local run (`make test`, 540 s) has one error on this laptop: the test that runs four
   validator containers at once loses one to Docker ("unexpected EOF"). It is not fixed; see
   [docs/FAILURES.md](../FAILURES.md), 8 Dec. CI runs the same test on Linux, where it passes.
