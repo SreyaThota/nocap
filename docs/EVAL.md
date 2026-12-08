@@ -259,7 +259,8 @@ The five largest with **no case at all**, each with its first rule's official te
 | BR-DE-CVD | 7 | [BR-DE-CVD-01] Das Element {name()} "Contract reference" (BT-12) muss übermittelt werden. |
 | BR-B | 2 | [BR-B-01]-An Invoice where the VAT category code (BT-151, BT-95 or BT-102) is “Split payment” shall be a domestic Italian invoice. |
 
-All five stay in this table, and no file is planned for any of them. Each family's rule texts are
+All five stay in this table. No file is planned for BR-AF, BR-AG, BR-G or BR-B; for BR-DE-CVD a
+measurement is queued (its row). Each family's rule texts are
 only about one kind of invoice; the code or gate is the one the pinned KoSIT schematron checks. The
 test in the last column fails when that fact or the reason changes.
 
@@ -268,7 +269,7 @@ test in the last column fails when that fact or the reason changes.
 | BR-AF | VAT category "IGIC" (code L) | No XML in data/ uses L. | `NoSampleForAFamilyTest` |
 | BR-AG | VAT category "IPSI" (code M) | No XML in data/ uses M. | `NoSampleForAFamilyTest` |
 | BR-G | VAT category "Export outside the EU" (code G: `cbc:ID` = 'G' in UBL, `ram:CategoryCode` = 'G' in CII) | No XML in data/ uses G; [PROBLEM.md](PROBLEM.md) has no fact on who receives such invoices. | `NoSampleForExportTest` |
-| BR-DE-CVD | A CVD invoice: every rule is gated by `$isCVD` (BT-24 = the CVD id below) | Every CVD invoice also carries BR-CL-13 (below). | `NoFileForCvdTest`, `test_br_de_cvd_only_fires_on_cvd_and_br_cl_13_has_no_cvd_scheme` |
+| BR-DE-CVD | A CVD invoice: every rule is gated by `$isCVD` (BT-24 = the CVD id below) | No file yet: BR-CL-13 no longer blocks one (it stays tolerated per scenario, below); a measurement is queued. | `NoFileForCvdTest`, `test_br_de_cvd_only_fires_on_cvd_and_br_cl_13_has_no_cvd_scheme` |
 | BR-B | VAT category "Split payment" (code B: `cbc:ID` = 'B' in UBL, `ram:CategoryCode` = 'B' in CII); BR-B-01: "shall be a domestic Italian invoice" and compares the country codes with 'IT' | No XML in data/ uses B; [PROBLEM.md](PROBLEM.md) has no fact on who receives such invoices. | `NoSampleForSplitPaymentTest`, `test_br_b_only_fails_on_vat_category_b` |
 
 The tests are in [`tests/test_eval_scope.py`](../tests/test_eval_scope.py) (classes) and

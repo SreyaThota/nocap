@@ -298,7 +298,11 @@ class NoFileTableTest(unittest.TestCase):
 
     def test_one_row_per_family_without_a_case_and_no_file_planned(self) -> None:
         self.assertEqual(list(no_file_rows()), [f for f, _ in uncovered_families()[:TOP]])
-        self.assertIn("All five stay in this table, and no file is planned for any of them.", flat_section())
+        self.assertIn(
+            "All five stay in this table. No file is planned for BR-AF, BR-AG, BR-G or BR-B; for BR-DE-CVD a"
+            " measurement is queued (its row).",
+            flat_section(),
+        )
 
     def test_every_named_test_exists(self) -> None:
         rule_map = (ROOT / "tests" / "test_rule_map.py").read_text(encoding="utf-8")
@@ -411,10 +415,10 @@ class NoSampleForSplitPaymentTest(unittest.TestCase):
 
 
 class NoFileForCvdTest(unittest.TestCase):
-    """EVAL.md says BR-DE-CVD stays without a case: every CVD invoice also carries BR-CL-13, which
-    both CVD scenarios lower, so it stays tolerated in a rejected copy (tests/test_tolerated_rules.py
-    shows it with Docker). The schematron half (the $isCVD gate, no 'CVD' in the BR-CL-13 list) is
-    in tests/test_rule_map.py, it needs Docker."""
+    """EVAL.md says BR-DE-CVD has no case yet and BR-CL-13 no longer blocks one: every CVD invoice
+    carries BR-CL-13, which both CVD scenarios lower, so it stays tolerated in a rejected copy
+    (tests/test_tolerated_rules.py shows it with Docker). The schematron half (the $isCVD gate, no
+    'CVD' in the BR-CL-13 list) is in tests/test_rule_map.py, it needs Docker."""
 
     CVD_ID = (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
@@ -446,7 +450,11 @@ class NoFileForCvdTest(unittest.TestCase):
     def test_eval_md_quotes_the_id_and_says_no_file(self) -> None:
         about, why, _ = no_file_rows()["BR-DE-CVD"]
         self.assertEqual(about, "A CVD invoice: every rule is gated by `$isCVD` (BT-24 = the CVD id below)")
-        self.assertEqual(why, "Every CVD invoice also carries BR-CL-13 (below).")
+        self.assertEqual(
+            why,
+            "No file yet: BR-CL-13 no longer blocks one (it stays tolerated per scenario, below);"
+            " a measurement is queued.",
+        )
         text = flat_section()
         note = text[text.index("BR-DE-CVD: the CVD id is") : text.index("BR, the core")]
         self.assertIn(f"`{self.CVD_ID}`", note)
