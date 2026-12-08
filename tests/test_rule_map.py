@@ -330,3 +330,19 @@ class PinnedConfigurationTest(unittest.TestCase):
         in_ubl = {r for r, files in self.texts.items() if r.startswith("BR-DEX-") and xsl.name in files}
         self.assertIn("BR-DEX-03", in_ubl)
         self.assertEqual(set(gated), in_ubl)
+
+    def test_br_b_only_fails_on_vat_category_b(self) -> None:
+        # docs/EVAL.md: "Split payment" is code B in the pinned schematron, BR-B-01 compares with 'IT'.
+        # Each assertion is `not(<breaks> or not(<B is used>))`, so it can only fail when B is used.
+        code_b = {"UBL": "//cac:ClassifiedTaxCategory/cbc:ID = 'B'", "CII": "//ram:CategoryCode ='B'"}
+        for syntax, b in code_b.items():
+            source = next(Path(self._tmp.name).rglob(f"EN16931-{syntax}-validation.xsl")).read_text(encoding="utf-8")
+            for rule_id in ("BR-B-01", "BR-B-02"):
+                with self.subTest(f"{syntax} {rule_id}"):
+                    end = source.index(f'id="{rule_id}"')
+                    test = re.findall(r'<xsl:if test="([^"]*)"', source[:end])[-1]
+                    self.assertTrue(test.startswith("not(") and test.endswith(")))"), test)
+                    guard = test.rsplit(" or (not(", 1)[1]
+                    self.assertIn(b, guard)
+                    self.assertEqual(set(re.findall(r"= ?'(\w+)'", guard)), {"B"})
+                    self.assertEqual("'IT'" in test, rule_id == "BR-B-01")

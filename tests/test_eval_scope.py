@@ -334,6 +334,37 @@ class NoSampleForExportTest(unittest.TestCase):
         )
 
 
+class NoSampleForSplitPaymentTest(unittest.TestCase):
+    """EVAL.md says BR-B stays without a case: its rule texts are about "Split payment" (code B in the
+    pinned KoSIT schematron, checked in tests/test_rule_map.py with Docker) and no XML in data/ uses B."""
+
+    def test_no_sample_uses_split_payment(self) -> None:
+        codes = vat_category_codes()
+        self.assertTrue(codes, "no VAT category code found in data/")
+        self.assertNotIn("B", codes)
+
+    def test_problem_md_has_no_split_payment_fact(self) -> None:
+        text = (ROOT / "docs" / "PROBLEM.md").read_text(encoding="utf-8").lower()
+        for word in ("split payment", "italian", "italy", "italien"):
+            self.assertNotIn(word, text)
+
+    def test_every_br_b_rule_is_about_split_payment(self) -> None:
+        ids = sorted(r for r in error_rules() if family(r) == "BR-B")
+        self.assertEqual(ids, ["BR-B-01", "BR-B-02"])
+        # The official texts mix curly and straight quotes around the name, so match the words only.
+        for rule_id in ids:
+            self.assertTrue(all("Split payment" in t["text"] for t in texts(rules()[rule_id])), rule_id)
+        self.assertTrue(all("domestic Italian invoice" in t["text"] for t in texts(rules()["BR-B-01"])))
+        text = " ".join(DOC.read_text(encoding="utf-8").split())
+        self.assertIn(
+            'BR-B stays in this table too. Both of its rule texts are only about invoices with the VAT category "Split'
+            ' payment"',
+            text,
+        )
+        self.assertIn('"shall be a domestic Italian invoice"', text)
+        self.assertIn("so no file is planned.", text[text.index("BR-B stays") : text.index("BR, the core")])
+
+
 class NoFileForCvdTest(unittest.TestCase):
     """EVAL.md says BR-DE-CVD stays without a case: every CVD invoice also carries BR-CL-13, which
     KoSIT tolerates in the official samples but not in a rejected copy. The schematron half (the
