@@ -889,6 +889,42 @@
       }
     },
     {
+      "id": "ubl-no-seller-name",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Seller name (BT-27, cbc:RegistrationName in cac:PartyLegalEntity) removed, one deletion of an optional element: the UBL schema makes it optional and cac:PartyLegalEntity keeps its other children, so the file is schema-valid and only BR-06 fails. A deletion and not an emptied value: an empty element also fails PEPPOL-EN16931-R008",
+      "edits": [
+        {
+          "find": "\n                <cbc:RegistrationName>[Seller name]</cbc:RegistrationName>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-06"
+        ]
+      }
+    },
+    {
+      "id": "ubl-no-buyer-name",
+      "source": "xrechnung/standard/01.01a-INVOICE_ubl.xml",
+      "why": "Buyer name (BT-44) removed: the buyer's cac:PartyLegalEntity, which holds only cbc:RegistrationName, deleted as a whole, one deletion of an optional element. The UBL schema makes it optional, so the file is schema-valid and only BR-07 fails. The whole element and not only the name: an emptied cac:PartyLegalEntity, like an empty value, also fails PEPPOL-EN16931-R008",
+      "edits": [
+        {
+          "find": "\n            <cac:PartyLegalEntity>\n                <cbc:RegistrationName>[Buyer name]</cbc:RegistrationName>\n            </cac:PartyLegalEntity>",
+          "replace": ""
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-07"
+        ]
+      }
+    },
+    {
       "id": "cii-line-amount-with-three-decimals",
       "source": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
       "why": "The same edit as ubl-line-amount-with-three-decimals on the CII version of 03.01a: invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 (gas, 328 kWh x 0.0405 EUR), the exact product, not rounded to cents. Totals unchanged, no BR-CO rule fails. Only BR-DEC-23 fails: the second rule of the UBL file, UBL-DT-01, is a UBL syntax rule and the CII rules have none about decimals",

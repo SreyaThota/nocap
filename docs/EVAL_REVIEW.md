@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-49 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+51 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -21,6 +21,50 @@ When every box is ticked, `hand_checked_by` in references.json and EVAL.md can n
 The templates at the end are for schema and XML errors with the API off: one text per error
 code, with the element or type names the validator printed filled in. Same three checks, for
 every name that could be filled in; the filled example shows one.
+
+## BR-06
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-no-seller-name`
+
+Business terms: BT-27
+
+**What the model is given**
+
+> [BR-06]-An Invoice shall contain the Seller name (BT-27).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | In der Rechnung fehlt der Name des Verkäufers (BT-27). | The seller name (BT-27) is missing from the invoice. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass jede Rechnung den Namen des Verkäufers enthält. | NoCap has not yet determined whether this point matters for VAT. The rule says every invoice must contain the seller name. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die den Namen des Verkäufers enthält. | Ask the sender for a corrected invoice that includes the seller name. |
+
+Grounded check looks for (one word per group): DE Name · Verkäufer | EN seller · name
+
+## BR-07
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-no-buyer-name`
+
+Business terms: BT-44
+
+**What the model is given**
+
+> [BR-07]-An Invoice shall contain the Buyer name (BT-44).
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | In der Rechnung fehlt der Name des Käufers (BT-44). | The buyer name (BT-44) is missing from the invoice. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass jede Rechnung den Namen des Käufers enthält. | NoCap has not yet determined whether this point matters for VAT. The rule says every invoice must contain the buyer name. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, die den Namen des Käufers enthält. | Ask the sender for a corrected invoice that includes the buyer name. |
+
+Grounded check looks for (one word per group): DE Name · Käufer | EN buyer · name
 
 ## BR-27
 

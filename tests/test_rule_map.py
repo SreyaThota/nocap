@@ -92,6 +92,8 @@ EXPECTED_REASON = {
     "ubl-line-amount-with-three-decimals": "unclassified_rule_error",
     "ubl-line-with-two-notes": "unclassified_rule_error",
     "ubl-extension-subline-without-vat": "unclassified_rule_error",
+    "ubl-no-seller-name": "unclassified_rule_error",
+    "ubl-no-buyer-name": "unclassified_rule_error",
     "cii-line-amount-with-three-decimals": "unclassified_rule_error",
     "cii-seller-with-two-contacts": "unclassified_rule_error",
     "zugferd-en16931-line-amount-with-three-decimals": "unclassified_rule_error",

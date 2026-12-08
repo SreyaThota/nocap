@@ -390,6 +390,22 @@
       "affects": {},
       "reason": "XRechnung rule on the Skonto format inside BT-20 payment terms. BT-20 is not in the table and BT-115 appears only on the conditional Endrechnung row. BMF 2026 Rn. 23 (L-18) speaks of EN 16931 core rules only, so we do not call it 'other' without a source."
     },
+    "BR-06": {
+      "layer": "en16931",
+      "rule_terms": ["BT-27"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Asks for the Seller name (BT-27). BT-27 is on none of the rows read into this map (the seller rows hold the address), but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18. In doubt."
+    },
+    "BR-07": {
+      "layer": "en16931",
+      "rule_terms": ["BT-44"],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "Asks for the Buyer name (BT-44). BT-44 is on none of the rows read into this map (the buyer rows hold the address), but the map does not hold every row of the table, so 'not in the map' is not 'not a mandatory detail' and we do not use L-18. In doubt."
+    },
     "BR-27": {
       "layer": "en16931",
       "rule_terms": ["BT-146"],

@@ -4,6 +4,106 @@
   "checked": [],
   "cases": [
     {
+      "id": "BR-06",
+      "sources": [
+        "ubl-no-seller-name"
+      ],
+      "input": {
+        "rule_id": "BR-06",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-27"
+        ],
+        "rule_texts": [
+          "[BR-06]-An Invoice shall contain the Seller name (BT-27)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt der Name des Verkäufers (BT-27).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass jede Rechnung den Namen des Verkäufers enthält.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die den Namen des Verkäufers enthält."
+        },
+        "en": {
+          "what_is_wrong": "The seller name (BT-27) is missing from the invoice.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule says every invoice must contain the seller name.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the seller name."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Name"
+          ],
+          [
+            "Verkäufer"
+          ]
+        ],
+        "en": [
+          [
+            "seller"
+          ],
+          [
+            "name"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BR-07",
+      "sources": [
+        "ubl-no-buyer-name"
+      ],
+      "input": {
+        "rule_id": "BR-07",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [
+          "BT-44"
+        ],
+        "rule_texts": [
+          "[BR-07]-An Invoice shall contain the Buyer name (BT-44)."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "In der Rechnung fehlt der Name des Käufers (BT-44).",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Die Regel verlangt, dass jede Rechnung den Namen des Käufers enthält.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, die den Namen des Käufers enthält."
+        },
+        "en": {
+          "what_is_wrong": "The buyer name (BT-44) is missing from the invoice.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. The rule says every invoice must contain the buyer name.",
+          "what_to_do": "Ask the sender for a corrected invoice that includes the buyer name."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Name"
+          ],
+          [
+            "Käufer"
+          ]
+        ],
+        "en": [
+          [
+            "buyer"
+          ],
+          [
+            "name"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-27",
       "sources": [
         "ubl-negative-item-price"

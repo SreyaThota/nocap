@@ -239,6 +239,9 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-exemption-reason-on-standard-rate": {},  # exemption reasons are not in the model
         "ubl-malformed-skonto": {},  # payment terms are not in the model
         "ubl-no-buyer-city": {"buyer.city": None},
+        # Only the legal name (BT-27, BT-44) goes; the seller trading name (BT-28) stays.
+        "ubl-no-seller-name": {"seller.name": None},
+        "ubl-no-buyer-name": {"buyer.name": None},
         "ubl-negative-item-price": {"lines.1.price": Decimal("-26.07")},
         "ubl-buyer-country-three-letters": {"buyer.country": "DEU"},
         "ubl-no-payable-amount": {"totals.payable": None},
