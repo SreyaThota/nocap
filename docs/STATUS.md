@@ -39,6 +39,13 @@ Claude API call has been made yet.
 | Quick local run | `python tests\ci.py --fast` (`make test-fast`) | 116 s | 708 run, OK, 8 known local skips, 25 slow tests left to CI |
 | Full run, as CI runs it | `python tests\ci.py` (`make test`) | 540 s | 707 OK, 1 error, 8 known local skips |
 
+Both times are from about 22:45 to 23:00, while Docker answered normally. From about 23:05 Docker
+Desktop started failing on this laptop (`docker info` took 19 to 25 s instead of about 1 s, and
+the engine pipe dropped connections): two quick runs then took 214 s and 197 s, and the second
+lost the validator image build to the same Docker errors. Since then, `docker info` is asked once
+per run instead of about 20 times. The quick run still needs to be measured again after a Docker
+Desktop restart, to confirm it stays under 3 minutes.
+
 - The 8 known local skips are the tests that need `make` (not installed on Windows) and a time
   zone database. `tests/ci.py` allows exactly these, locally only; in CI every skip fails.
 - The 1 error in the full run is the test that runs four validator containers at once: Docker
