@@ -30,6 +30,9 @@ here once, with its old id, so nothing is lost.
 - P2-26: moved to Phase F. Record the eval against the real model (cost cap set before the run).
 - P4-01: moved to Phase C. A ceiling for explanations that keep failing, decided together with
   the upload rate limits.
+- Found in Phase A, moved to Phase C: four validator containers at once made Docker lose one on
+  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The worker gets a limit on
+  parallel validator runs and one retry on exit 125.
 
 ## Frontend (moved to Phase D)
 
@@ -55,3 +58,10 @@ here once, with its old id, so nothing is lost.
 - P0-02: docs/STORY.md in her own words.
 - P0-03 and P1-11: 3 to 5 interviews, written up in docs/USER_RESEARCH.md.
 - P0-04: a native German speaker to review the UI strings, before Phase D ends.
+
+## Found in Phase A
+
+- frozen: on Windows, `write_json` in `backend/nocap/evaluation.py` failed once in a test with
+  `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
+  It passed on the next run. A short retry would make it safe; it matters once real recordings
+  are written (Phase F).

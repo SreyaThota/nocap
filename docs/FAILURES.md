@@ -446,3 +446,17 @@ so it grew with every broken file I added: 595 s locally, and in CI 316 s, more 
 of the test the batching had sped up.
 Fixed by: locally it compares 7 named files, one per kind of difference; CI still compares all.
 Lesson: a test whose cost grows with the test data needs its time watched like any other cost.
+
+## 2026-12-08 — Four validator containers at once, and Docker lost one
+Error: `validator wrote no report (exit 125): ... msg="error waiting for container: unexpected EOF"`
+in the test that compares the batch run with one run per file. That test starts four validator
+containers at a time. It failed twice on 8 Dec (22:29 and 22:41), the second time with only that
+test running; it had passed at 20:42 the same day. Two validator containers from earlier runs
+(28 Nov and 8 Dec) were still in the state "Created", so it has happened before without being seen.
+Cause: not found yet. Docker Desktop's VM has 8 GB, and each container is a Java process with no
+memory limit, so four at once is the first suspect. One container at a time has not failed.
+Fixed by: nothing yet. The test now runs in CI (Linux), where it passes, and in the full local run,
+not in test-fast. The API worker in Phase C runs validators for real uploads, so it gets a limit on
+parallel containers and one retry on exit 125 (docs/BACKLOG.md).
+Lesson: a flaky container is a production bug that showed up in a test first. Write it down the
+first time, not the third.
