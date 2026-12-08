@@ -10,11 +10,30 @@ NoCap helps small German businesses and freelancers understand the e-invoices th
 
 ## What works today
 
-- `python -m nocap.result FILE` (run from backend/ with the project's own Python environment, see [docs/FIRST_RUN.md](docs/FIRST_RUN.md); another Python can crash) checks one XRechnung (UBL or CII) or ZUGFeRD PDF with the official KoSIT validator (running in Docker) and prints the full result. KoSIT alone decides valid or invalid. [docs/DEMO.md](docs/DEMO.md) shows three real runs.
-- Plain-language explanations of each error (German and English) are built and tested, but only against a fake model: no real Claude API call has been made yet. Without a key, every error is shown with the validator's own message, and the check still finishes.
-- Not built yet: the web app, accounts, uploads in the browser, export.
+The same list as [docs/STATUS.md](docs/STATUS.md), which gives the command that proves each line and its real output. A test keeps the two in step. "Fake model only" means built and tested against recorded or made-up model answers: no real Claude API call has been made yet.
 
-How the AI part works and what is still unproven: [docs/AI.md](docs/AI.md). Evaluation: [docs/EVAL.md](docs/EVAL.md). Dev log: [docs/DEVLOG.md](docs/DEVLOG.md).
+| Feature | Works? |
+|---|---|
+| Format detection: XRechnung UBL, XRechnung CII, ZUGFeRD PDF and its profile | yes |
+| Reading a UBL invoice into one invoice model | yes |
+| Reading a CII invoice (also inside a ZUGFeRD PDF) into the same model | yes |
+| Valid or invalid, decided by the official KoSIT validator in Docker | yes |
+| Checking one file from the command line | yes |
+| Hints: overdue, due before issue, possible duplicate | yes |
+| Explanation of each error in German and English | fake model only |
+| Without an API key: every error keeps the validator's own message | yes |
+| Cost, tokens and time logged for every model call | fake model only |
+| Explanation cache | yes |
+| API contract (OpenAPI) | written, no server |
+| API server | no |
+| Web app | no |
+| Live deployment | no |
+| Own ML model | no |
+| CI on every push: lint, types, audit, secret scan, image scan, all tests | yes |
+
+Try one check yourself: [docs/FIRST_RUN.md](docs/FIRST_RUN.md). Three real runs, with their output: [docs/DEMO.md](docs/DEMO.md).
+
+How the AI part works and what is still unproven: [docs/AI.md](docs/AI.md). Evaluation: [docs/EVAL.md](docs/EVAL.md). Dev log: [docs/DEVLOG.md](docs/DEVLOG.md). What comes next: [docs/BACKLOG.md](docs/BACKLOG.md).
 
 The full README, with why I started, a live demo and results, comes once there is something real to show.
 
@@ -22,6 +41,20 @@ The full README, with why I started, a live demo and results, comes once there i
 
 ```bash
 git config core.hooksPath .githooks
+```
+
+Tests need Python 3.12 and Docker. `make venv` installs exactly the locked packages; then:
+
+```bash
+make test-fast   # the quick local run, under 3 minutes: tests marked slow are left to CI
+make test        # every test, as CI runs them
+```
+
+Windows has no make. The same in PowerShell, with the venv that [docs/FIRST_RUN.md](docs/FIRST_RUN.md) sets up:
+
+```powershell
+.venv\Scripts\python tests\ci.py --fast
+.venv\Scripts\python tests\ci.py
 ```
 
 ## License
