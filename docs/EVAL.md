@@ -274,6 +274,12 @@ rejects the copy, BR-CL-13 is no longer marked tolerated (that mark only exists 
 report), so it would show as a second full error the sender cannot fix, and the eval would learn
 to explain it. No file is planned.
 
+BR-B stays in this table too. Both of its rule texts are only about invoices with the VAT category
+"Split payment", which the pinned KoSIT schematron checks as code B (`cbc:ID` = 'B' in UBL,
+`ram:CategoryCode` = 'B' in CII); BR-B-01 says such an invoice "shall be a domestic Italian invoice"
+and compares the country codes with 'IT'. No XML in data/ uses B, and [PROBLEM.md](PROBLEM.md) has
+no fact on who receives such invoices, so no file is planned.
+
 BR, the core EN 16931 rules (mandatory fields such as the invoice number), is still mostly a gap,
 though it now has cases and so is not in the table: a broken file that removes a mandatory field
 can hit the XML schema first (no invoice number in UBL is `cvc-complex-type.2.4.a`, not BR-02), so
