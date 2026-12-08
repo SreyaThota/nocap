@@ -367,8 +367,9 @@ class NoSampleForSplitPaymentTest(unittest.TestCase):
 
 class NoFileForCvdTest(unittest.TestCase):
     """EVAL.md says BR-DE-CVD stays without a case: every CVD invoice also carries BR-CL-13, which
-    KoSIT tolerates in the official samples but not in a rejected copy. The schematron half (the
-    $isCVD gate, no 'CVD' in the BR-CL-13 list) is in tests/test_rule_map.py, it needs Docker."""
+    both CVD scenarios lower, so it stays tolerated in a rejected copy (tests/test_tolerated_rules.py
+    shows it with Docker). The schematron half (the $isCVD gate, no 'CVD' in the BR-CL-13 list) is
+    in tests/test_rule_map.py, it needs Docker."""
 
     CVD_ID = (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
@@ -390,11 +391,21 @@ class NoFileForCvdTest(unittest.TestCase):
                 self.assertIn(f">{self.CVD_ID}</", xml)
                 self.assertIn('listID="CVD"', xml)
 
+    def test_both_cvd_scenarios_lower_br_cl_13(self) -> None:
+        scenarios = json.loads((ROOT / "backend" / "nocap" / "tolerated_rules.json").read_text(encoding="utf-8"))
+        cvd = {name: rules for name, rules in scenarios["scenarios"].items() if " CVD " in name}
+        self.assertEqual(len(cvd), 3)  # UBL Invoice, UBL CreditNote, CII
+        self.assertTrue(all("BR-CL-13" in rules for rules in cvd.values()))
+        self.assertEqual([n for n, rules in scenarios["scenarios"].items() if "BR-CL-13" in rules], list(cvd))
+
     def test_eval_md_quotes_the_id_and_says_no_file(self) -> None:
         text = " ".join(DOC.read_text(encoding="utf-8").split())
         self.assertIn("BR-DE-CVD stays in this table too.", text)
         self.assertIn(f"`{self.CVD_ID}`", text)
-        self.assertIn("No file is planned.", text[text.index("BR-DE-CVD stays") :])
+        paragraph = text[text.index("BR-DE-CVD stays") : text.index("BR-B stays")]
+        self.assertIn("Both CVD scenarios in the pinned scenarios.xml lower BR-CL-13", paragraph)
+        self.assertIn("stays marked tolerated when KoSIT rejects the copy", paragraph)
+        self.assertIn("No file is planned.", paragraph)
 
 
 if __name__ == "__main__":
