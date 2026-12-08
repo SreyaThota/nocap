@@ -366,6 +366,14 @@
       "affects": {},
       "reason": "UBL syntax rule (an invoice line has at most one cbc:Note, the invoice line note BT-127) tied to no single business term in its text. A second note does not make a mandatory VAT detail missing: in data/broken the line's note text is only split in two, every amount and VAT detail stays as it was. In doubt."
     },
+    "BR-DEX-03": {
+      "layer": "xrechnung",
+      "rule_terms": [],
+      "category": "unclassified",
+      "category_source": null,
+      "affects": {},
+      "reason": "XRechnung Extension rule (a sub invoice line, BG-DEX-01, has exactly one VAT information, BG-DEX-06); it only fires on the extension (BT-24 = the extension id). It names no core business term, and a sub line is a breakdown of its invoice line, which keeps its own VAT category and rate: in data/broken only the sub line's VAT information goes, the invoice line, breakdown and totals stay as they were. In doubt."
+    },
     "CII-SR-455": {
       "layer": "en16931_syntax",
       "rule_terms": [],

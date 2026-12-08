@@ -566,6 +566,12 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   still compares every file on every push and pull request, so the gate did not get weaker.
 - EVAL.md now says why export outside the EU (BR-G) has no test file, and a test checks that no XML
   in the repo uses that VAT category.
+- Built: the first test file for the XRechnung Extension rules. It is the official extension sample
+  04.02a with one deletion: the first sub invoice line loses its VAT information. The validator
+  rejects it for exactly one rule, BR-DEX-03. A test reads the extension id out of the pinned rules
+  and checks that every BR-DEX rule only runs when an invoice declares it, so a normal XRechnung
+  never gets these errors. The eval has 49 cases now; the full local run after it: 672 tests,
+  901 s.
 - Decided: the XRechnung Extension rules (BR-DEX) get a test file from one deletion in an official
   extension sample; the CVD rules (BR-DE-CVD) get a "no file" line instead (both below).
 - Number: that one test went from 595 s to 48-72 s locally. The whole local run took 547 s right

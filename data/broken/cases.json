@@ -871,6 +871,24 @@
       }
     },
     {
+      "id": "ubl-extension-subline-without-vat",
+      "source": "xrechnung/extension/04.02a-INVOICE_ubl.xml",
+      "why": "An XRechnung Extension invoice (BT-24 = urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0): the first sub invoice line ('Hose Bernhard ws UKD') loses its VAT information (cac:ClassifiedTaxCategory, BG-DEX-06). The UBL schema makes it optional, so the file is schema-valid and only BR-DEX-03 fails. BR-DEX rules only fire on the extension: every one is gated by that BT-24 id in the pinned schematron, so a standard XRechnung never gets them. 04.02a was chosen because KoSIT accepts it with no error-level rule; 05.01a was not used, its copies also carry the BR-CO-16 that KoSIT tolerates in the original",
+      "edits": [
+        {
+          "find": "<cbc:Name>Hose Bernhard ws UKD</cbc:Name>\n        <cac:ClassifiedTaxCategory>\n          <cbc:ID>S</cbc:ID>\n          <cbc:Percent>19</cbc:Percent>\n          <cac:TaxScheme>\n            <cbc:ID>VAT</cbc:ID>\n          </cac:TaxScheme>\n        </cac:ClassifiedTaxCategory>",
+          "replace": "<cbc:Name>Hose Bernhard ws UKD</cbc:Name>"
+        }
+      ],
+      "expected": {
+        "assessment": "reject",
+        "scenario_matched": true,
+        "errors": [
+          "BR-DEX-03"
+        ]
+      }
+    },
+    {
       "id": "cii-line-amount-with-three-decimals",
       "source": "xrechnung/standard/03.01a-INVOICE_uncefact.xml",
       "why": "The same edit as ubl-line-amount-with-three-decimals on the CII version of 03.01a: invoice line net amount (BT-131) 13.284 instead of 13.28 on line 2.1 (gas, 328 kWh x 0.0405 EUR), the exact product, not rounded to cents. Totals unchanged, no BR-CO rule fails. Only BR-DEC-23 fails: the second rule of the UBL file, UBL-DT-01, is a UBL syntax rule and the CII rules have none about decimals",

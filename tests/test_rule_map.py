@@ -91,6 +91,7 @@ EXPECTED_REASON = {
     "cii-zero-rated-line-with-vat-rate": "unclassified_rule_error",
     "ubl-line-amount-with-three-decimals": "unclassified_rule_error",
     "ubl-line-with-two-notes": "unclassified_rule_error",
+    "ubl-extension-subline-without-vat": "unclassified_rule_error",
     "cii-line-amount-with-three-decimals": "unclassified_rule_error",
     "cii-seller-with-two-contacts": "unclassified_rule_error",
     "zugferd-en16931-line-amount-with-three-decimals": "unclassified_rule_error",
@@ -157,7 +158,7 @@ class MethodTest(unittest.TestCase):
     def test_layer_matches_the_rule_id(self) -> None:
         for rule_id, e in RULES.items():
             with self.subTest(rule_id):
-                if rule_id.startswith(("BR-DE-", "PEPPOL-")):
+                if rule_id.startswith(("BR-DE-", "BR-DEX-", "PEPPOL-")):
                     self.assertEqual(e["layer"], "xrechnung")
                 elif rule_id.startswith(("CII-", "UBL-")):
                     self.assertEqual(e["layer"], "en16931_syntax")
@@ -297,3 +298,35 @@ class PinnedConfigurationTest(unittest.TestCase):
                 assert codes is not None
                 self.assertIn("ZZZ", codes.group(1).split())
                 self.assertNotIn("CVD", codes.group(1).split())
+
+    def test_br_dex_only_fires_on_the_extension_id_the_broken_readme_quotes(self) -> None:
+        # data/broken/README.md says no standard XRechnung ever gets a BR-DEX error (P2-127). The
+        # schematron builds the id with concat() and a version variable, so rebuild it from those.
+        xsl = next(Path(self._tmp.name).rglob("XRechnung-UBL-validation.xsl"))
+        source = xsl.read_text(encoding="utf-8")
+        version = re.search(r"<xsl:variable name=\"XR-MAJOR-MINOR-VERSION\" select=\"'([^']+)'\"/>", source)
+        gate = re.search(
+            r"<xsl:variable name=\"isExtension\" select=\"exists\(/ubl:Invoice/cbc:CustomizationID"
+            r"\[text\(\) = concat\((.*?)\) \]",
+            source,
+        )
+        assert version is not None and gate is not None
+        parts = [p.strip() for p in gate.group(1).split(",")]
+        extension_id = "".join(version.group(1) if p == "$XR-MAJOR-MINOR-VERSION" else p.strip("'") for p in parts)
+        self.assertTrue(extension_id.endswith("#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"))
+        readme = (ROOT / "data" / "broken" / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"BT-24 = `{extension_id}`", readme)
+        built = (ROOT / "data" / "broken" / "ubl-extension-subline-without-vat.xml").read_text(encoding="utf-8")
+        self.assertIn(f"<cbc:CustomizationID>{extension_id}</cbc:CustomizationID>", built)
+        # Every template that can report a BR-DEX rule only matches when $isExtension holds.
+        gated = []
+        for template in source.split("<xsl:template ")[1:]:
+            ids = re.findall(r'id="(BR-DEX-\d+)"', template)
+            if not ids:
+                continue
+            contexts = re.findall(r'<xsl:attribute name="context">([^<]*)</xsl:attribute>', template)
+            self.assertTrue(contexts and all("$isExtension" in c for c in contexts), (ids, contexts))
+            gated += ids
+        in_ubl = {r for r, files in self.texts.items() if r.startswith("BR-DEX-") and xsl.name in files}
+        self.assertIn("BR-DEX-03", in_ubl)
+        self.assertEqual(set(gated), in_ubl)

@@ -4,7 +4,7 @@ Generated from `data/eval/references.json` by `python -m nocap.review_sheet ../d
 (run in `backend/`); do not edit the text by hand, only the boxes (a test checks the rest against
 the references). Regenerating keeps every tick whose case did not change, and every note.
 
-48 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
+49 cases and 6 templates. For each case, read what the model is given, then the reference answer, and tick
 the box only if all three hold:
 
 1. **Correct:** the answer says what this rule text (or message) says, no more and no less.
@@ -689,6 +689,26 @@ Business terms: BT-131
 | what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der der Nettobetrag jeder Position höchstens 2 Nachkommastellen hat. | Ask the sender for a corrected invoice in which every line's net amount has at most 2 decimals. |
 
 Grounded check looks for (one word per group): DE Nettobetrag · Nachkommastellen | EN net amount · decimals
+
+## BR-DEX-03
+
+- [ ] Checked: correct for this rule, nothing invented, who_should_fix_it right
+
+Step `business_rules` · category `unclassified` · tolerated: no · from: `ubl-extension-subline-without-vat`
+
+**What the model is given**
+
+> [BR-DEX-03] Eine Sub Invoice Line (BG-DEX-01) muss genau eine "SUB INVOICE LINE VAT INFORMATION" (BG-DEX-06) enthalten.
+
+**who_should_fix_it:** `sender`
+
+| | Deutsch | English |
+|---|---|---|
+| what_is_wrong | Eine Unterposition (Sub Invoice Line, BG-DEX-01) enthält keine oder mehr als eine Umsatzsteuerangabe (BG-DEX-06). Verlangt ist genau eine. | A sub invoice line (BG-DEX-01) contains no VAT information (BG-DEX-06), or more than one. Exactly one is required. |
+| why_it_matters | NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel muss jede Unterposition genau eine Umsatzsteuerangabe enthalten. | NoCap has not yet determined whether this point matters for VAT. According to the rule, each sub invoice line must contain exactly one VAT information. |
+| what_to_do | Bitten Sie den Absender um eine korrigierte Rechnung, in der jede Unterposition genau eine Umsatzsteuerangabe enthält. | Ask the sender for a corrected invoice in which each sub invoice line contains exactly one VAT information. |
+
+Grounded check looks for (one word per group): DE Unterposition · Umsatzsteuerangabe | EN sub invoice line · VAT information
 
 ## BR-E-10
 
