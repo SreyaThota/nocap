@@ -7,12 +7,16 @@ test's source, so renaming a test or rewording its skip shows up here instead of
 """
 
 import io
+import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import ci
 
 TESTS = Path(__file__).resolve().parent
+ROOT = TESTS.parent
+SLOW = "test_x.Expensive.test_one"
 MAKE = "test_makefile.RootMakefileTest.test_eval_scores_offline_from_backend"
 TZ = "test_result_cli.BerlinTodayTest.test_equals_the_time_zone_database_every_hour"
 
@@ -135,6 +139,78 @@ class SlowestTestsTest(unittest.TestCase):
         result.collectedDurations = [("test_x.T.test_a", 2.0), ("test_x.T.test_b", 3.0)]
         line = ci.time_split(result, 12.0)
         self.assertEqual(line, "12 s total: 5 s inside tests, 7 s outside them (class/module setup, discovery)")
+
+
+class FastRunTest(unittest.TestCase):
+    """test-fast: slow tests may skip locally with --fast, never in a full run and never in CI."""
+
+    def test_fast_only_with_nocap_fast_1_and_never_in_ci(self) -> None:
+        for env, expected in [
+            ({}, False),
+            ({"NOCAP_FAST": "0"}, False),
+            ({"NOCAP_FAST": "1"}, True),
+            ({"NOCAP_FAST": "1", "CI": "true"}, False),
+        ]:
+            with self.subTest(env=env):
+                self.assertIs(ci.fast_run(env), expected)
+
+    def test_slow_skips_are_allowed_in_a_fast_run_and_counted(self) -> None:
+        result = fake_result(10, {SLOW: ci.SLOW_REASON, MAKE: ci.KNOWN_LOCAL_SKIPS[MAKE]})
+        self.assertEqual(
+            ci.verdict(result, ci=False, fast=True),
+            (0, ["10 run, OK, 1 known local skips, 1 slow tests left to CI"]),
+        )
+
+    def test_a_slow_skip_fails_a_full_local_run(self) -> None:
+        code, lines = ci.verdict(fake_result(10, {SLOW: ci.SLOW_REASON}), ci=False)
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[-1], "10 run, FAILED: 0 failures, 0 errors, 1 skips not allowed")
+
+    def test_a_slow_skip_fails_in_ci_even_with_fast(self) -> None:
+        code, lines = ci.verdict(fake_result(10, {SLOW: ci.SLOW_REASON}), ci=True, fast=True)
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[0], f"NOT ALLOWED IN CI, skipped: {SLOW}: {ci.SLOW_REASON}")
+
+    def test_a_fast_run_still_fails_on_another_skip(self) -> None:
+        code, lines = ci.verdict(fake_result(10, {SLOW: "Docker is not available"}), ci=False, fast=True)
+        self.assertEqual(code, 1)
+
+    def test_slow_marks_a_whole_class_so_its_setup_does_not_run(self) -> None:
+        calls: list[str] = []
+
+        def define() -> type[unittest.TestCase]:
+            @ci.slow
+            class Expensive(unittest.TestCase):
+                @classmethod
+                def setUpClass(cls) -> None:
+                    calls.append("setUpClass")
+
+                def test_a(self) -> None:
+                    calls.append("test_a")
+
+            return Expensive
+
+        with mock.patch.dict(os.environ, {"NOCAP_FAST": "1", "CI": ""}):
+            fast_class = define()
+        result = unittest.TestResult()
+        unittest.defaultTestLoader.loadTestsFromTestCase(fast_class).run(result)
+        self.assertEqual(calls, [])
+        self.assertEqual([reason for _, reason in result.skipped], [ci.SLOW_REASON])
+
+        with mock.patch.dict(os.environ, {"NOCAP_FAST": "", "CI": ""}):
+            full_class = define()
+        unittest.defaultTestLoader.loadTestsFromTestCase(full_class).run(unittest.TestResult())
+        self.assertEqual(calls, ["setUpClass", "test_a"])
+
+    def test_main_rejects_unknown_arguments(self) -> None:
+        with mock.patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(ci.main(["--fastest"]), 2)
+        self.assertEqual(err.getvalue(), "usage: python tests/ci.py [--fast]\n")
+
+    def test_makefile_runs_the_same_runner(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("test:\n\t.venv/bin/python tests/ci.py\n", makefile)
+        self.assertIn("test-fast:\n\t.venv/bin/python tests/ci.py --fast\n", makefile)
 
 
 class KnownListIsRealTest(unittest.TestCase):
