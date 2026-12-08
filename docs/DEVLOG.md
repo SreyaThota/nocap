@@ -568,6 +568,8 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   in the repo uses that VAT category.
 - Decided: the XRechnung Extension rules (BR-DEX) get a test file from one deletion in an official
   extension sample; the CVD rules (BR-DE-CVD) get a "no file" line instead (both below).
-- Number: local test run from 1314 s to 547 s (measured before and after the change).
+- Number: that one test went from 595 s to 48-72 s locally. The whole local run took 547 s right
+  after the change, but 1239 s in a second run on a busier laptop, so the total depends a lot on
+  the machine (setup alone went from 254 s to 526 s between the two).
 - Open question: should a rule the official samples are accepted with still count as a full error
   when the same invoice is rejected for something else?
