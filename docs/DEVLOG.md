@@ -571,7 +571,12 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   rejects it for exactly one rule, BR-DEX-03. A test reads the extension id out of the pinned rules
   and checks that every BR-DEX rule only runs when an invoice declares it, so a normal XRechnung
   never gets these errors. The eval has 49 cases now; the full local run after it: 672 tests,
-  901 s.
+  901 s. With the CVD and split payment notes on top: 680 tests, 625 s.
+- EVAL.md now says why the CVD rules (BR-DE-CVD) and split payment (BR-B) have no test file. CVD:
+  every correct CVD invoice already breaks BR-CL-13, because the code list that rule checks has no
+  "CVD", so any broken copy would also report a rule the sender can't fix. Split payment: both rule
+  texts are about VAT category B, which BR-B-01 ties to Italian invoices, and no file in the repo
+  uses B. Tests read both facts out of the pinned validator rules.
 - Decided: the XRechnung Extension rules (BR-DEX) get a test file from one deletion in an official
   extension sample; the CVD rules (BR-DE-CVD) get a "no file" line instead (both below).
 - Number: that one test went from 595 s to 48-72 s locally. The whole local run took 547 s right
