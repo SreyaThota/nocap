@@ -270,3 +270,30 @@ class PinnedConfigurationTest(unittest.TestCase):
                     for text in sorted(texts):
                         named += [t for t in kosit._business_terms(text) if t not in named]
                 self.assertEqual(sorted(named), sorted(e["rule_terms"]))
+
+    def test_br_de_cvd_only_fires_on_cvd_and_br_cl_13_has_no_cvd_scheme(self) -> None:
+        # docs/EVAL.md: every CVD invoice carries BR-CL-13, so no single-rule BR-DE-CVD file exists.
+        resources = Path(self._tmp.name)
+        for xsl in sorted(resources.rglob("XRechnung-*-validation.xsl")):
+            with self.subTest(xsl.name):
+                source = xsl.read_text(encoding="utf-8")
+                gated = []
+                for template in source.split("<xsl:template ")[1:]:
+                    ids = re.findall(r'id="(BR-DE-CVD-[\w-]+)"', template)
+                    if not ids:
+                        continue
+                    contexts = re.findall(r'<xsl:attribute name="context">([^<]*)</xsl:attribute>', template)
+                    self.assertTrue(contexts and all("$isCVD" in c for c in contexts), (ids, contexts))
+                    gated += ids
+                in_file = {r for r, files in self.texts.items() if r.startswith("BR-DE-CVD-") and xsl.name in files}
+                self.assertEqual(len(in_file), 7)
+                self.assertEqual(set(gated), in_file)
+        for xsl in sorted(resources.rglob("EN16931-*-validation.xsl")):
+            with self.subTest(xsl.name):
+                template = next(
+                    t for t in xsl.read_text(encoding="utf-8").split("<xsl:template ") if 'id="BR-CL-13"' in t
+                )
+                codes = re.search(r"contains\(' (AA AB [A-Z0-9 ]+) '", template)
+                assert codes is not None
+                self.assertIn("ZZZ", codes.group(1).split())
+                self.assertNotIn("CVD", codes.group(1).split())

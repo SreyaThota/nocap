@@ -14,12 +14,17 @@ BR-DE-CVD-06-a -> BR-DE-CVD, PEPPOL-EN16931-R054 -> PEPPOL-EN16931.
 
 import json
 import re
+import sys
 import unittest
 from collections import Counter
 from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+
+from test_samples import TOLERATED_ERRORS  # noqa: E402  (pinned against the real validator there)
+
 DOC = ROOT / "docs" / "EVAL.md"
 RULE_TEXTS = ROOT / "backend" / "nocap" / "rule_texts.json"
 REFERENCES = ROOT / "data" / "eval" / "references.json"
@@ -327,6 +332,38 @@ class NoSampleForExportTest(unittest.TestCase):
             '"Export outside the EU"',
             " ".join(DOC.read_text(encoding="utf-8").split()),
         )
+
+
+class NoFileForCvdTest(unittest.TestCase):
+    """EVAL.md says BR-DE-CVD stays without a case: every CVD invoice also carries BR-CL-13, which
+    KoSIT tolerates in the official samples but not in a rejected copy. The schematron half (the
+    $isCVD gate, no 'CVD' in the BR-CL-13 list) is in tests/test_rule_map.py, it needs Docker."""
+
+    CVD_ID = (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+        "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
+    )
+    SAMPLES = ("technical-cases/cvd/02.01a-cvd_INVOICE_ubl.xml", "technical-cases/cvd/02.01a-cvd_INVOICE_uncefact.xml")
+
+    def test_seven_error_rules_and_one_asks_for_the_cvd_scheme(self) -> None:
+        ids = [r for r in error_rules() if family(r) == "BR-DE-CVD"]
+        self.assertEqual(len(ids), 7)
+        self.assertTrue(all("'CVD'" in t["text"] for t in texts(rules()["BR-DE-CVD-03"])))
+        self.assertTrue(all("UNTDID 7143" in t["text"] for t in texts(rules()["BR-CL-13"])))
+
+    def test_both_official_cvd_samples_are_cvd_invoices_that_tolerate_br_cl_13(self) -> None:
+        for name in self.SAMPLES:
+            with self.subTest(name):
+                self.assertEqual(TOLERATED_ERRORS[name], {"BR-CL-13"})
+                xml = (DATA / "samples" / "xrechnung" / name).read_text(encoding="utf-8")
+                self.assertIn(f">{self.CVD_ID}</", xml)
+                self.assertIn('listID="CVD"', xml)
+
+    def test_eval_md_quotes_the_id_and_says_no_file(self) -> None:
+        text = " ".join(DOC.read_text(encoding="utf-8").split())
+        self.assertIn("BR-DE-CVD stays in this table too.", text)
+        self.assertIn(f"`{self.CVD_ID}`", text)
+        self.assertIn("No file is planned.", text[text.index("BR-DE-CVD stays") :])
 
 
 if __name__ == "__main__":

@@ -259,6 +259,17 @@ outside the EU", which the pinned KoSIT schematron checks as code G (`cbc:ID` = 
 `ram:CategoryCode` = 'G' in CII). No XML in data/ uses G, and [PROBLEM.md](PROBLEM.md) has no fact
 on who receives such invoices, so no file is planned.
 
+BR-DE-CVD stays in this table too. Its 7 rules only fire on a CVD invoice: in the pinned KoSIT
+schematron each one is gated by `$isCVD`, true only when BT-24 is
+`urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9`.
+BR-DE-CVD-03 asks for an item classification identifier (BT-158) with the scheme identifier 'CVD',
+and BR-CL-13 wants that scheme identifier from the UNTDID 7143 list, which in the pinned schematron
+has no 'CVD'. So both official CVD samples (02.01a, UBL and CII) are accepted with BR-CL-13 as a
+tolerated error, and a copy of either with one BR-DE-CVD mistake still has BR-CL-13. Once KoSIT
+rejects the copy, BR-CL-13 is no longer marked tolerated (that mark only exists in an accepted
+report), so it would show as a second full error the sender cannot fix, and the eval would learn
+to explain it. No file is planned.
+
 BR, the core EN 16931 rules (mandatory fields such as the invoice number), is still mostly a gap,
 though it now has cases and so is not in the table: a broken file that removes a mandatory field
 can hit the XML schema first (no invoice number in UBL is `cvc-complex-type.2.4.a`, not BR-02), so
