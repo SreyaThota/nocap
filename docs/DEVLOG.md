@@ -584,3 +584,13 @@ Written in my voice. Entries are curated from the team log and checked by me; no
   the machine (setup alone went from 254 s to 526 s between the two).
 - Open question: should a rule the official samples are accepted with still count as a full error
   when the same invoice is rejected for something else?
+- Fixed: an error the official validator tolerates for one kind of invoice is now marked
+  "tolerated" per rule, read from the validator's own configuration file (scenarios.xml), not only
+  when the whole file is accepted. Before, a rejected CVD invoice showed BR-CL-13 as a full error the
+  sender can't fix, and its headline said NoCap had not classified the problem. The validator's
+  report says "error" even for such a rule; only its config lists, per kind of invoice, which rules
+  are lowered. That list is generated from the pinned image and a test checks it still matches.
+- Number: 4 rejected copies of official samples now get the right headline; on all 142 XML files
+  in data/ the flags did not change. The full local run after it: 697 tests.
+- Decided: the reason for "no CVD test file" is gone with this fix, so a measurement of which CVD
+  rule one deletion would break comes next, after the five planned core-rule files.
