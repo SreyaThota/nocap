@@ -690,3 +690,15 @@ the general rule BR-CL-13 (the code list it checks has no "CVD"), and the valida
 accepts it anyway. So every broken CVD copy also reports BR-CL-13, a rule the sender can't fix, and
 the eval would have to explain it.
 Revisit when: the way tolerated rules are shown in a rejected result changes.
+
+## 2026-12-08 — "Tolerated" is decided per rule, from the validator's own configuration
+Chose: an error is marked tolerated when the matched validator scenario lowers its rule
+(`customLevel` in the pinned scenarios.xml), over "every error in an accepted report" (before) and
+over a list of rules taken from the official samples
+Because: the validator's report says "error" even for a rule it tolerates, so the old rule lost the
+mark as soon as anything else in the same invoice was wrong. The sample list would not know the
+kind of invoice: it would also have tolerated BR-CO-16 on a normal XRechnung, where only the
+Extension scenario lowers it. Reading the validator's own config keeps it the only source of truth,
+and it never changes accept or reject.
+Revisit when: the pinned validator configuration is updated (the test that compares the list to the
+image fails first).
