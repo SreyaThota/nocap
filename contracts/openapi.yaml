@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.5
+  version: 0.1.6
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -1066,7 +1066,11 @@ components:
           enum: [error, warning, information]
         tolerated:
           type: boolean
-          description: True for an error KoSIT accepts anyway ("Fehler derzeit toleriert").
+          description: >
+            True for an error whose rule the matched KoSIT scenario lowers (customLevel warning or information
+            in the pinned configuration's scenarios.xml), so it never causes a rejection, also when another
+            error does; for example BR-CL-13 on a CVD invoice. For a scenario not in the pinned configuration:
+            true for every error in an accepted report ("Fehler derzeit toleriert"). Never changes the verdict.
         category:
           description: Errors only. Anything other than unclassified needs a sourced fact (category_source).
           type: [string, "null"]

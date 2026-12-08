@@ -13,6 +13,7 @@ import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
@@ -62,6 +63,7 @@ class SampleIntegrityTest(unittest.TestCase):
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class SampleValidationTest(unittest.TestCase):
     reports: dict[str, ET.Element]
+    parsed: dict[str, Any]  # nocap.kosit.KositReport, imported in setUpClass only
     failed: dict[str, str]
 
     @classmethod
@@ -76,11 +78,12 @@ class SampleValidationTest(unittest.TestCase):
         # One container run for all files (JVM and config start-up dominate the cost per run), with
         # the app's own docker command (see test_broken.OneDockerCommandTest).
         runs = run_kosit_many(SAMPLES / name for name in sample_files())
-        cls.reports, cls.failed = {}, {}
+        cls.reports, cls.parsed, cls.failed = {}, {}, {}
         for path, run in runs.items():
             name = path.relative_to(SAMPLES).as_posix()
             if isinstance(run, KositRun):
                 cls.reports[name] = ET.fromstring(run.report_xml)
+                cls.parsed[name] = run.report
             else:
                 cls.failed[name] = str(run)
 
@@ -100,6 +103,15 @@ class SampleValidationTest(unittest.TestCase):
                     m.get("code") for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")
                 }
                 self.assertEqual(errors, TOLERATED_ERRORS.get(name, set()))
+
+    def test_every_error_is_tolerated_by_its_scenario(self) -> None:
+        # nocap.kosit marks `tolerated` per rule from KoSIT's scenario list (tolerated_rules.json). On an
+        # accepted official file that must agree with KoSIT's own "Fehler derzeit toleriert": every error.
+        self.assertEqual(sorted(self.parsed), sample_files())
+        for name, report in self.parsed.items():
+            with self.subTest(name):
+                flags = {(f.rule_id, f.tolerated) for f in report.findings if f.severity == "error"}
+                self.assertEqual(flags, {(rule, True) for rule in TOLERATED_ERRORS.get(name, set())})
 
 
 if __name__ == "__main__":

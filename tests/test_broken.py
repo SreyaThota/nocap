@@ -189,6 +189,15 @@ class BrokenValidationTest(unittest.TestCase):
                 }
                 self.assertEqual(sorted(errors), expected["errors"])
 
+    def test_no_error_is_tolerated(self) -> None:
+        # nocap.kosit marks `tolerated` per rule from KoSIT's scenario list (tolerated_rules.json). No broken
+        # file has an error its scenario lowers, so the flag is false everywhere, as it was per report.
+        from nocap.kosit import parse_report
+
+        for case_id, raw in self.raw.items():
+            with self.subTest(case_id):
+                self.assertEqual([f.rule_id for f in parse_report(raw).findings if f.tolerated], [])
+
     def test_the_valid_copy_before_the_mistake_is_accepted_without_any_message(self) -> None:
         # The proof that a base_edits file breaks only where its one `edits` entry says.
         reports = {case_id: ET.fromstring(raw) for case_id, raw in base_reports().items()}

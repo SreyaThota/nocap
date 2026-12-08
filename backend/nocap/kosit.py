@@ -70,6 +70,35 @@ def _load_rule_map() -> dict[str, tuple[Category, str | None]]:
 _RULE_MAP = _load_rule_map()
 
 
+def _load_tolerated_rules() -> dict[str, frozenset[str]]:
+    """Scenario name -> the error rules KoSIT's own scenario lowers (customLevel in scenarios.xml).
+
+    Generated from the pinned configuration by validator/tolerated_rules.py; tests/test_tolerated_rules.py
+    checks it against the image. KoSIT's report keeps level="error" on such a rule, so this is the only
+    place that says which error a scenario tolerates.
+    """
+    data = json.loads(Path(__file__).with_name("tolerated_rules.json").read_text(encoding="utf-8"))
+    return {name: frozenset(rules) for name, rules in data["scenarios"].items()}
+
+
+_TOLERATED_RULES = _load_tolerated_rules()
+
+
+def _tolerated(severity: Severity, rule_id: str, scenario: str | None, assessment: Assessment) -> bool:
+    """An error KoSIT tolerates: its scenario lowers the rule, so it never causes a rejection.
+
+    Per rule, so a rejected CVD invoice still shows BR-CL-13 as tolerated. A scenario that is not in
+    the pinned configuration (or none) falls back to the report as a whole: every error in an
+    accepted report ("Fehler derzeit toleriert"). Never changes the verdict: assessment is KoSIT's.
+    """
+    if severity != "error":
+        return False
+    lowered = _TOLERATED_RULES.get(scenario) if scenario is not None else None
+    if lowered is None:
+        return assessment == "accept"
+    return rule_id in lowered
+
+
 @dataclass(frozen=True)
 class Location:
     xpath: str | None
@@ -203,8 +232,7 @@ def parse_report(data: bytes) -> KositReport:
                     step=step,
                     rule_id=rule_id,
                     severity=severity,
-                    # KoSIT accepted the file although this error is there ("Fehler derzeit toleriert").
-                    tolerated=severity == "error" and assessment == "accept",
+                    tolerated=_tolerated(severity, rule_id, scenario, assessment),
                     category=category,
                     category_source=source,
                     business_terms=_business_terms(text),

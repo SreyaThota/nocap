@@ -26,6 +26,12 @@ for schema/XML errors; see [`backend/nocap/prompt.py`](../backend/nocap/prompt.p
 - the 4 official KoSIT samples with errors KoSIT tolerates → 4 inputs (BR-CL-10, BR-CL-13, BR-CL-21,
   and BR-CO-16 a second time, now with `tolerated: true`).
 
+`tolerated` is true for an error whose rule the matched KoSIT scenario lowers (`customLevel` in the
+pinned configuration's scenarios.xml, read into
+[`backend/nocap/tolerated_rules.json`](../backend/nocap/tolerated_rules.json)), so it stays true in a
+rejected report too; on all 142 XML files in data/ (86 official, 56 broken) that gives the same flags
+as "every error in an accepted report", so no case changed.
+
 The first version had 22; six more broken files (2026-12-01) added eight rules, chosen where the
 mistake is about VAT or a German XRechnung field: BR-CO-09, BR-CO-13, BR-CO-17, BR-S-08, BR-S-09,
 BR-S-10, BR-DE-4, BR-DE-18. Two more (BR-DE-8 buyer city, BR-DE-9 buyer post code) followed once
@@ -269,10 +275,10 @@ schematron each one is gated by `$isCVD`, true only when BT-24 is
 BR-DE-CVD-03 asks for an item classification identifier (BT-158) with the scheme identifier 'CVD',
 and BR-CL-13 wants that scheme identifier from the UNTDID 7143 list, which in the pinned schematron
 has no 'CVD'. So both official CVD samples (02.01a, UBL and CII) are accepted with BR-CL-13 as a
-tolerated error, and a copy of either with one BR-DE-CVD mistake still has BR-CL-13. Once KoSIT
-rejects the copy, BR-CL-13 is no longer marked tolerated (that mark only exists in an accepted
-report), so it would show as a second full error the sender cannot fix, and the eval would learn
-to explain it. No file is planned.
+tolerated error, and a copy of either with one BR-DE-CVD mistake still has BR-CL-13. Both CVD
+scenarios in the pinned scenarios.xml lower BR-CL-13, so it stays marked tolerated when KoSIT
+rejects the copy: its prompt input is the existing BR-CL-13-tolerated case, not a second full
+error. No file is planned.
 
 BR-B stays in this table too. Both of its rule texts are only about invoices with the VAT category
 "Split payment", which the pinned KoSIT schematron checks as code B (`cbc:ID` = 'B' in UBL,
