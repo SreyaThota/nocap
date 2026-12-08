@@ -272,6 +272,8 @@ class BrokenFilesTest(unittest.TestCase):
         "ubl-not-subject-to-vat-with-seller-vat-id": "xrechnung/standard/01.04a-INVOICE_ubl.xml",
         "ubl-zero-rated-line-with-vat-rate": "xrechnung/standard/03.06a-INVOICE_ubl.xml",
         "ubl-line-amount-with-three-decimals": "xrechnung/standard/03.01a-INVOICE_ubl.xml",
+        # Sub lines of the extension are not in the model, so the file parses like 04.02a.
+        "ubl-extension-subline-without-vat": "xrechnung/extension/04.02a-INVOICE_ubl.xml",
     }
     OTHER_SOURCE_CHANGES: dict[str, dict[str, object]] = {
         "ubl-reverse-charge-without-buyer-vat-id": {"buyer.vat_id": None},

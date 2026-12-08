@@ -1520,6 +1520,54 @@
       }
     },
     {
+      "id": "BR-DEX-03",
+      "sources": [
+        "ubl-extension-subline-without-vat"
+      ],
+      "input": {
+        "rule_id": "BR-DEX-03",
+        "step": "business_rules",
+        "category": "unclassified",
+        "tolerated": false,
+        "business_terms": [],
+        "rule_texts": [
+          "[BR-DEX-03] Eine Sub Invoice Line (BG-DEX-01) muss genau eine \"SUB INVOICE LINE VAT INFORMATION\" (BG-DEX-06) enthalten."
+        ],
+        "kosit_message": null
+      },
+      "reference": {
+        "who_should_fix_it": "sender",
+        "de": {
+          "what_is_wrong": "Eine Unterposition (Sub Invoice Line, BG-DEX-01) enthält keine oder mehr als eine Umsatzsteuerangabe (BG-DEX-06). Verlangt ist genau eine.",
+          "why_it_matters": "NoCap hat noch nicht eingeordnet, ob dieser Punkt für die Umsatzsteuer wichtig ist. Nach der Regel muss jede Unterposition genau eine Umsatzsteuerangabe enthalten.",
+          "what_to_do": "Bitten Sie den Absender um eine korrigierte Rechnung, in der jede Unterposition genau eine Umsatzsteuerangabe enthält."
+        },
+        "en": {
+          "what_is_wrong": "A sub invoice line (BG-DEX-01) contains no VAT information (BG-DEX-06), or more than one. Exactly one is required.",
+          "why_it_matters": "NoCap has not yet determined whether this point matters for VAT. According to the rule, each sub invoice line must contain exactly one VAT information.",
+          "what_to_do": "Ask the sender for a corrected invoice in which each sub invoice line contains exactly one VAT information."
+        }
+      },
+      "must_mention": {
+        "de": [
+          [
+            "Unterposition"
+          ],
+          [
+            "Umsatzsteuerangabe"
+          ]
+        ],
+        "en": [
+          [
+            "sub invoice line"
+          ],
+          [
+            "VAT information"
+          ]
+        ]
+      }
+    },
+    {
       "id": "BR-E-10",
       "sources": [
         "ubl-exempt-without-reason"
