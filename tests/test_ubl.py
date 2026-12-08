@@ -15,7 +15,6 @@ a skip into a failure in CI).
 """
 
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +24,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from ci import slow
+from test_kosit import docker_available
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -414,12 +414,6 @@ class CreditNoteTest(unittest.TestCase):
             "<cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cbc:PaymentDueDate>2016-05-04</cbc:PaymentDueDate>",
         )
         self.assertIsNone(parse_ubl(data).due_date)
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 @slow

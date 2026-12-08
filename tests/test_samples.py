@@ -7,7 +7,6 @@
 """
 
 import hashlib
-import shutil
 import subprocess
 import sys
 import unittest
@@ -16,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ci import slow
+from test_kosit import docker_available
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
@@ -40,12 +40,6 @@ def sample_files() -> list[str]:
 def recorded_checksums() -> dict[str, str]:
     lines = (SAMPLES / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     return {name: digest for digest, name in (line.split("  ", 1) for line in lines if line)}
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 class SampleIntegrityTest(unittest.TestCase):

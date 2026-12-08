@@ -12,7 +12,6 @@
 
 import importlib.util
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,6 +21,7 @@ from functools import cache
 from pathlib import Path
 
 from ci import slow
+from test_kosit import docker_available as docker_available
 
 ROOT = Path(__file__).resolve().parents[1]
 BROKEN = ROOT / "data" / "broken"
@@ -36,12 +36,6 @@ _spec.loader.exec_module(generate)
 CASES = generate.load_cases()
 PDF_CASES = [case for case in CASES if case.get("pdf")]
 BASE_CASES = [case for case in CASES if "base_edits" in case]
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 class BrokenFilesTest(unittest.TestCase):

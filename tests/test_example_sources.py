@@ -17,8 +17,6 @@ Needs pydantic + defusedxml + pypdf from backend/requirements-dev.lock.
 import hashlib
 import json
 import os
-import shutil
-import subprocess
 import sys
 import unittest
 from dataclasses import asdict
@@ -27,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from ci import slow
+from test_kosit import docker_available as docker_available
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -111,12 +110,6 @@ def format_block(d: Detected) -> dict[str, Any]:
         "profile": d.profile,
         "customization_id": d.customization_id,
     }
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 class KositExamplesTest(unittest.TestCase):

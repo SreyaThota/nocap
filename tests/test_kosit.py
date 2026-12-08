@@ -14,6 +14,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from functools import cache
 from pathlib import Path
 from unittest import mock
 
@@ -33,7 +34,10 @@ def report(name: str) -> KositReport:
     return parse_report((REPORTS / f"{name}-report.xml").read_bytes())
 
 
+@cache
 def docker_available() -> bool:
+    """Whether `docker info` answers. Asked once per test run: many test modules need it at
+    import, and `docker info` alone takes 1 s to 20 s on Docker Desktop."""
     if shutil.which("docker") is None:
         return False
     return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
