@@ -67,7 +67,7 @@ class DependabotConfigTest(unittest.TestCase):
     def test_every_base_image_is_pinned_by_tag_and_digest(self) -> None:
         dockerfile = (ROOT / "validator" / "Dockerfile").read_text(encoding="utf-8")
         froms = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
-        self.assertEqual(len(froms), 2)
+        self.assertEqual(len(froms), 3)  # fetch, runner build, runtime
         for line in froms:
             with self.subTest(line):  # the tag tells Dependabot what to follow, the digest what we run
                 self.assertRegex(line, r"^FROM [\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}( AS \w+)?$")

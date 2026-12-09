@@ -42,8 +42,8 @@ class ValidatorPinsTest(unittest.TestCase):
         in_readme = readme_pins(README.read_text(encoding="utf-8"))
         self.assertEqual(
             len(in_dockerfile),
-            2,
-            "validator/Dockerfile: expected fetch + runtime stage",
+            3,
+            "validator/Dockerfile: expected fetch, runner build and runtime stage",
         )
         self.assertEqual(
             in_dockerfile - in_readme,
