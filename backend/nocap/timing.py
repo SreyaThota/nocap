@@ -3,7 +3,9 @@
 Runs check_file with the API off on every .xml and .pdf file under the given files and folders, one
 after the other, exactly as the app checks an upload: one file = one KoSIT container
 (nocap.kosit.run_kosit), never the batched run the tests use (run_kosit_many). So the numbers include
-a container start per file, which is what a user waits for today.
+a container start per file, which is what a user waits for today. With `--runner URL` each file is
+posted to the KoSIT runner instead (validator/README.md), the way the API worker asks KoSIT: the same
+command, started in a long-running container.
 
 Each check is split into three steps, measured around the validator call without changing check_file:
 - pre-KoSIT: reading the file, finding the format, taking the XML out of a PDF;
@@ -35,7 +37,7 @@ from typing import Any, TextIO
 
 from nocap.cli import Parser, parse, refuse
 from nocap.cost_report import percentile
-from nocap.kosit import KositError, KositRun
+from nocap.kosit import KositError, KositRun, run_kosit_http
 from nocap.result import Validate, berlin_today, check_file, explainer_from_env, validate_with_kosit
 
 Clock = Callable[[], float]
@@ -96,9 +98,13 @@ def time_file(path: Path, *, validate: Validate, clock: Clock = time.perf_counte
     return FileTime(path.name, outcome, _ms(start, asked), _ms(asked, answered), _ms(answered, end))
 
 
-def report(times: list[FileTime], failed: list[str]) -> str:
+CONTAINER_PER_FILE = "one KoSIT container per file, as the app does"
+RUNNER = "the KoSIT runner, one KoSIT run per file, as the API worker does"
+
+
+def report(times: list[FileTime], failed: list[str], *, how: str = CONTAINER_PER_FILE) -> str:
     out = [
-        f"files checked       {len(times)} (API off, one KoSIT container per file, as the app does)",
+        f"files checked       {len(times)} (API off, {how})",
         f"outcomes            {', '.join(f'{k} {v}' for k, v in sorted(Counter(t.outcome for t in times).items()))}",
     ]
     if failed:
@@ -136,6 +142,15 @@ def _s(ms: int) -> str:
     return f"{ms / 1000:.2f}"
 
 
+def runner_validate(url: str) -> Validate:
+    """Validate by posting the document to the KoSIT runner at `url`, as the API worker does."""
+
+    def validate(xml: bytes) -> KositRun:
+        return run_kosit_http(xml, url=url)
+
+    return validate
+
+
 def main(
     argv: list[str],
     *,
@@ -153,12 +168,19 @@ def main(
         " 1 if the validator failed on any, 2 for a usage error.",
     )
     parser.add_argument("paths", nargs="+", type=Path, metavar="PATH", help="an invoice file or a folder of them")
+    parser.add_argument(
+        "--runner",
+        metavar="URL",
+        help="post each file to the KoSIT runner at URL (validator/README.md) instead of starting a container",
+    )
     args = parse(parser, argv)
     if isinstance(args, int):  # argparse has already printed why
         return args
     for path in args.paths:
         if not path.exists():
             return refuse(parser.prog, f"no such file or folder: {path}", err)
+    if args.runner:
+        validate = runner_validate(args.runner)
     files = invoice_files(args.paths)
     if not files:
         return refuse(parser.prog, "no .xml or .pdf file found", err)
@@ -169,7 +191,7 @@ def main(
             times.append(time_file(path, validate=validate, clock=clock))
         except KositError:
             failed.append(path.name)
-    out.write(report(times, failed) + "\n")
+    out.write(report(times, failed, how=RUNNER if args.runner else CONTAINER_PER_FILE) + "\n")
     return 1 if failed else 0
 
 

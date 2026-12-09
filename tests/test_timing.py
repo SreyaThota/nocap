@@ -7,6 +7,7 @@
    before KoSIT are counted by why (most first), so an "invalid" KoSIT never saw is visible.
 3. A validator failure on one file: named, left out of the times, exit 1; the other files still count.
 4. Folders are searched for .xml and .pdf only; nothing to check is a usage error (exit 2).
+5. --runner URL asks the KoSIT runner instead, and says so in the first line.
 """
 
 import io
@@ -16,6 +17,7 @@ import tempfile
 import unittest
 from collections.abc import Callable
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -143,6 +145,21 @@ class MainTest(unittest.TestCase):
         code, out, _ = self.run_main([str(self.dir)], validate=failing)
         self.assertEqual(code, 1)
         self.assertIn("files checked       1 ", out)
+        self.assertIn("validator failed    1: a.xml", out)
+
+    def test_runner_posts_every_file_to_the_kosit_runner(self) -> None:
+        shutil.copyfile(OFFICIAL, self.dir / "a.xml")
+        asked: list[tuple[bytes, str]] = []
+
+        def runner(xml: bytes, *, url: str) -> KositRun:
+            asked.append((xml, url))
+            raise KositError("validator not reachable: ConnectionRefusedError")
+
+        with mock.patch("nocap.timing.run_kosit_http", runner):
+            code, out, err = self.run_main(["--runner", "http://kosit:8080", str(self.dir)])
+        self.assertEqual(asked, [(OFFICIAL.read_bytes(), "http://kosit:8080")])  # not the VALID stand-in
+        self.assertEqual((code, err), (1, ""))
+        self.assertIn("(API off, the KoSIT runner, one KoSIT run per file, as the API worker does)", out)
         self.assertIn("validator failed    1: a.xml", out)
 
     def test_nothing_to_check_is_a_usage_error(self) -> None:
