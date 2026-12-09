@@ -15,6 +15,12 @@ dependencies = [
     "defusedxml>=0.7",     # parse uploaded XML without DTD/entity tricks (uploads are untrusted)
     "pypdf>=5",            # pull the embedded XML out of a ZUGFeRD PDF; never read the picture
     "anthropic>=1,<2",     # official Claude SDK for explanations; only used when an API key is set
+    "fastapi>=0.115",      # the API server in nocap/api (Phase C); serves contracts/openapi.yaml
+    "uvicorn>=0.32",       # runs the FastAPI app (ASGI server); plain, without the [standard] extras
+    "python-multipart>=0.0.18",  # FastAPI needs it to read the multipart upload of POST /v1/checks
+    "sqlalchemy>=2.0.36",  # the checks table: PostgreSQL in Docker Compose, SQLite in the fast tests
+    "alembic>=1.14",       # database migrations (backend/migrations)
+    "psycopg[binary]>=3.2",  # PostgreSQL driver for SQLAlchemy
 ]
 
 [project.optional-dependencies]
@@ -28,6 +34,7 @@ dev = [
     "types-defusedxml>=0.7",   # mypy: typeshed hints for defusedxml (it ships none)
     "pip-audit>=2.7",      # CI audit job: known vulnerabilities (CVEs) in the locked packages
     "coverage>=7.6",       # CI tests job: which lines of backend/nocap the tests run (a floor, not a target)
+    "httpx>=0.28",         # FastAPI's TestClient sends the API tests' requests through it
 ]
 
 [tool.setuptools.packages.find]
