@@ -49,7 +49,9 @@ class ComposeTest(unittest.TestCase):
 
     def test_api_and_worker_share_the_files_the_database_and_the_retention(self) -> None:
         api, worker = SERVICES["api"], SERVICES["worker"]
-        self.assertEqual(api["volumes"], worker["volumes"])
+        self.assertEqual(api["volumes"], ["uploads:/data/uploads"])
+        self.assertEqual(worker["volumes"], ["uploads:/data/uploads", "cache:/data/cache"])
+        self.assertIn("NOCAP_EXPLANATION_CACHE=/data/cache/", DOCKERFILE)
         for key in ("DATABASE_URL", "NOCAP_RETENTION_HOURS"):
             self.assertEqual(api["environment"][key], worker["environment"][key])
         self.assertEqual(worker["environment"]["KOSIT_VALIDATOR_URL"], "http://kosit:8080")

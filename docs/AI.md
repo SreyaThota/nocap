@@ -132,7 +132,8 @@ An answer that fails (or doesn't fit the schema) is asked for once more, then gi
   input holds no invoice value, so neither does the cache: one user's upload can't leak into
   another user's result.
 - Storage: one SQLite file (`NOCAP_EXPLANATION_CACHE`, default `~/.cache/nocap/explanations.sqlite3`).
-  If it can't be read or written, it counts as a miss. Postgres replaces it in Phase 4.
+  If it can't be read or written, it counts as a miss. With Docker Compose the file is in a volume
+  of the worker, so it survives a new container.
 
 ## 7. The cost log
 

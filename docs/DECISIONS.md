@@ -771,3 +771,10 @@ Because: the accountant should see that the file was checked, not an empty sheet
 start like a spreadsheet formula get a leading apostrophe, so a file or seller name cannot run one.
 What we lose: tools that expect commas need to be told the separator is ";".
 Revisit when: an accountant's software needs another layout.
+
+## 2026-12-10 — The explanation cache stays a SQLite file, in a volume of the worker
+Chose: keep the cache as it is and give the worker a volume for it, over a Postgres table
+Because: there is one worker, the file already works and is tested, and the cache holds nothing
+about a user or an invoice, so it needs no part in the 24-hour deletion.
+What we lose: a second worker on another machine would pay for explanations the first already has.
+Revisit when: more than one worker runs, or in Phase E if the host has no lasting disk.

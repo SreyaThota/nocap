@@ -92,6 +92,7 @@ services:
       NOCAP_MODEL: ${NOCAP_MODEL:-}
     volumes:
       - uploads:/data/uploads
+      - cache:/data/cache # explanations already paid for survive a new container
     networks: [internal, outside] # outside: the Claude API
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -106,6 +107,7 @@ services:
 volumes:
   db:
   uploads:
+  cache:
 
 networks:
   internal:
