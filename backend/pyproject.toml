@@ -34,7 +34,7 @@ dev = [
     "types-defusedxml>=0.7",   # mypy: typeshed hints for defusedxml (it ships none)
     "pip-audit>=2.7",      # CI audit job: known vulnerabilities (CVEs) in the locked packages
     "coverage>=7.6",       # CI tests job: which lines of backend/nocap the tests run (a floor, not a target)
-    "httpx>=0.28",         # FastAPI's TestClient sends the API tests' requests through it
+    "httpx2",              # Starlette's TestClient (the API tests); anthropic already brings it
 ]
 
 [tool.setuptools.packages.find]
