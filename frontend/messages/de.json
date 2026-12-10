@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "title": "NoCap – E-Rechnung prüfen",
+    "description": "Prüft XRechnung und ZUGFeRD mit dem offiziellen KoSIT-Validator."
+  },
+  "header": {
+    "home": "NoCap – Startseite",
+    "skip": "Zum Inhalt springen",
+    "switchTo": "English",
+    "switchLabel": "Switch to English"
+  },
+  "footer": {
+    "disclaimer": "Prüfung gegen offizielle Regeln. Keine Steuerberatung.",
+    "privacy": "Datenschutz",
+    "imprint": "Impressum",
+    "navigation": "Rechtliches"
+  },
+  "upload": {
+    "title": "E-Rechnung prüfen",
+    "lead": "Laden Sie eine XRechnung (XML) oder eine ZUGFeRD-Rechnung (PDF) hoch. NoCap prüft sie mit dem offiziellen KoSIT-Validator.",
+    "drop": "Datei hierher ziehen oder",
+    "choose": "Datei auswählen",
+    "types": ".xml oder .pdf, höchstens 10 MB",
+    "uploading": "Datei wird hochgeladen …",
+    "oneAtATime": "Bitte eine Datei auf einmal.",
+    "retention": "Die Datei wird nach 24 Stunden automatisch gelöscht. Behalten Sie Ihre Originaldatei.",
+    "deleted": "Die Prüfung wurde gelöscht."
+  },
+  "errors": {
+    "file_too_large": "Die Datei ist zu groß. Höchstens 10 MB sind möglich.",
+    "unsupported_type": "NoCap prüft nur .xml- und .pdf-Dateien.",
+    "rate_limited": "Zu viele Uploads. Bitte versuchen Sie es in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut.",
+    "not_found": "Diese Prüfung gibt es nicht (mehr). Sie wurde gelöscht, ist abgelaufen oder gehört zu einem anderen Browser.",
+    "validator_unavailable": "Der offizielle Validator hat nicht geantwortet. Ihre Datei wurde nicht geprüft. Bitte laden Sie sie erneut hoch.",
+    "failed": "Die Prüfung ist fehlgeschlagen. Ihre Datei wurde nicht beurteilt. Bitte laden Sie sie erneut hoch.",
+    "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    "offline": "Keine Verbindung zum Server. Neuer Versuch läuft …",
+    "newCheck": "Neue Datei prüfen"
+  },
+  "progress": {
+    "title": "Ihre Datei wird geprüft",
+    "waiting": "Warten auf den Start …",
+    "steps": {
+      "read": "Format lesen",
+      "validate": "Offizielle Prüfung",
+      "explain": "Erklärungen"
+    },
+    "states": {
+      "pending": "ausstehend",
+      "active": "läuft",
+      "done": "fertig",
+      "skipped": "übersprungen",
+      "failed": "fehlgeschlagen"
+    }
+  },
+  "result": {
+    "verdict": {
+      "accept": "KoSIT: angenommen",
+      "reject": "KoSIT: abgelehnt",
+      "notAsked": "Nicht an die offizielle Prüfung übergeben"
+    },
+    "file": "Datei: {name}",
+    "engine": "Geprüft mit {engine}, {configuration}",
+    "newCheck": "Neue Datei prüfen"
+  },
+  "findings": {
+    "title": "Was korrigiert werden muss",
+    "groups": {
+      "sender": "Beim Absender",
+      "recipient": "Bei Ihnen",
+      "both": "Beim Absender und bei Ihnen",
+      "unassigned": "Noch nicht zugeordnet"
+    },
+    "whatIsWrong": "Was ist falsch?",
+    "whyItMatters": "Warum ist das wichtig?",
+    "whatToDo": "Was ist zu tun?",
+    "sourceModel": "Erklärung von einer KI geschrieben. Die Bewertung stammt von KoSIT.",
+    "sourceReference": "Geschriebene Erklärung, nicht von einer KI.",
+    "unavailable": "Für diese Regel gibt es noch keine Erklärung. Das ist die Meldung des Validators:",
+    "pending": "Die Erklärung wird noch geschrieben. Das ist die Meldung des Validators:",
+    "details": "Details",
+    "rule": "Regel",
+    "message": "Meldung des Validators",
+    "location": "Stelle in der Datei",
+    "line": "Zeile {line}",
+    "terms": "Betroffene Felder",
+    "severity": {
+      "error": "Fehler",
+      "warning": "Warnung",
+      "information": "Information"
+    }
+  },
+  "notes": {
+    "title": "Weitere Meldungen der offiziellen Prüfung ({count})",
+    "intro": "Diese Meldungen führen nicht zur Ablehnung.",
+    "tolerated": "toleriert"
+  },
+  "hints": {
+    "title": "Eigene Hinweise von NoCap",
+    "intro": "Nicht Teil der offiziellen Prüfung. Sie ändern das Ergebnis nicht.",
+    "payment_overdue": "Die Zahlung war am {dueDate} fällig (offener Betrag {amount}, Stand {checkedOn}).",
+    "due_before_issue": "Das Fälligkeitsdatum ({dueDate}) liegt vor dem Rechnungsdatum ({issueDate}).",
+    "issue_date_in_future": "Das Rechnungsdatum ({issueDate}) liegt nach dem Tag der Prüfung ({checkedOn}).",
+    "possible_duplicate": "Eine Rechnung mit der Nummer {number} haben Sie schon einmal geprüft.",
+    "previous": "Frühere Prüfung öffnen"
+  },
+  "invoice": {
+    "title": "Aus der Rechnung gelesen",
+    "number": "Rechnungsnummer",
+    "issueDate": "Rechnungsdatum",
+    "dueDate": "Fällig am",
+    "seller": "Verkäufer",
+    "buyer": "Käufer",
+    "total": "Bruttobetrag",
+    "amountDue": "Offener Betrag",
+    "format": "Format"
+  },
+  "evidence": {
+    "title": "Nachweis herunterladen",
+    "reportHtml": "KoSIT-Bericht ansehen",
+    "reportXml": "KoSIT-Bericht (XML)",
+    "exportPdf": "Zusammenfassung für die Buchhaltung (PDF)",
+    "exportCsv": "Meldungen als Tabelle (CSV)",
+    "newTab": "(öffnet einen neuen Tab)",
+    "noReport": "Es gibt keinen KoSIT-Bericht, weil die Datei nicht an die offizielle Prüfung übergeben wurde."
+  },
+  "delete": {
+    "title": "Löschen",
+    "keep": "Behalten Sie Ihre Originaldatei. NoCap ist kein Archiv.",
+    "auto": "Diese Prüfung wird am {date} automatisch gelöscht.",
+    "button": "Prüfung jetzt löschen",
+    "confirm": "Datei, Bericht und Ergebnis endgültig löschen?",
+    "yes": "Ja, löschen",
+    "no": "Abbrechen",
+    "failed": "Das Löschen hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "back": "Zur Startseite"
+  },
+  "privacy": {
+    "title": "Datenschutz",
+    "draft": "Entwurf. Noch nicht rechtlich geprüft.",
+    "controller": "Verantwortlich",
+    "controllerText": "Name, Anschrift und E-Mail-Adresse der verantwortlichen Person",
+    "what": "Was gespeichert wird",
+    "whatText": "Die hochgeladene Datei, ihr Name und ihre Größe, die Berichte des KoSIT-Validators und das Prüfergebnis. Das Ergebnis enthält Angaben aus der Rechnung, zum Beispiel Namen von Verkäufer und Käufer und Beträge.",
+    "howLong": "Wie lange",
+    "howLongText": "24 Stunden, dann wird alles automatisch gelöscht. Sie können eine Prüfung auch sofort selbst löschen.",
+    "cookies": "Cookies",
+    "cookiesText": "„nocap_session“: eine zufällige Kennung, damit nur Ihr Browser Ihre Prüfungen sieht (24 Stunden). „nocap_lang“: Ihre Sprachwahl, nur wenn Sie die Sprache wechseln (1 Jahr). Keine Werbe- oder Analyse-Cookies.",
+    "logs": "Protokolle",
+    "logsText": "Der Server protokolliert technische Angaben wie Zeit, aufgerufene Funktion, Antwortstatus und Dateigröße, aber keine Dateinamen und keine Inhalte der Rechnung. Ihre IP-Adresse wird nur kurz im Arbeitsspeicher gehalten, um die Zahl der Uploads zu begrenzen.",
+    "ai": "Erklärungen durch KI",
+    "aiText": "Wenn KI-Erklärungen eingeschaltet sind, sendet NoCap für jeden Fehler an Anthropic: die Kennung der Regel, ihre Einordnung, die betroffenen Feldnummern und den offiziellen Regeltext, bei Formatfehlern die Meldung des Validators ohne die Werte aus Ihrer Datei. Ihre Datei und die Werte Ihrer Rechnung werden nicht gesendet.",
+    "third": "Dritte",
+    "thirdText": "Die Webseite lädt keine Schriften, Skripte oder Zähldienste von anderen Anbietern.",
+    "hosting": "Hosting",
+    "hostingText": "Anbieter und Standort der Server",
+    "rights": "Ihre Rechte und Rechtsgrundlage",
+    "rightsText": "Rechtsgrundlage der Verarbeitung, Auskunft, Löschung, Beschwerderecht"
+  },
+  "imprint": {
+    "title": "Impressum",
+    "heading": "Angaben gemäß § 5 DDG",
+    "name": "Name",
+    "address": "Ladungsfähige Anschrift",
+    "email": "E-Mail-Adresse",
+    "phone": "Telefon oder anderer schneller Kontaktweg",
+    "vat": "Umsatzsteuer-Identifikationsnummer, falls vorhanden"
+  },
+  "todo": "TODO: wird noch ergänzt"
+}

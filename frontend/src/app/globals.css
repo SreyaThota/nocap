@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Calm and plain: light grey page, white cards, one deep blue. Green and red only for KoSIT's verdict.
+   The device's own font, so nothing is downloaded from anywhere. docs/UI.md has the contrast table. */
+@theme {
+  --color-page: #f8fafc;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #cbd5e1;
+  --color-edge: #64748b;
+  --color-accent: #1e4e8c;
+  --color-accent-strong: #163c6e;
+  --color-good: #065f46;
+  --color-good-bg: #ecfdf5;
+  --color-bad: #9f1239;
+  --color-bad-bg: #fff1f2;
+  --color-plain: #334155;
+  --color-plain-bg: #f1f5f9;
+  --color-todo-bg: #fef3c7;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+body {
+  overflow-wrap: anywhere; /* long file names, rule locations and references on a narrow phone */
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-surface p-4 sm:p-5;
+}
+
+@utility button {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-center font-medium;
+}
+
+@utility button-primary {
+  @apply button bg-accent text-white hover:bg-accent-strong;
+}
+
+@utility button-secondary {
+  @apply button border border-edge bg-surface text-accent hover:bg-plain-bg;
+}
+
+@utility link {
+  @apply text-accent underline underline-offset-2 hover:text-accent-strong;
+}
