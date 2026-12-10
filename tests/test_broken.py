@@ -102,6 +102,7 @@ DOCKER_RUN = re.compile(r"""["']docker["'],\s*["']run["'],""")
 # per report), so moving them would change what they check.
 OWN_DOCKER_RUN = {
     "tests/test_validator.py": "Phase 0 command-line check, asserts exit code 0 / non-zero",
+    "tests/test_kosit_runner.py": "starts the KoSIT runner (a service, not a check) to compare it with run_kosit",
 }
 
 
