@@ -19,7 +19,7 @@ dependencies = [
     "uvicorn>=0.32",       # runs the FastAPI app (ASGI server); plain, without the [standard] extras
     "python-multipart>=0.0.18",  # FastAPI needs it to read the multipart upload of POST /v1/checks
     "sqlalchemy>=2.0.36",  # the checks table: PostgreSQL in Docker Compose, SQLite in the fast tests
-    "alembic>=1.14",       # database migrations (backend/migrations)
+    "alembic>=1.14",       # database migrations (backend/nocap/migrations)
     "psycopg[binary]>=3.2",  # PostgreSQL driver for SQLAlchemy
 ]
 
@@ -42,6 +42,7 @@ include = ["nocap*"]
 
 [tool.setuptools.package-data]
 nocap = [
+    "migrations/script.py.mako",  # template for new Alembic migrations
     "rule_map.json",    # rule id → VAT relevance, read by nocap/kosit.py
     "rule_texts.json",  # rule id → official rule text, read by nocap/grounding.py
     "schema_names.json",  # XSD type/element/attribute names kept unmasked, read by nocap/prompt.py
