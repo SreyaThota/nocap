@@ -140,8 +140,10 @@ else spends money with it.
 - [`tests/test_result.py`](../tests/test_result.py) (`test_only_errors_are_explained`)
 - [`tests/test_costs.py`](../tests/test_costs.py) (`test_every_request_and_every_cache_hit_is_recorded`)
 
-*Not stopped yet:* the spend cap on the Anthropic account is Sreya's decision and not set. Uploads
-are not rate-limited yet (Phase 4). An answer that fails is not cached (so a bad night doesn't mean
+*Not stopped yet:* the spend cap on the Anthropic account is Sreya's decision and not set. The API
+takes 10 uploads a minute per address and per session ([`guard.py`](../backend/nocap/api/guard.py),
+[`tests/test_api_guard.py`](../tests/test_api_guard.py)), but there is no daily limit, and many
+addresses get that much each. An answer that fails is not cached (so a bad night doesn't mean
 "no explanation" forever), which also means a rule that always fails is asked again on every upload,
 up to the ceiling above each time; the cost log would show it.
 
@@ -166,7 +168,8 @@ as a miss. [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`TIMEOUT_S`)
 
 *Not stopped yet:* explanations are made while the check runs, one error after another. In the
 worst case (the ceiling of 6 requests from row 5, each taking up to 30 s) one error holds the check
-for about 3 minutes. Background jobs come in Phase 4.
+for about 3 minutes. Through the API the upload still answers at once, because a worker runs the
+check, but there is one worker, so the checks queued behind it wait.
 
 ### 7. One user's data shows up in another user's result
 
