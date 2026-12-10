@@ -12,7 +12,7 @@ here once, with its old id, so nothing is lost.
 
 - P2-132: frozen. Proposal: which calculation rules (BR-CO: totals, sums, rounding) are one
   value edit away from a broken file that fails that single rule.
-- P2-133: frozen unless PR #121 is merged. EVAL.md gives one table for why each rule family
+- P2-133: done, PR #121 merged on 10 Dec. EVAL.md gives one table for why each rule family
   without a test file has none (EVAL.md and its test only).
 - P2-135: frozen. PR #122: two broken files made from official sample 01.01a, without the
   seller name (BR-06) and without the buyer's legal entity (BR-07). Not merged because the

@@ -153,7 +153,6 @@ costs API calls.
 ## Not done
 
 - CI has not run on this branch.
-- The branch still sits on Phase A's branch. It moves to `main` after you merge PR #123.
 - No call to the real Claude API: with a key, the worker would make paid calls, and that was not run.
 - Not tried on another machine or a fresh clone. The CI `smoke` job will be the first.
 - Behind a load balancer (Phase E) the rate limit would see the balancer's address for everyone.
