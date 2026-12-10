@@ -107,7 +107,11 @@ class LogTest(Logged):
         check_id = response.json()["id"]
         status = self.client.get(f"/v1/checks/{check_id}?cursor=secret")
         unknown = self.client.get("/v1/Mustermann")
-        first, second, third = self.lines()
+        queued, first, second, third = self.lines()
+        self.assertEqual(
+            (queued["event"], queued["request_id"], queued["check_id"]),
+            ("check_queued", response.headers["x-request-id"], check_id),
+        )
         self.assertEqual(
             (first["event"], first["method"], first["route"], first["status"]), ("request", "POST", "/v1/checks", 202)
         )
@@ -116,8 +120,9 @@ class LogTest(Logged):
         for line, answer in zip((first, second, third), (response, status, unknown), strict=True):
             self.assertEqual(line["request_id"], answer.headers["x-request-id"])
             self.assertIn("ms", line)
-        for secret in ("Mustermann", "secret", check_id):
+        for secret in ("Mustermann", "secret"):
             self.assertNotIn(secret, self.log.getvalue())
+        self.assertEqual(self.log.getvalue().count(check_id), 1)  # in check_queued, in no request line
 
     def test_a_crash_answers_500_and_logs_the_place_but_not_the_message(self) -> None:
         class Broken(LocalStorage):

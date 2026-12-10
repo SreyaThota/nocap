@@ -125,6 +125,8 @@ def create_app(
         except Exception:
             files.delete(row.id)
             raise
+        # The one line that ties a request to its check; the worker's lines name the check id.
+        logs.event("check_queued", request_id=request.state.request_id, check_id=row.id, bytes=len(data))
         response = JSONResponse(status_document(row), status_code=202, headers={"Location": link(row.id)})
         response.set_cookie(
             SESSION_COOKIE,

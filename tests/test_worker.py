@@ -101,9 +101,9 @@ class Stack(unittest.TestCase):
             return session.get(CheckRow, check_id)
 
     def log_events(self) -> list[dict[str, Any]]:
-        """What the worker logged: the API in the same process adds one "request" line per call."""
+        """What the worker logged, without the lines of the API in the same process."""
         lines = [json.loads(line) for line in self.log.getvalue().splitlines()]
-        return [line for line in lines if line["event"] != "request"]
+        return [line for line in lines if line["event"] not in ("request", "check_queued")]
 
 
 class RunTest(Stack):

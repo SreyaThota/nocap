@@ -125,6 +125,7 @@ class RequestLog:
             await self.app(scope, receive, send)
             return
         request_id = uuid.uuid4().hex
+        scope.setdefault("state", {})["request_id"] = request_id  # request.state in a handler
         started = time.monotonic()
         status: int | None = None
 
