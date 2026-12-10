@@ -126,9 +126,10 @@ costs API calls.
   832 run, OK, 8 known local skips, 32 slow tests left to CI
   ```
 
-  Later runs the same day, 835 tests: 91 s, 95 s, 203 s, 185 s and 121 s. The two slow ones were
-  not explained: the validator image starts as fast as before, and Docker's own `docker info`
-  took 0.7 to 1.6 s. The margin under 3 minutes is not safe on this laptop.
+  Later runs the same day with the same command: 91 s (834 tests), then 95 s, 203 s and 185 s
+  (835 tests). One run of the same quick tests through `python -m unittest discover` took 121 s.
+  The two slow runs are not explained: the validator image starts as fast as before, and
+  `docker info` took 0.7 to 1.6 s. The margin under 3 minutes is not safe on this laptop.
 
 - The full run, slow tests included, under coverage.py as CI runs it:
 
