@@ -4,17 +4,26 @@ KoSIT is the only judge of validity. This module never decides validity itself: 
 is copied from the report, and `outcome` / `invalid_reason` are derived from it with the rules
 written down in contracts (tests/test_contract_examples.py on be/P0-10).
 
-The app validates with run_kosit (one upload, one container). run_kosit_many exists for tests
-and batch checks only: same docker command, many files in one container.
+Two ways to ask the same pinned validator:
+- run_kosit: one upload, one container (`docker run`). The CLI and the tests use it; it needs
+  Docker on the machine that runs it.
+- run_kosit_http: the API worker's way. The same image runs as a long-lived service, the KoSIT
+  runner (validator/runner), and the worker posts each file to it over HTTP. The runner starts the
+  same KoSIT command line for every file, so the worker needs no Docker access and the reports stay
+  the same. Not KoSIT's own server mode: docs/DECISIONS.md, 2026-12-09.
+run_kosit_many exists for tests and batch checks only: same docker command, many files in one container.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -336,6 +345,51 @@ def run_kosit(path: Path, *, image: str = IMAGE, timeout: float = 180) -> KositR
         shutil.copyfile(path, in_dir / "invoice.xml")
         proc = _docker_run(in_dir, out_dir, ["invoice.xml"], image=image, timeout=timeout)
         return _read_run(out_dir, "invoice", proc)
+
+
+def run_kosit_http(xml: bytes, *, url: str, timeout: float = 180) -> KositRun:
+    """Validate one XML document with the KoSIT runner at `url` (validator/runner): the API worker's way.
+
+    The runner runs the same command as run_kosit, in the same image, on the same paths, in a fresh
+    Java process per file. So the report is the same apart from its timestamp
+    (tests/test_kosit_runner.py). It answers 200 with both reports in JSON; a rejected invoice is a
+    normal result. Anything else (no answer, another status, not a runner answer, not a report)
+    raises KositError, because then there is no verdict. The document goes only to `url`: proxy
+    settings from the environment are ignored.
+    """
+    if not url.startswith(("http://", "https://")):
+        raise KositError("validator URL must start with http:// or https://")
+    request = urllib.request.Request(
+        url.rstrip("/") + "/validate", data=xml, method="POST", headers={"Content-Type": "application/xml"}
+    )
+    try:
+        with _NO_PROXY.open(request, timeout=timeout) as response:
+            body = response.read()
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise KositError(f"validator answered HTTP {exc.code}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise KositError(f"validator not reachable: {type(exc).__name__}") from exc
+    try:
+        answer = json.loads(body)
+        report_xml = base64.b64decode(answer["report_xml"], validate=True)
+        report_html = base64.b64decode(answer["report_html"], validate=True)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise KositError("validator answer is not a KoSIT runner answer") from exc
+    return KositRun(report=parse_report(report_xml), report_xml=report_xml, report_html=report_html)
+
+
+def runner_healthy(url: str, *, timeout: float = 5) -> bool:
+    """True when the KoSIT runner at `url` answers GET /health with status UP."""
+    try:
+        with _NO_PROXY.open(url.rstrip("/") + "/health", timeout=timeout) as response:
+            answer = json.loads(response.read())
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return False
+    return isinstance(answer, dict) and answer.get("status") == "UP"
+
+
+_NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def run_kosit_many(

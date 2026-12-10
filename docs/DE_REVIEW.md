@@ -2,7 +2,7 @@
 
 Written from the code by `python -m nocap.de_strings ../docs/DE_REVIEW.md` (run in `backend/`);
 do not edit by hand (a test checks this page against the code). Every German text the backend
-can show, 22 entries, each next to the English it must say the same as. Singular and
+can show, 35 entries, each next to the English it must say the same as. Singular and
 plural forms are separated by ` / `. The English is the reference: the German may be worded
 differently, but must not say more or less.
 
@@ -13,6 +13,19 @@ reviewed separately in [EVAL_REVIEW.md](EVAL_REVIEW.md).
 
 | Where | English | Deutsch |
 |---|---|---|
+| [`nocap/export.py:79`](../backend/nocap/export.py#L79) | NoCap check result | NoCap Prüfergebnis |
+| [`nocap/export.py:80`](../backend/nocap/export.py#L80) | File | Datei |
+| [`nocap/export.py:81`](../backend/nocap/export.py#L81) | Checked at (UTC) | Geprüft am (UTC) |
+| [`nocap/export.py:82`](../backend/nocap/export.py#L82) | Invoice number | Rechnungsnummer |
+| [`nocap/export.py:83`](../backend/nocap/export.py#L83) | Issue date | Rechnungsdatum |
+| [`nocap/export.py:84`](../backend/nocap/export.py#L84) | Seller | Verkäufer |
+| [`nocap/export.py:85`](../backend/nocap/export.py#L85) | Total including VAT | Bruttobetrag |
+| [`nocap/export.py:86`](../backend/nocap/export.py#L86) | KoSIT's assessment | Bewertung der KoSIT |
+| [`nocap/export.py:87`](../backend/nocap/export.py#L87) | not asked | nicht geprüft |
+| [`nocap/export.py:88`](../backend/nocap/export.py#L88) | Messages from the official validator | Meldungen des offiziellen Prüftools |
+| [`nocap/export.py:89`](../backend/nocap/export.py#L89) | none | keine |
+| [`nocap/export.py:92`](../backend/nocap/export.py#L92) | KoSIT's reports are attached to this PDF. | Die Berichte der KoSIT hängen an dieser PDF. |
+| [`nocap/export.py:96`](../backend/nocap/export.py#L96) | Checks against official rules. Not tax advice. | Prüfung gegen offizielle Regeln. Keine Steuerberatung. |
 | [`nocap/headline.py:42`](../backend/nocap/headline.py#L42) | Passes the official format and business rules. | Entspricht den offiziellen Format- und Geschäftsregeln. |
 | [`nocap/headline.py:46`](../backend/nocap/headline.py#L46) | The official validator rejects this file. | Der offizielle Validator weist diese Datei zurück. |
 | [`nocap/headline.py:50`](../backend/nocap/headline.py#L50) | We could not check this file. | Wir konnten diese Datei nicht prüfen. |

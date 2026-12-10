@@ -63,7 +63,7 @@ class CoverageStepsTest(unittest.TestCase):
 class CoverageConfigTest(unittest.TestCase):
     def test_measures_only_the_backend_package_with_branches(self) -> None:
         run = coverage_config()["run"]
-        self.assertEqual(run["source_pkgs"], ["nocap"])
+        self.assertEqual(run["source"], ["backend/nocap"])  # a folder: the migrations are loaded by path
         self.assertIs(run["branch"], True)
 
     def test_floor_is_a_whole_percent_above_zero(self) -> None:

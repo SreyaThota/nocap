@@ -57,6 +57,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from nocap import atomic
 from nocap.cli import Parser, missing_file, missing_folder, parse, refuse
 from nocap.explanation import ExplanationDraft
 from nocap.guards import check
@@ -369,7 +370,7 @@ def write_json(path: Path, data: Mapping[str, Any]) -> None:
     half a JSON file where the paid answers were."""
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    os.replace(tmp, path)
+    atomic.replace(tmp, path)
 
 
 def partial_path(out: Path) -> Path:
@@ -571,7 +572,7 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
         print(exc, file=sys.stderr)
         return 1
     write_json(partial, data)  # also when nothing was left to send
-    os.replace(partial, out)
+    atomic.replace(partial, out)
     print(f"recorded {len(cases)} answers from {model} to {out}")
     print(record_summary(data, len(cases), len(data["responses"]) - before))
     return 0
