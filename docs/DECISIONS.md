@@ -728,3 +728,46 @@ Revisit when: real queue times on the live system say about 6 s per check is a p
 KoSIT's server mode, with the schema-error lines fixed or left out and the file name masked, has to
 pass the same comparison (tests/test_kosit_runner.py). Also when the worker runs where it can start
 one container per check itself (for example one AWS task per check).
+
+## 2026-12-10 — The checks table in PostgreSQL is the job queue
+Chose: an upload writes a row with status "queued"; one worker process takes the oldest such row,
+over FastAPI's BackgroundTasks and over a Redis-based queue
+Because: the status the user polls has to be in the database anyway, so a second system would only
+copy it. BackgroundTasks lives in the API process: a restart or crash loses the work. Redis is one
+more service to run, secure and pay for, to move a few checks a minute. The worker claims a row by
+changing its status only if it is still "queued", which behaves the same on PostgreSQL and on the
+SQLite the quick tests use; a claim older than ten minutes is queued again once, then marked failed.
+Revisit when: one worker cannot keep up (queue times on the live system), or work appears that is
+not a check.
+
+## 2026-12-10 — Quick tests use SQLite, one slow test uses a real PostgreSQL
+Chose: the API and worker tests run on SQLite through the same models and migrations, and one slow
+test runs the same flow against the pinned PostgreSQL image, over PostgreSQL for every test
+Because: the quick run has to stay under 3 minutes and must work without Docker. The queries are
+simple enough to behave the same; the slow test is there to catch where they do not.
+Revisit when: a query needs something only PostgreSQL has.
+
+## 2026-12-10 — The upload rate limit lives in the API's memory
+Chose: 10 uploads per minute per client address and per session, configurable, counted in memory,
+over a shared store
+Because: there is one API process; a store for counters would be a new service for no effect yet.
+What we lose: a restart forgets the counts, and a second API process would each allow the full limit.
+Revisit when: more than one API process runs (Phase E).
+
+## 2026-12-10 — The PDF export is a summary with KoSIT's reports attached
+Chose: a text summary written with pypdf, which NoCap already uses, with KoSIT's XML and HTML reports
+attached inside the PDF, over adding a PDF layout library that would draw the whole HTML report
+Because: the evidence is KoSIT's own files, byte for byte; the summary only says what they say. No
+new dependency.
+What we lose: the page uses only the standard fonts, so letters outside Western European alphabets
+are shown without their accent or as "?" (the attached reports keep them).
+Revisit when: accountants ask for the report to be readable without opening attachments.
+
+## 2026-12-10 — The CSV has one row per finding, and one row for a check without findings
+Chose: the contract's columns; a check with no findings still gets one row with the check's data and
+empty finding columns, over a header-only file. Semicolon-separated UTF-8 with a byte order mark, so
+German Excel opens it in columns and shows umlauts, over comma-separated.
+Because: the accountant should see that the file was checked, not an empty sheet. Text cells that
+start like a spreadsheet formula get a leading apostrophe, so a file or seller name cannot run one.
+What we lose: tools that expect commas need to be told the separator is ";".
+Revisit when: an accountant's software needs another layout.
