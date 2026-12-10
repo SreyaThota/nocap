@@ -27,7 +27,7 @@ The same list as [docs/STATUS.md](docs/STATUS.md), which gives the command that 
 | API contract (OpenAPI) | yes |
 | API server | yes |
 | Upload limits, deletion after 24 hours, logs without invoice content | yes |
-| Web app | no |
+| Web app | yes |
 | Live deployment | no |
 | Own ML model | no |
 | CI on every push: lint, types, audit, secret scan, image scan, all tests | yes |
@@ -38,18 +38,18 @@ How the AI part works and what is still unproven: [docs/AI.md](docs/AI.md). Eval
 
 The full README, with why I started, a live demo and results, comes once there is something real to show.
 
-## Start the server
+## Start it
 
 With Docker running, from the repo root:
 
 ```bash
-docker compose up --build -d --wait   # API on http://127.0.0.1:8000, plus worker, Postgres and KoSIT
+docker compose up --build -d --wait   # web app on http://127.0.0.1:3000, API on :8000, plus worker, Postgres and KoSIT
 sh scripts/smoke.sh                   # uploads a valid and a broken invoice and prints KoSIT's verdicts
 docker compose down -v                # stop, and delete what was stored
 ```
 
 On Windows, run the second line in Git Bash. The API is described in [contracts/openapi.yaml](contracts/openapi.yaml);
-how a check travels through the four containers: [docs/walkthroughs/C.md](docs/walkthroughs/C.md).
+how a check travels through the server: [docs/walkthroughs/C.md](docs/walkthroughs/C.md). The web app and how to try it from a phone: [docs/walkthroughs/D.md](docs/walkthroughs/D.md).
 
 ## Setup
 

@@ -1,0 +1,206 @@
+# Phase D: the web app
+
+Branch `phase/d-web`. Written 10 Dec 2026.
+
+## Why this phase
+
+Until now NoCap was a command and an API. The people who get a broken e-invoice have a browser and a
+phone: they need to drop a file in, see whether KoSIT accepts it, and know whom to ask for what.
+
+## How the pieces fit
+
+```
+browser ──> web (Next.js, port 3000) ──/v1/*──> api ──> postgres <── worker ──> kosit
+```
+
+The browser talks to one address. The web server sends the pages and passes every `/v1` call to the
+API unchanged; it stores nothing.
+
+## What was built
+
+### 1. A typed API client
+`frontend/src/api/schema.d.ts` is generated from `contracts/openapi.yaml` and nothing about the API is
+written by hand. If the contract changes, the type check fails where a screen no longer fits, and CI
+fails if the generated file is out of date.
+
+### 2. Upload
+One page with a drop zone that is also an ordinary file button, so phones and keyboards use the
+browser's own file picker. A file over 10 MB is refused before it is sent, which saves a slow upload;
+the server still checks everything itself.
+
+### 3. Progress
+The check page asks the API every second and shows the three steps it reports (format, official check,
+explanations). Asking again and again is the simplest thing that works for a job of about 10 seconds
+(KoSIT's own log on this laptop: 8 to 11 s a file).
+
+### 4. The result
+The headline and its colour come from the API: the colour only from `validation.outcome`, the sentence
+word for word. Errors are grouped by who has to fix them, NoCap's hints sit in a dashed box outside the
+official result, and the KoSIT report, PDF, CSV and delete are below ([UI.md](../UI.md)).
+
+### 5. German and English
+Every text is in `frontend/messages/`, German by default, and the language button stores a cookie. A
+test holds the two files to the same keys and the same blanks, and [DE_REVIEW.md](../DE_REVIEW.md) lists
+the German sentences I am least sure of.
+
+### 6. Privacy and imprint
+Both pages exist, with yellow TODO marks where only you can answer. The privacy text says what the
+code does; I checked the container logs for IP addresses, file names and invoice values after real
+uploads and found none.
+
+### 7. A fifth container
+`docker compose up` now also builds and starts the web app, read-only and without rights, reachable
+from this laptop only unless you switch that off. It cannot reach the database.
+
+### 8. Tests
+`frontend/e2e/screens.spec.ts` shows every screen state using the contract's recorded answers, because
+a failed check or a PDF without XML is hard to produce on demand. `live.spec.ts` uploads a real valid
+and a real broken invoice to the running stack; `npm run lighthouse` scores accessibility; a CI job
+`web` runs all of it.
+
+## How to run it
+
+With Docker running, from the repo root, then open <http://127.0.0.1:3000>:
+
+```powershell
+docker compose up --build -d --wait
+```
+
+The browser tests (the first line raises the upload limit, which the tests would otherwise hit):
+
+```powershell
+$env:NOCAP_UPLOADS_PER_MINUTE = "60"
+```
+
+```powershell
+docker compose up --build -d --wait
+```
+
+```powershell
+cd frontend; npm ci; npx playwright install chromium; npm run check; npx playwright test; npm run lighthouse
+```
+
+### From your phone
+
+Phone and laptop on your own Wi-Fi. Get the two sample files onto the phone:
+`validator\fixtures\01.01a-INVOICE_ubl.xml` (accepted) and `data\broken\ubl-no-buyer-reference.xml`
+(rejected, rule BR-DE-15). If your `.env` has an `ANTHROPIC_API_KEY`, the broken file makes a real
+model call.
+
+```powershell
+$env:NOCAP_WEB_BIND = "0.0.0.0"
+```
+
+```powershell
+docker compose up -d --build --wait
+```
+
+```powershell
+ipconfig
+```
+
+On the phone open `http://<the laptop's IPv4 address>:3000`. If Windows asks about the firewall, allow
+private networks only. Afterwards, close it again:
+
+```powershell
+Remove-Item Env:NOCAP_WEB_BIND
+```
+
+```powershell
+docker compose up -d --wait
+```
+
+## Done when, checked
+
+### 1. On your phone a valid and a broken file show the right result: NOT DONE, yours
+
+What I could check without a phone: the live tests in a browser set to a Pixel 7's size, and once more
+over plain HTTP under a made-up network name pointing at this laptop, because browsers treat that more
+strictly than `localhost` (5 passed: the check that the browser did treat it so, and the four invoice
+runs). That is not a phone, and nothing went over Wi-Fi or through the firewall.
+
+### 2. Playwright passes in CI: NOT YET, the branch is not pushed
+
+On this laptop, `npx playwright test` against `docker compose up`:
+
+```
+68 passed (2.4m)
+```
+
+### 3. Lighthouse accessibility at least 95: yes
+
+`npm run lighthouse`:
+
+```
+100  /
+100  /check/<a rejected invoice>
+100  /privacy
+100  /imprint
+all pages at least 95 (Lighthouse accessibility)
+```
+
+### Also run
+
+| Command | Result |
+|---|---|
+| `npm run check` (lint, types, generated API types up to date) | passed |
+| `npm audit` | 0 vulnerabilities |
+| `sh scripts/smoke.sh` | one real accept, one real reject |
+| `python tests/ci.py --fast` | 838 run, OK, 8 known local skips, **244 and 272 s: over the 3-minute limit** |
+| `ruff check`, `ruff format --check`, `mypy` | clean |
+
+The quick run was 91 s on the morning of 10 Dec (834 tests). Phase D adds two small Python tests. At
+the 272 s run the laptop had 1.4 of 15.7 GB of memory free. I did not move any test to CI only.
+
+## Screenshots
+
+Taken by the live test in German, with sample invoices from KoSIT's test suite (the names are its
+placeholders): `$env:SCREENSHOTS = "1"; npx playwright test e2e/live.spec.ts`.
+
+| Phone, accepted | Phone, rejected |
+|---|---|
+| ![accepted invoice on a phone](img/D-phone-valid.png) | ![rejected invoice on a phone](img/D-phone-broken.png) |
+
+| Desktop, accepted | Desktop, rejected |
+|---|---|
+| ![accepted invoice on a desktop](img/D-desktop-valid.png) | ![rejected invoice on a desktop](img/D-desktop-broken.png) |
+
+The rejected one shows "Noch nicht zugeordnet": without a model key, and with no reference text checked
+yet ([EVAL_REVIEW.md](../EVAL_REVIEW.md)), BR-DE-15 has no explanation and no owner.
+
+## Choices I made that you did not decide
+
+All are in [DECISIONS.md](../DECISIONS.md), 10 Dec:
+
+- An accepted invoice with notes is **green**. The API contract's description calls it yellow; your
+  brief names green, red and neutral.
+- The upload limit is **not fixed** for visitors behind the web server, although my plan said it would
+  be. Believing the forwarded address would let anyone dodge the limit. It belongs to the load balancer
+  in Phase E.
+- The web server passes `/v1` to the API; the language is a cookie.
+- Delete asks once, on the page, before it deletes.
+
+## Not done
+
+- The phone test and the CI run (above).
+- No real call to the Claude API. The "written by an AI" card has only been seen with the contract's
+  example text.
+- Privacy and imprint have TODOs and no legal check.
+- No native speaker has read the German.
+- No test with a screen reader; automatic checks find only part of the problems.
+- Not tried in Firefox or Safari (an iPhone uses Safari).
+- No history page, no landing page (backlog).
+- After a failed explanation, waiting 24 hours before asking again (P4-01) is decided, not built.
+
+## Interview questions
+
+1. The headline's colour comes only from `validation.outcome`. What could go wrong if the web app
+   worked it out from the findings, and how would a test notice?
+2. Most browser tests answer the API's calls with the contract's examples. What can such a test never
+   catch, and what catches it instead?
+3. The web server passes `/v1` on to the API. Which address does the API now see for an upload, and why
+   not simply trust `X-Forwarded-For`?
+4. The API types are generated from the contract. What happens if the server starts sending something
+   the contract does not say?
+5. What keeps a seller name like `<img onerror=...>` from running in the page, and how much would the
+   content security policy help if that failed?
