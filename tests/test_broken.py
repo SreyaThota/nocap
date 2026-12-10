@@ -97,12 +97,13 @@ class BrokenFilesTest(unittest.TestCase):
 
 # A Python argument list that starts a docker container ("docker" then "run"), across line breaks.
 DOCKER_RUN = re.compile(r"""["']docker["'],\s*["']run["'],""")
-# Python files that still build their own docker command, and why. May only shrink: these two assert
-# KoSIT's exit code, which run_kosit / run_kosit_many deliberately don't return (success is judged
-# per report), so moving them would change what they check.
+# Python files that build their own `docker run`, and why. Checking a file with KoSIT stays in
+# nocap.kosit alone; these do something else with Docker, or assert KoSIT's exit code, which
+# run_kosit / run_kosit_many deliberately don't return (success is judged per report).
 OWN_DOCKER_RUN = {
     "tests/test_validator.py": "Phase 0 command-line check, asserts exit code 0 / non-zero",
     "tests/test_kosit_runner.py": "starts the KoSIT runner (a service, not a check) to compare it with run_kosit",
+    "tests/test_postgres.py": "starts a throwaway PostgreSQL, no KoSIT",
 }
 
 
