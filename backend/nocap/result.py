@@ -112,6 +112,7 @@ class Checked:
 
     body: dict[str, Any]  # file, format, invoice, validation, summary, findings, hints
     kosit: KositRun | None
+    invoice: Invoice | None = None  # as parsed, when KoSIT was asked: for the duplicate hint of later checks
 
 
 def check_file(
@@ -156,7 +157,7 @@ def check_file(
         "findings": [{**asdict(f), "explanation": _explain(explainer, f)} for f in report.findings],
         "hints": [h.model_dump(mode="json") for h in hints],
     }
-    return Checked(body=body, kosit=run)
+    return Checked(body=body, kosit=run, invoice=invoice)
 
 
 def result_document(
