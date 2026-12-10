@@ -1,4 +1,4 @@
-"""The HTTP API of contracts/openapi.yaml: upload, status, history, delete, result.
+"""The HTTP API of contracts/openapi.yaml: upload, status, history, delete, result, evidence.
 
 The API never checks a file. It stores the upload, writes a queued row and answers 202; the worker
 (nocap.worker) does the check. Access is per anonymous session cookie: a check from another
@@ -12,15 +12,16 @@ import binascii
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from nocap.api.problems import (
     MAX_UPLOAD_BYTES,
+    Problem,
     add_handlers,
     file_too_large,
     not_found,
@@ -38,10 +39,18 @@ from nocap.checks import (
     status_document,
 )
 from nocap.db import CheckRow, engine_for
+from nocap.export import csv_export, pdf_export
 from nocap.settings import Settings
-from nocap.storage import UPLOAD, LocalStorage, Storage
+from nocap.storage import REPORT_HTML, REPORT_XML, UPLOAD, FileName, LocalStorage, Storage
 
 PAGE_SIZE = 20
+# KoSIT's HTML report is served from the app's own address: no scripts, nothing loaded from anywhere.
+REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+REPORT_FILES: dict[str, tuple[FileName, str]] = {
+    "xml": (REPORT_XML, "application/xml"),
+    "html": (REPORT_HTML, "text/html; charset=utf-8"),
+}
+Format = Annotated[str | None, Query(alias="format")]
 Clock = Callable[[], datetime]
 
 
@@ -150,10 +159,52 @@ def create_app(settings: Settings, *, storage: Storage | None = None, clock: Clo
             row = find(request, check_id, db)
         return JSONResponse(finished(row))
 
+    def kosit_file(check_id: str, name: FileName) -> bytes:
+        """KoSIT's report as it wrote it, or 404 (it was not asked, or wrote no such file)."""
+        try:
+            data = files.load(check_id, name)
+        except FileNotFoundError:
+            data = b""
+        if not data:
+            raise not_found("The official validator has no report for this file.")
+        return data
+
+    @app.get("/v1/checks/{check_id}/report")
+    def get_report(request: Request, check_id: str, kind: Format = None) -> Response:
+        with sessions() as db:
+            row = find(request, check_id, db)
+        finished(row)
+        if kind not in REPORT_FILES:
+            raise not_found("There is no report in this format.")
+        name, media_type = REPORT_FILES[kind]
+        headers = {"Content-Disposition": f'inline; filename="kosit-report-{row.id[:8]}.{kind}"'}
+        if kind == "html":
+            headers["Content-Security-Policy"] = REPORT_CSP
+        return Response(kosit_file(row.id, name), media_type=media_type, headers=headers)
+
+    @app.get("/v1/checks/{check_id}/export")
+    def get_export(request: Request, check_id: str, kind: Format = None) -> Response:
+        with sessions() as db:
+            row = find(request, check_id, db)
+        result = finished(row)
+        headers = {"Content-Disposition": f'attachment; filename="nocap-check-{row.id[:8]}.{kind}"'}
+        if kind == "csv":
+            return Response(csv_export(result), media_type="text/csv; charset=utf-8", headers=headers)
+        if kind != "pdf":
+            raise not_found("There is no export in this format.")
+        reports = {}
+        for fmt, (name, _) in REPORT_FILES.items():
+            if result["links"][f"report_{fmt}"] is not None:
+                try:
+                    reports[f"kosit-report.{fmt}"] = kosit_file(row.id, name)
+                except Problem:  # KoSIT wrote none of this kind: the PDF carries what there is
+                    continue
+        return Response(pdf_export(result, reports), media_type="application/pdf", headers=headers)
+
     return app
 
 
-def finished(row: CheckRow) -> dict[str, object]:
+def finished(row: CheckRow) -> dict[str, Any]:
     """The result of a done check, or 409."""
     if row.status == "failed":
         raise result_not_ready("The check failed, so there is no result. Please upload the file again.")

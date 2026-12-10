@@ -3,6 +3,7 @@
 The worker is not involved: rows are moved on by hand where a test needs a finished check.
 """
 
+import io
 import json
 import sys
 import tempfile
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from pypdf import PdfReader  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from nocap.api.app import create_app, display_name  # noqa: E402
@@ -198,6 +200,59 @@ class StatusDeleteResultTest(Server):
         self.set_row(check_id, status="done", result={"id": check_id, "status": "done"})
         self.assertEqual(self.client.get(url).json(), {"id": check_id, "status": "done"})
         self.assertEqual(self.client.get(f"/v1/checks/{check_id}").json()["links"]["result"], url)
+
+
+class EvidenceTest(Server):
+    def finished(self, name: str = "result-invalid.json", reports: bool = True) -> str:
+        check_id = self.uploaded()
+        self.set_row(check_id, status="done", result=example(name))
+        if reports:
+            (self.stored(check_id) / "report.xml").write_bytes(b"<report/>\r\n")
+            (self.stored(check_id) / "report.html").write_bytes(b"<html/>")
+        return check_id
+
+    def test_the_reports_come_back_byte_for_byte(self) -> None:
+        check_id = self.finished()
+        url = f"/v1/checks/{check_id}/report"
+        xml = self.client.get(url, params={"format": "xml"})
+        self.assertEqual((xml.content, xml.headers["content-type"]), (b"<report/>\r\n", "application/xml"))
+        html = self.client.get(url, params={"format": "html"})
+        self.assertEqual((html.content, html.headers["content-type"]), (b"<html/>", "text/html; charset=utf-8"))
+        self.assertIn("sandbox", html.headers["content-security-policy"])
+        self.assertIn("default-src 'none'", html.headers["content-security-policy"])
+        self.assertEqual(html.headers["content-disposition"], f'inline; filename="kosit-report-{check_id[:8]}.html"')
+
+    def test_exports_are_attachments_named_after_the_check(self) -> None:
+        check_id = self.finished()
+        url = f"/v1/checks/{check_id}/export"
+        table = self.client.get(url, params={"format": "csv"})
+        self.assertEqual(table.headers["content-type"], "text/csv; charset=utf-8")
+        self.assertEqual(table.headers["content-disposition"], f'attachment; filename="nocap-check-{check_id[:8]}.csv"')
+        self.assertTrue(table.content.startswith(b"\xef\xbb\xbffile;invoice_number;"))
+        pdf = self.client.get(url, params={"format": "pdf"})
+        self.assertEqual(pdf.headers["content-type"], "application/pdf")
+        self.assertEqual(
+            sorted(PdfReader(io.BytesIO(pdf.content)).attachments), ["kosit-report.html", "kosit-report.xml"]
+        )
+
+    def test_without_a_kosit_report(self) -> None:
+        check_id = self.finished("result-no-embedded-xml.json", reports=False)
+        base = f"/v1/checks/{check_id}"
+        self.assertProblem(self.client.get(f"{base}/report", params={"format": "xml"}), 404, "not_found")
+        pdf = self.client.get(f"{base}/export", params={"format": "pdf"})
+        self.assertEqual((pdf.status_code, dict(PdfReader(io.BytesIO(pdf.content)).attachments)), (200, {}))
+
+    def test_other_formats_unfinished_checks_and_other_sessions(self) -> None:
+        check_id = self.finished()
+        base = f"/v1/checks/{check_id}"
+        for path in (f"{base}/report", f"{base}/export"):
+            for params in ({}, {"format": "docx"}):
+                with self.subTest(path=path, params=params):
+                    self.assertProblem(self.client.get(path, params=params), 404, "not_found")
+            self.assertProblem(self.new_client().get(path, params={"format": "xml"}), 404, "not_found")
+        queued = self.uploaded()
+        for path in (f"/v1/checks/{queued}/report?format=xml", f"/v1/checks/{queued}/export?format=csv"):
+            self.assertProblem(self.client.get(path), 409, "result_not_ready")
 
 
 class HistoryTest(Server):
