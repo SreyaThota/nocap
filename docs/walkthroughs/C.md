@@ -54,7 +54,8 @@ report, and a CSV or PDF export. Errors are RFC 9457 problem details with the co
 
 [`worker.py`](../../backend/nocap/worker.py) claims a job by changing its status only if it is
 still "queued", so two workers never take the same one. A job left behind by a crashed worker is
-queued once more, then marked failed. A check deleted while it runs keeps nothing. Every minute it
+queued once more, then marked failed. If KoSIT gives no answer, the worker asks once more before
+the check fails. A check deleted while it runs keeps nothing. Every minute it
 deletes checks older than 24 hours (`NOCAP_RETENTION_HOURS`), rows and files.
 
 ### 5. Limits and logs
@@ -159,7 +160,11 @@ costs API calls.
   The API must then be told to trust the forwarded address.
 - One worker checks one file at a time, about 6 s each, so uploads beyond that rate wait in line.
 - Uploaded files are not encrypted on disk.
-- No daily spending limit for the model.
+- No daily spending limit for the model, and no ceiling for an explanation that keeps failing
+  (backlog P4-01): each such upload asks the model again. Needs your decision before a key is used
+  on a public server.
+- With two workers, a check that runs longer than 10 minutes (many slow model answers) could be
+  taken a second time. There is one worker today.
 
 ## Interview questions
 

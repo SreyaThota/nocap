@@ -28,11 +28,12 @@ here once, with its old id, so nothing is lost.
 ## Moved to a later phase
 
 - P2-26: moved to Phase F. Record the eval against the real model (cost cap set before the run).
-- P4-01: moved to Phase C. A ceiling for explanations that keep failing, decided together with
-  the upload rate limits.
-- Found in Phase A, moved to Phase C: four validator containers at once made Docker lose one on
-  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The worker gets a limit on
-  parallel validator runs and one retry on exit 125.
+- P4-01: open, not done in Phase C. A ceiling for explanations that keep failing. It needs a
+  decision before an API key is used on a public server (Phase E).
+- Found in Phase A, done in Phase C: four validator containers at once made Docker lose one on
+  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The server starts no container
+  per upload: the worker asks a KoSIT service that checks one file at a time, and asks once more
+  when it gets no answer.
 
 ## Frontend (moved to Phase D)
 
@@ -61,7 +62,6 @@ here once, with its old id, so nothing is lost.
 
 ## Found in Phase A
 
-- frozen: on Windows, `write_json` in `backend/nocap/evaluation.py` failed once in a test with
-  `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
-  It passed on the next run. A short retry would make it safe; it matters once real recordings
-  are written (Phase F).
+- done in Phase C: on Windows, `write_json` in `backend/nocap/evaluation.py` failed now and then
+  with `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
+  The replacement is now retried (`backend/nocap/atomic.py`).
