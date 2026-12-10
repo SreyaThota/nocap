@@ -23,6 +23,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import JSON, DateTime, Dialect, Engine, Index, Integer, String, TypeDecorator, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.pool import NullPool
 
 from nocap.cli import Parser, parse, refuse
 
@@ -87,8 +88,8 @@ def sqlalchemy_url(url: str) -> str:
 
 def engine_for(url: str) -> Engine:
     url = sqlalchemy_url(url)
-    if url.startswith("sqlite"):
-        return create_engine(url, connect_args={"check_same_thread": False})
+    if url.startswith("sqlite"):  # no pool: no open handle keeps the file locked (Windows)
+        return create_engine(url, connect_args={"check_same_thread": False}, poolclass=NullPool)
     return create_engine(url, pool_pre_ping=True)
 
 

@@ -168,9 +168,9 @@ def result_document(
     return {
         "id": check_id,
         "status": "done",
-        "created_at": _timestamp(created_at),
-        "completed_at": _timestamp(completed_at),
-        "delete_after": _timestamp(delete_after),
+        "created_at": timestamp(created_at),
+        "completed_at": timestamp(completed_at),
+        "delete_after": timestamp(delete_after),
         **checked.body,
         "links": {
             "self": base,
@@ -256,7 +256,7 @@ def _summary(detected: Detected) -> dict[str, str | int | None] | None:
     return invoice_summary(invoice) if invoice is not None else None
 
 
-def _timestamp(moment: datetime) -> str:
+def timestamp(moment: datetime) -> str:
     if moment.tzinfo is None:
         raise ValueError("timestamps must carry a time zone")
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
