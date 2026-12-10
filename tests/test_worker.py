@@ -7,6 +7,7 @@ scripts/smoke.sh. Uploads go through the API, so the two are tested against the 
 import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -33,7 +35,7 @@ from nocap.kosit import Finding, KositError, KositRun, parse_report  # noqa: E40
 from nocap.result import ApiOff  # noqa: E402
 from nocap.settings import Settings  # noqa: E402
 from nocap.storage import LocalStorage  # noqa: E402
-from nocap.worker import CLAIM_TIMEOUT, Worker, invoice_key, main  # noqa: E402
+from nocap.worker import CLAIM_TIMEOUT, IDLE_WAIT_S, Worker, invoice_key, main  # noqa: E402
 
 REPORTS = ROOT / "tests" / "fixtures" / "kosit-reports"
 BROKEN = ROOT / "data" / "broken"
@@ -182,6 +184,37 @@ class RunTest(Stack):
         self.assertIsNone(self.row(check_id))
         self.assertFalse((self.settings.storage_dir / check_id).exists())
 
+    def test_deleted_before_the_worker_gets_to_it(self) -> None:
+        check_id = self.upload()
+        self.worker.claim()
+        self.client.delete(f"/v1/checks/{check_id}")
+        self.worker.run(check_id)
+        self.assertEqual((self.kosit.asked, self.log_events()), (0, []))
+
+    def test_deleted_while_being_read_never_reaches_kosit(self) -> None:
+        check_id = self.upload()
+
+        def gone(row: CheckRow) -> list[Any]:
+            self.client.delete(f"/v1/checks/{row.id}")
+            return []
+
+        with mock.patch.object(self.worker, "previous", side_effect=gone):
+            self.worker.drain()
+        self.assertEqual(self.kosit.asked, 0)
+        self.assertFalse((self.settings.storage_dir / check_id).exists())
+
+    def test_deleted_while_the_validator_breaks(self) -> None:
+        check_id = self.upload()
+
+        def delete_then_break() -> None:
+            self.client.delete(f"/v1/checks/{check_id}")
+            raise KositError("validator timed out")
+
+        self.kosit.before = delete_then_break
+        self.worker.drain()
+        self.assertIsNone(self.row(check_id))
+        self.assertFalse((self.settings.storage_dir / check_id).exists())
+
     def test_deleted_while_explaining_keeps_nothing(self) -> None:
         check_id = self.upload()
         explainer = self.worker.explainer
@@ -271,6 +304,19 @@ class LoopTest(Stack):
         self.assertFalse(thread.is_alive())
         self.assertEqual(self.status(check_id)["status"], "done")
 
+    def test_with_nothing_queued_it_waits_before_looking_again(self) -> None:
+        stop = threading.Event()
+        waited: list[float | None] = []
+
+        def wait(timeout: float | None = None) -> bool:
+            waited.append(timeout)
+            stop.set()
+            return True
+
+        stop.wait = wait  # type: ignore[method-assign]  # to see the pause and stop after it
+        self.worker.work(stop)
+        self.assertEqual(waited, [IDLE_WAIT_S])
+
     def test_a_database_problem_is_logged_and_the_loop_goes_on(self) -> None:
         stop = threading.Event()
         broken_url = f"sqlite:///{self.settings.storage_dir.as_posix()}/missing/db.sqlite3"
@@ -320,6 +366,26 @@ class CommandTest(unittest.TestCase):
             [line] = done.stdout.splitlines()
             self.assertEqual(json.loads(line)["event"], "check_done")
             client.close()
+
+    def test_sigterm_stops_the_loop(self) -> None:
+        log = captured_log(self)
+        handlers: dict[int, Any] = {}
+        stopped: list[bool] = []
+
+        def work(worker: Worker, stop: threading.Event) -> None:
+            handlers[signal.SIGTERM](signal.SIGTERM, None)
+            stopped.append(stop.is_set())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"DATABASE_URL": f"sqlite:///{Path(tmp, 'db.sqlite3').as_posix()}", "NOCAP_STORAGE_DIR": tmp}
+            upgrade(env["DATABASE_URL"])
+            catch = mock.patch("nocap.worker.signal.signal", side_effect=handlers.__setitem__)
+            with catch, mock.patch.object(Worker, "work", work), mock.patch("nocap.worker.logs.configure"):
+                self.assertEqual(main([], env), 0)
+                self.assertEqual(main(["--once"], env), 0)  # nothing queued: tidy and leave
+        self.assertEqual((stopped, set(handlers)), ([True], {signal.SIGTERM, signal.SIGINT}))
+        events = [json.loads(line)["event"] for line in log.getvalue().splitlines()]
+        self.assertEqual(events, ["worker_started", "worker_stopped"])
 
     def test_without_settings(self) -> None:
         err = io.StringIO()

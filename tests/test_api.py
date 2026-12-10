@@ -6,12 +6,14 @@ The worker is not involved: rows are moved on by hand where a test needs a finis
 import io
 import json
 import logging
+import os
 import sys
 import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -21,7 +23,7 @@ from pypdf import PdfReader  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from nocap import logs  # noqa: E402
-from nocap.api.app import create_app, display_name  # noqa: E402
+from nocap.api.app import app_from_env, create_app, display_name  # noqa: E402
 from nocap.api.problems import MAX_UPLOAD_BYTES  # noqa: E402
 from nocap.db import CheckRow, engine_for, upgrade  # noqa: E402
 from nocap.settings import Settings  # noqa: E402
@@ -93,6 +95,22 @@ class Server(unittest.TestCase):
 
 
 class UploadTest(Server):
+    def test_a_database_failure_leaves_no_file_behind(self) -> None:
+        log = captured_log(self)
+        with mock.patch("sqlalchemy.orm.Session.add", side_effect=RuntimeError("database gone")):
+            response = self.upload()
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(list(self.settings.storage_dir.iterdir()), [])
+        self.assertIn('"error": "RuntimeError"', log.getvalue())
+
+    def test_the_server_is_built_from_the_environment(self) -> None:
+        captured_log(self)  # app_from_env sets up logging; put it back afterwards
+        env = {"DATABASE_URL": self.settings.database_url, "NOCAP_STORAGE_DIR": str(self.settings.storage_dir)}
+        with mock.patch.dict(os.environ, env):
+            app = app_from_env()
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/healthz").json(), {"status": "ok"})
+
     def test_an_upload_is_queued_and_answered_at_once(self) -> None:
         response = self.upload()
         self.assertEqual(response.status_code, 202)
@@ -254,6 +272,12 @@ class EvidenceTest(Server):
         self.assertProblem(self.client.get(f"{base}/report", params={"format": "xml"}), 404, "not_found")
         pdf = self.client.get(f"{base}/export", params={"format": "pdf"})
         self.assertEqual((pdf.status_code, dict(PdfReader(io.BytesIO(pdf.content)).attachments)), (200, {}))
+
+    def test_a_report_that_is_gone_is_left_out_of_the_pdf(self) -> None:
+        check_id = self.finished()
+        (self.stored(check_id) / "report.html").unlink()
+        pdf = self.client.get(f"/v1/checks/{check_id}/export", params={"format": "pdf"})
+        self.assertEqual(sorted(PdfReader(io.BytesIO(pdf.content)).attachments), ["kosit-report.xml"])
 
     def test_other_formats_unfinished_checks_and_other_sessions(self) -> None:
         check_id = self.finished()

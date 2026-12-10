@@ -78,7 +78,9 @@ plugins = ["pydantic.mypy"]
 # Measured around tests/ci.py from the repo root: `coverage run --rcfile=backend/pyproject.toml tests/ci.py`.
 # Only code running inside that one Python process counts. Tests that start `python -m nocap...` as a
 # subprocess (the CLI tests) exercise real code that is NOT counted here, so CLI entry points read lower.
-source_pkgs = ["nocap"]
+# By folder, not source_pkgs: Alembic loads the migrations under module names of its own, and counting by
+# package name showed them as never run.
+source = ["backend/nocap"]
 branch = true
 
 [tool.coverage.report]
