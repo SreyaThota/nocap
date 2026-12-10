@@ -22,6 +22,8 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from ci import slow
+
 try:
     from jsonschema import Draft202012Validator
 except ImportError as exc:  # pragma: no cover - only without the dev lock
@@ -306,6 +308,7 @@ class NotCoveredTest(unittest.TestCase):
         )
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class RealValidatorTest(unittest.TestCase):
     ID = "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f93"

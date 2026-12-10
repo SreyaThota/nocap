@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from ci import slow
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,6 +134,7 @@ def reports_by_xml() -> dict[str, bytes]:
     return by_hash
 
 
+@slow
 class EveryFileWithoutTheApiTest(unittest.TestCase):
     schema: Draft202012Validator
     reports: dict[str, bytes]
@@ -204,6 +206,7 @@ class EveryFileWithoutTheApiTest(unittest.TestCase):
         self.assertEqual(errors, 89)  # every one of them `unavailable` (test above)
 
 
+@slow
 class RealEntryPointTest(unittest.TestCase):
     """The Phase 2 done-when "the app works with the API off", run the way a user runs it."""
 
@@ -262,6 +265,7 @@ class RealEntryPointTest(unittest.TestCase):
                 schema.validate(result_document(ID, NOW, NOW, NOW, recorded))
 
 
+@slow
 class WrittenExplanationTest(unittest.TestCase):
     """API off, real KoSIT, one broken file: `unavailable` as shipped, the written explanation once ticked.
 

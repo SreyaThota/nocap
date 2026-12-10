@@ -28,6 +28,8 @@ from dataclasses import replace
 from functools import cache
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -163,6 +165,7 @@ class RecordedOfficialReportsTest(unittest.TestCase):
         self.assertIn("[Seller name]", finding.kosit_message)
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class EveryOfficialInvoiceTest(unittest.TestCase):
     """All 143 official invoices through the pinned validator now (needs Docker and the ZUGFeRD files)."""

@@ -12,7 +12,6 @@
 
 import importlib.util
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +19,9 @@ import unittest
 import xml.etree.ElementTree as ET
 from functools import cache
 from pathlib import Path
+
+from ci import slow
+from test_kosit import docker_available as docker_available
 
 ROOT = Path(__file__).resolve().parents[1]
 BROKEN = ROOT / "data" / "broken"
@@ -34,12 +36,6 @@ _spec.loader.exec_module(generate)
 CASES = generate.load_cases()
 PDF_CASES = [case for case in CASES if case.get("pdf")]
 BASE_CASES = [case for case in CASES if "base_edits" in case]
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 class BrokenFilesTest(unittest.TestCase):
@@ -261,6 +257,7 @@ class BrokenPdfTest(unittest.TestCase):
                 self.assertIsNone(found.problem)
                 self.assertEqual(found.xml, (BROKEN / f"{case['id']}.xml").read_bytes())
 
+    @slow
     @unittest.skipUnless(docker_available(), "Docker is not available")
     def test_the_real_result_path_reports_the_expected_rules(self) -> None:
         sys.path.insert(0, str(ROOT / "backend"))

@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_kosit import docker_available
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = "validator/fixtures/01.01a-INVOICE_ubl.xml"
 
@@ -21,12 +23,6 @@ def make(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["make", "--no-print-directory", *args], cwd=ROOT, capture_output=True, text=True, timeout=300
     )
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 @unittest.skipUnless(shutil.which("make"), "make is not available")

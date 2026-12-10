@@ -4,24 +4,20 @@ Phase 0 done-when: an official file validates, a broken file is rejected with it
 Needs Docker; skipped (not passed) when Docker is unavailable.
 """
 
-import shutil
 import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from ci import slow
+from test_kosit import docker_available
+
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATOR_DIR = ROOT / "validator"
 FIXTURES = VALIDATOR_DIR / "fixtures"
 IMAGE = "nocap-validator:1.6.3-xr3.0.2-2026-08-31"
 NS = {"rep": "http://www.xoev.de/de/validator/varl/1"}
-
-
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
 
 
 def validate(fixture: str, out_dir: Path) -> tuple[int, ET.Element]:
@@ -60,6 +56,7 @@ def error_codes(report: ET.Element) -> set[str]:
     return {m.attrib["code"] for m in report.iterfind(".//rep:message", NS) if m.get("level") in ("error", "fatal")}
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class KositValidatorTest(unittest.TestCase):
     _tmp: tempfile.TemporaryDirectory[str]

@@ -7,13 +7,15 @@
 """
 
 import hashlib
-import shutil
 import subprocess
 import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+from ci import slow
+from test_kosit import docker_available
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "data" / "samples" / "xrechnung"
@@ -40,12 +42,6 @@ def recorded_checksums() -> dict[str, str]:
     return {name: digest for digest, name in (line.split("  ", 1) for line in lines if line)}
 
 
-def docker_available() -> bool:
-    if shutil.which("docker") is None:
-        return False
-    return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
-
-
 class SampleIntegrityTest(unittest.TestCase):
     def test_suite_is_complete(self) -> None:
         # 66 standard + 6 extension + 14 technical cases in release v2026-08-31.
@@ -60,6 +56,7 @@ class SampleIntegrityTest(unittest.TestCase):
                 self.assertEqual(hashlib.sha256((SAMPLES / name).read_bytes()).hexdigest(), digest)
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class SampleValidationTest(unittest.TestCase):
     reports: dict[str, ET.Element]

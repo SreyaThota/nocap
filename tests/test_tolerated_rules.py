@@ -21,6 +21,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from ci import slow
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "validator"))
@@ -172,6 +174,7 @@ class GeneratorTest(unittest.TestCase):
                 tolerated_rules.extract(self.config(tmp, body))
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class FromImageTest(unittest.TestCase):
     runs: dict[str, KositRun]

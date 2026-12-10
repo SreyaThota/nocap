@@ -14,6 +14,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from functools import cache
 from pathlib import Path
 from unittest import mock
 
@@ -21,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from ci import in_ci  # noqa: E402
+from ci import in_ci, slow  # noqa: E402
 
 from nocap.kosit import IMAGE, KositError, KositReport, KositRun, parse_report, run_kosit, run_kosit_many  # noqa: E402
 
@@ -33,7 +34,10 @@ def report(name: str) -> KositReport:
     return parse_report((REPORTS / f"{name}-report.xml").read_bytes())
 
 
+@cache
 def docker_available() -> bool:
+    """Whether `docker info` answers. Asked once per test run: many test modules need it at
+    import, and `docker info` alone takes 1 s to 20 s on Docker Desktop."""
     if shutil.which("docker") is None:
         return False
     return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
@@ -309,6 +313,7 @@ class FilesToCompareTest(unittest.TestCase):
         self.assertEqual([n for n in COVERING_SET if not well_formed(BROKEN / n)], ["ubl-truncated.xml"])
 
 
+@slow
 @unittest.skipUnless(docker_available(), "Docker is not available")
 class RunKositManyTest(unittest.TestCase):
     """The batch says exactly what one run per file says: every broken file in CI, the covering set locally."""
