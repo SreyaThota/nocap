@@ -15,6 +15,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal, Protocol, get_args
 
+from nocap import atomic
+
 FileName = Literal["upload", "report.xml", "report.html"]
 UPLOAD: FileName = "upload"
 REPORT_XML: FileName = "report.xml"
@@ -50,7 +52,7 @@ class LocalStorage:
         try:
             with os.fdopen(handle, "wb") as file:
                 file.write(data)
-            os.replace(temp, path)  # readers see the whole file or none
+            atomic.replace(temp, path)  # readers see the whole file or none
         except BaseException:
             Path(temp).unlink(missing_ok=True)
             raise
