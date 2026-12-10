@@ -16,7 +16,7 @@ here once, with its old id, so nothing is lost.
   without a test file has none (EVAL.md and its test only).
 - P2-135: frozen. PR #122: two broken files made from official sample 01.01a, without the
   seller name (BR-06) and without the buyer's legal entity (BR-07). Not merged because the
-  test set is frozen; branch be/P2-135 keeps the work.
+  test set is frozen; the closed pull request keeps the work.
 - P2-136: frozen. The same for BR-09 and BR-11 (seller and buyer country).
 - P2-137: frozen. The same for BR-25 (item name on line 2).
 - P2-138: frozen. Measurement: which BR-DE-CVD rule one schema-legal deletion in official
