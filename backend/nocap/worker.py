@@ -1,9 +1,9 @@
 """`python -m nocap.worker`: takes queued checks one at a time, runs them, and deletes expired ones.
 
 A check is nocap.result.check_file, the same code the command line uses, with KoSIT asked through
-the runner (nocap.kosit.run_kosit_http). Its status moves queued → reading → validating →
-explaining → done, or failed when the validator (or anything else) breaks: then the file was not
-judged and the user is told to upload it again.
+the runner (nocap.kosit.run_kosit_http), once more if it gives no answer. Its status moves queued →
+reading → validating → explaining → done, or failed when the validator (or anything else) breaks:
+then the file was not judged and the user is told to upload it again.
 
 The checks table is the queue (docs/DECISIONS.md, 2026-12-10). A check is claimed by changing its
 status only if it is still "queued", so two workers never take the same one. A claim left behind by
@@ -34,7 +34,7 @@ from nocap.cli import Parser, parse, refuse
 from nocap.db import CheckRow, engine_for
 from nocap.explanation import Explanation
 from nocap.hints import PreviousCheck
-from nocap.kosit import Finding, KositRun, run_kosit_http
+from nocap.kosit import Finding, KositError, KositRun, run_kosit_http
 from nocap.model import Invoice
 from nocap.result import (
     Checked,
@@ -54,6 +54,7 @@ SWEEP_MARGIN = timedelta(hours=1)
 CLEANUP_EVERY_S = 60.0
 IDLE_WAIT_S = 1.0
 ERROR_WAIT_S = 5.0
+VALIDATOR_RETRY_WAIT_S = 5.0  # long enough for a restarting runner to answer again
 Clock = Callable[[], datetime]
 
 
@@ -69,6 +70,7 @@ class Worker:
     explainer: Explainer
     retention: timedelta
     clock: Clock = lambda: datetime.now(UTC)
+    retry_wait_s: float = VALIDATOR_RETRY_WAIT_S
 
     def claim(self) -> str | None:
         """The oldest queued check, now this worker's (status "reading"), or None."""
@@ -105,7 +107,7 @@ class Worker:
             if not self._update(check_id, status="validating", step_read="done", step_validate="active"):
                 raise Gone
             step = "validate"
-            return self.validate(xml)
+            return self._ask(check_id, xml)
 
         def explain(finding: Finding) -> Explanation:
             nonlocal step, explained
@@ -132,6 +134,15 @@ class Worker:
         else:
             outcome = checked.body["validation"]["outcome"]
             logs.event("check_done", check_id=check_id, outcome=outcome, ms=round((time.monotonic() - started) * 1000))
+
+    def _ask(self, check_id: str, xml: bytes) -> KositRun:
+        """KoSIT's answer, asked for once more when none came: one hiccup must not fail a check."""
+        try:
+            return self.validate(xml)
+        except KositError as exc:
+            logs.event("validator_retry", logging.WARNING, check_id=check_id, error=type(exc).__name__)
+            time.sleep(self.retry_wait_s)
+            return self.validate(xml)
 
     def previous(self, row: CheckRow) -> list[PreviousCheck]:
         """This session's earlier checked invoices, oldest first, for the "possible duplicate" hint."""

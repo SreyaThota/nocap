@@ -81,7 +81,9 @@ class Stack(unittest.TestCase):
         self.db = sessionmaker(engine, expire_on_commit=False)
         self.kosit = FakeKosit()
         self.files = LocalStorage(self.settings.storage_dir)
-        self.worker = Worker(self.db, self.files, self.kosit, ApiOff(), self.settings.retention, lambda: self.now)
+        self.worker = Worker(
+            self.db, self.files, self.kosit, ApiOff(), self.settings.retention, lambda: self.now, retry_wait_s=0
+        )
         self.log = captured_log(self)
 
     def upload(self, path: Path = NO_REFERENCE, name: str | None = None) -> str:
@@ -160,8 +162,21 @@ class RunTest(Stack):
         self.assertEqual(self.steps(check_id), ("failed", "done", "failed", "pending"))
         failed = json.loads((ROOT / "contracts" / "examples" / "check-status-failed.json").read_text(encoding="utf-8"))
         self.assertEqual(self.status(check_id)["error"], failed["error"])
-        [event] = self.log_events()
+        self.assertEqual(self.kosit.asked, 2)  # once more, then it gives up
+        retried, event = self.log_events()
+        self.assertEqual(retried["event"], "validator_retry")
         self.assertEqual((event["event"], event["error"], event["step"]), ("check_failed", "KositError", "validate"))
+
+    def test_a_validator_that_fails_once_is_asked_again(self) -> None:
+        def fail_the_first_time() -> None:
+            if self.kosit.asked == 1:
+                raise KositError("validator not reachable: URLError")
+
+        check_id = self.upload()
+        self.kosit.before = fail_the_first_time
+        self.worker.drain()
+        self.assertEqual((self.status(check_id)["status"], self.kosit.asked), ("done", 2))
+        self.assertEqual([e["event"] for e in self.log_events()], ["validator_retry", "check_done"])
 
     def test_an_unexpected_error_is_logged_without_its_message(self) -> None:
         def surprise() -> None:

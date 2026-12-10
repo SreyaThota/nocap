@@ -94,7 +94,7 @@ class Running(unittest.TestCase):
         engine = engine_for(url)
         self.addCleanup(engine.dispose)
         sessions = sessionmaker(engine, expire_on_commit=False)
-        self.worker = Worker(sessions, files, self.kosit, ApiOff(), self.retention, lambda: self.now)
+        self.worker = Worker(sessions, files, self.kosit, ApiOff(), self.retention, lambda: self.now, retry_wait_s=0)
         self.app = create_app(settings, storage=files, clock=lambda: self.now, ticks=lambda: 0.0)
         self.url = self.serve(self.app)
 
