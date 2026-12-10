@@ -83,6 +83,17 @@ test("errors are grouped by who has to fix them, notes and hints are kept apart"
   await expectAccessible(page);
 });
 
+test("markup in a model's text or in the invoice is shown as text, never run", async ({ page }) => {
+  const markup = '<img src=x onerror="window.ran = true">';
+  const result = example("result-invalid");
+  result.findings[0].explanation.de.what_is_wrong = markup;
+  result.invoice.seller_name = markup;
+  await open(page, result);
+  await expect(page.getByText(markup)).toHaveCount(2);
+  await expect(page.locator("main img")).toHaveCount(0);
+  expect(await page.evaluate(() => "ran" in window)).toBe(false);
+});
+
 test("a written explanation says it is not AI", async ({ page }) => {
   await open(page, example("result-invalid-vat-relevant"));
   await expect(page.getByText(de.findings.sourceReference).first()).toBeVisible();
