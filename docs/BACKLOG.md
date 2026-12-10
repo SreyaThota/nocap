@@ -35,6 +35,10 @@ here once, with its old id, so nothing is lost.
   per upload: the worker asks a KoSIT service that checks one file at a time, and asks once more
   when it gets no answer.
 
+- Found in Phase C: CI scans only the validator image. The server image (`backend/Dockerfile`,
+  Python on Debian) is not scanned. Add it to the `image-scan` job before it runs on a public server
+  (Phase E).
+
 ## Frontend (moved to Phase D)
 
 - P0-11 and P1-21: review the API contract and the result examples from the screens' side.

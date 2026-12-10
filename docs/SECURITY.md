@@ -231,7 +231,8 @@ are printed by severity but do not fail. Ignoring one needs its id, a reason and
 ([`tests/test_image_scan_job.py`](../tests/test_image_scan_job.py),
 `test_the_gate_fails_on_critical_or_high_with_a_fix`, `test_every_ignored_id_has_a_reason_and_an_expiry_date`).
 *What is not covered:* vulnerabilities nobody has published yet, findings without a fixed version
-(listed only), and anything outside the image (the frontend, the host). Today's count: 0 CRITICAL,
+(listed only), and anything outside the image (the server image built from `backend/Dockerfile`,
+the frontend, the host). Today's count: 0 CRITICAL,
 0 HIGH (run 47119870919, 3 Dec 2026).
 
 *What is kept up to date:* Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens one
