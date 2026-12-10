@@ -1,11 +1,9 @@
 """Swapping files into place, with the short retry Windows needs."""
 
-import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,34 +13,30 @@ from nocap import atomic  # noqa: E402
 
 
 class ReplaceTest(unittest.TestCase):
-    def setUp(self) -> None:
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.new, self.target = Path(tmp.name, "new"), Path(tmp.name, "target")
-        self.new.write_bytes(b"new")
-        self.target.write_bytes(b"old")
+    def test_the_new_file_takes_the_place_of_the_old_one(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            new, target = Path(tmp, "new"), Path(tmp, "target")
+            new.write_bytes(b"new")
+            target.write_bytes(b"old")
+            atomic.replace(new, target)
+            self.assertEqual(target.read_bytes(), b"new")
+            self.assertFalse(new.exists())
 
-    def refusing(self, times: int) -> Any:
-        real = os.replace
-        calls = iter(range(times))
+    # Below the disk is faked: a real lock on top of the faked ones would change the counts.
 
-        def replace(source: Path, target: Path) -> None:
-            if next(calls, None) is not None:
-                raise PermissionError("held open")
-            real(source, target)
-
-        return mock.patch("nocap.atomic.os.replace", side_effect=replace)
-
-    def test_a_target_held_open_for_a_moment_is_replaced_after_all(self) -> None:
-        with self.refusing(3), mock.patch("nocap.atomic.time.sleep") as slept:
-            atomic.replace(self.new, self.target)
-        self.assertEqual(self.target.read_bytes(), b"new")
+    def test_a_target_held_open_for_a_moment_is_tried_again(self) -> None:
+        answers = [PermissionError("held open")] * 3 + [None]
+        sleeping = mock.patch("nocap.atomic.time.sleep")
+        with mock.patch("nocap.atomic.os.replace", side_effect=answers) as swapped, sleeping as slept:
+            atomic.replace("new", Path("target"))
+        self.assertEqual(swapped.call_args_list, [mock.call("new", Path("target"))] * 4)
         self.assertEqual(slept.call_count, 3)
 
     def test_a_target_that_stays_locked_is_an_error(self) -> None:
-        with self.refusing(atomic.ATTEMPTS), mock.patch("nocap.atomic.time.sleep"), self.assertRaises(PermissionError):
-            atomic.replace(self.new, self.target)
-        self.assertEqual(self.target.read_bytes(), b"old")
+        locked = mock.patch("nocap.atomic.os.replace", side_effect=PermissionError("held open"))
+        with locked as swapped, mock.patch("nocap.atomic.time.sleep"), self.assertRaises(PermissionError):
+            atomic.replace("new", Path("target"))
+        self.assertEqual(swapped.call_count, atomic.ATTEMPTS)
 
 
 if __name__ == "__main__":
