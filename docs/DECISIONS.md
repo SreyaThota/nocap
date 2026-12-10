@@ -778,3 +778,13 @@ Because: there is one worker, the file already works and is tested, and the cach
 about a user or an invoice, so it needs no part in the 24-hour deletion.
 What we lose: a second worker on another machine would pay for explanations the first already has.
 Revisit when: more than one worker runs, or in Phase E if the host has no lasting disk.
+
+## 2026-12-10 — Upgrade glibc inside the validator image while the base image lags
+Chose: one `apt-get install --only-upgrade` step for the four glibc packages in the runtime stage,
+over ignoring CVE-2026-136270 until a date, or waiting with a red CI
+Because: the scan on pull request #125 found a HIGH finding with a fix (glibc 2.43-2ubuntu2.8), and
+the newest `eclipse-temurin:17-jre` published that day still had 2.43-2ubuntu2.7, so moving the base
+image could not fix it. Upgrading removes the finding instead of hiding it. The cost: this step takes
+whatever Ubuntu serves on the day of the build, so the image is no longer fixed by its digests alone.
+KoSIT, its rules and Java stay pinned as before.
+Revisit when: Dependabot brings a base image with glibc 2.43-2ubuntu2.8 or later. Then remove the step.

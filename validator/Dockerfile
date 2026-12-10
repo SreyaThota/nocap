@@ -40,6 +40,12 @@ LABEL org.opencontainers.image.title="nocap-validator" \
       nocap.config.release="${CONFIG_RELEASE}" \
       nocap.xrechnung.version="${XRECHNUNG_VERSION}"
 
+# CVE-2026-136270 (HIGH, glibc): Ubuntu has the fix, the base image does not yet. Remove this step
+# once a Dependabot digest update brings glibc 2.43-2ubuntu2.8 or later (docs/DECISIONS.md).
+RUN apt-get update \
+    && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin locales libc-gconv-modules-extra \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=fetch /fetch/validator.jar /opt/kosit/validator.jar
 COPY --from=fetch /fetch/config /opt/kosit/config
 COPY --from=runner /classes /opt/runner
