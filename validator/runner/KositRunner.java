@@ -8,7 +8,7 @@
 //
 //   POST /validate  body: the invoice XML, at most MAX_BYTES
 //                   200 {"exit": KoSIT's exit code, "report_xml": base64, "report_html": base64}
-//                   400 empty body, 404 or 405 wrong path or method, 413 too large,
+//                   404 or 405 wrong path or method, 413 too large,
 //                   500 KoSIT wrote no report, 504 KoSIT took longer than TIMEOUT_SECONDS
 //   GET  /health    200 {"status": "UP"}
 //
@@ -110,9 +110,7 @@ public final class KositRunner {
         Answer answer;
         if (invoice == null) {
             answer = new Answer(413, -1, problem("file too large"));
-        } else if (invoice.length == 0) {
-            answer = new Answer(400, -1, problem("empty body"));
-        } else {
+        } else { // an empty file too: KoSIT rejects it, as the one-off container does
             try {
                 answer = check(invoice);
             } catch (IOException e) {

@@ -14,6 +14,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -122,7 +123,7 @@ class RunnerClientTest(unittest.TestCase):
         self.assertEqual(run.report_html, b"")  # KoSIT wrote no HTML: nothing to show, as with run_kosit
 
     def test_any_other_status_is_no_verdict(self) -> None:
-        for status in (400, 413, 500, 504):
+        for status in (413, 500, 504):
             with self.subTest(status):
                 self.answer(status, b'{"error":"timed out"}')
                 with self.assertRaisesRegex(KositError, f"HTTP {status}"):
@@ -259,7 +260,13 @@ class RunnerEqualsCliTest(unittest.TestCase):
         subprocess.run(["docker", "stop", cls.name, cls.slow_name], capture_output=True)
 
     def test_same_reports_as_one_container_per_file_apart_from_the_time(self) -> None:
-        for path in FIXTURES:
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp, "empty.xml")
+            empty.write_bytes(b"")  # KoSIT rejects it; the runner must not refuse to ask
+            self.compare([*FIXTURES, empty])
+
+    def compare(self, paths: list[Path]) -> None:
+        for path in paths:
             with self.subTest(path.name):
                 cli = run_kosit(path)
                 runner = run_kosit_http(path.read_bytes(), url=self.url)
@@ -271,8 +278,6 @@ class RunnerEqualsCliTest(unittest.TestCase):
                     self.assertEqual(ours, theirs)
 
     def test_what_it_refuses(self) -> None:
-        with self.assertRaisesRegex(KositError, "HTTP 400"):
-            run_kosit_http(b"", url=self.url)
         # Too large is refused from the header alone, before a byte of the body is read.
         host, port = self.url.removeprefix("http://").split(":")
         with socket.create_connection((host, int(port)), timeout=10) as s:

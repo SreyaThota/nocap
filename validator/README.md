@@ -72,7 +72,7 @@ curl -s --data-binary @validator/fixtures/01.01a-INVOICE_ubl.xml http://127.0.0.
 
 - `POST /validate` with the invoice XML (at most `MAX_BYTES`, default 10 MiB): `200` with
   `{"exit", "report_xml", "report_html"}`, both reports base64, also for a rejected invoice.
-  `400` empty, `413` too large, `500` KoSIT wrote no report, `504` longer than
+  `413` too large, `500` KoSIT wrote no report, `504` longer than
   `TIMEOUT_SECONDS` (default 120).
 - `GET /health`: `200` with `{"status": "UP"}`.
 - Unlike the one-off container it needs a network, or nobody could ask it: run it only on an
