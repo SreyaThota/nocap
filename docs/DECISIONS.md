@@ -702,3 +702,29 @@ Extension scenario lowers it. Reading the validator's own config keeps it the on
 and it never changes accept or reject.
 Revisit when: the pinned validator configuration is updated (the test that compares the list to the
 image fails first).
+
+## 2026-12-09 — The API's worker asks KoSIT through a runner that starts the command line per file
+Chose: a small service in the validator image, the KoSIT runner, that starts the same KoSIT command
+line for every file it receives over HTTP (6.14 s per file, median), over KoSIT's own server mode
+(0.04 s per file) and over giving the worker the Docker socket to keep one container per file
+(6.81 s)
+Because: the worker runs in a container, and the Docker socket would give it root on the host.
+KoSIT's server mode was measured on 2026-12-07 and not chosen: schema errors pointed to the wrong
+line, which users see, and the not-well-formed file's error named a request counter
+(PERFORMANCE.md). The runner runs the exact command of the one-off container on the same paths, so
+its reports are the same apart from the time of the check: byte for byte on 5 files in
+tests/test_kosit_runner.py, and the same on all 142 XML files of data/broken and
+data/samples/xrechnung (measured 2026-12-10, PERFORMANCE.md, "The API's way").
+What we lose or risk: the speed of the server mode: a check still takes about 6 s, and the runner
+saves only the container start (0.7 s). It needs a network to be asked at all, where the one-off
+container runs with `--network none`: it must only sit on an internal network without internet
+access. One long-lived process, our own small Java service, receives every user's invoice; KoSIT
+itself still starts fresh for every file, and the file lies only on a tmpfs that only the runner's
+user can read, emptied before and after every check. One check at a time per runner, so uploads
+that arrive together wait for each other; more speed needs more runners, each up to 870 MiB while
+checking (29 MiB to 171 MiB idle). And one more build-only base image to keep pinned
+(eclipse-temurin:17-jdk), plus the only Java code in the repo.
+Revisit when: real queue times on the live system say about 6 s per check is a problem. Then
+KoSIT's server mode, with the schema-error lines fixed or left out and the file name masked, has to
+pass the same comparison (tests/test_kosit_runner.py). Also when the worker runs where it can start
+one container per check itself (for example one AWS task per check).

@@ -8,7 +8,9 @@ will be in production.
 `python -m nocap.timing PATH [PATH ...]` (from `backend/`, Docker running) checks every `.xml` and
 `.pdf` file under the given paths with the API off, one after the other, the way the app checks an
 upload: one file, one KoSIT container (`nocap.kosit.run_kosit`). The tests start one container for
-many files (`run_kosit_many`); the app does not, so neither does this script.
+many files (`run_kosit_many`); the app does not, so neither does this script. With
+`--runner URL` each file is posted to the KoSIT runner instead (`validator/README.md`), the way the
+API worker asks KoSIT.
 
 Each check is split into three steps by timing the validator call inside `check_file`, without
 changing it:
@@ -124,3 +126,41 @@ instead of one throwaway container per upload; and about 1 GB of memory held all
 money on AWS. About 6.4 s per file fits a background job behind a progress screen. The decision and
 when to revisit it are in [DECISIONS.md](DECISIONS.md) (2026-12-07, "The validator keeps running one
 container per file, not as a server").
+
+## The API's way: the KoSIT runner (2026-12-10)
+
+The API worker runs in a container and cannot start one per upload without the Docker socket. So
+it posts each file to the KoSIT runner: a small service in the same validator image that starts
+the same KoSIT command line for every file, one at a time (`validator/README.md`). Measured on
+2026-12-10 on the same laptop, Docker Desktop 29.8.0, commit `4b7add8`, both runs one after the
+other on the same 150 files (`data/broken` with 64, the KoSIT XRechnung test suite with 86):
+
+- runner: `python -m nocap.timing --runner http://127.0.0.1:8081 ../data/broken ../data/samples/xrechnung`
+  (runner started as in `validator/README.md`), 15 min 16 s;
+- one container per file: `python -m nocap.timing ../data/broken ../data/samples/xrechnung`, 17 min 15 s.
+
+```
+KoSIT step, seconds per file        files   median      p95      max
+runner                                150     6.14     6.43     6.58
+one container per file                150     6.81     7.26     7.58
+```
+
+Both runs: invalid 64, valid 75, valid_with_notes 11; every file reached KoSIT. pre-KoSIT and
+after stay at 0.09 s or less per file in both.
+
+- **The runner saves only the container start, about 0.7 s per file.** Most of the 6 s is
+  KoSIT's own start (Java, loading the XRechnung configuration), which the runner repeats for every
+  file on purpose. Only KoSIT's server mode skips it (0.04 s per file, above).
+- **Start of the runner** until its health check answers: 1.7 s, 1.2 s and 1.4 s (three starts).
+- **Memory of the runner container** (`docker stats`, 321 samples during the runner run): 28.6 MiB
+  idle before, 170.8 MiB idle after, at most 869.8 MiB while a check runs (the runner plus one
+  KoSIT process). The sampling ran only during the runner run, so if anything it slowed the runner.
+- **Same results:** a throwaway script (not in the repo) sent every XML file of the two folders
+  (142) to the runner and compared with KoSIT's command line, all files in one container
+  (`run_kosit_many`). 141 identical apart from the time of the check and the file name the batch
+  gave each file. The other one, `ubl-truncated.xml` (not well-formed), has that file name inside
+  its error message; checked against `run_kosit`, which uses the runner's file name: identical,
+  XML and HTML. `tests/test_kosit_runner.py` repeats this on 5 files, byte for byte.
+
+The choice and what it costs: [DECISIONS.md](DECISIONS.md) (2026-12-09, "The API's worker asks
+KoSIT through a runner").
