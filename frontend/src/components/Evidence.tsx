@@ -12,10 +12,10 @@ export function Evidence({ links }: { links: CheckResult["links"] }) {
         {t("title")}
       </h2>
       {!links.report_html && <p className="text-muted">{t("noReport")}</p>}
-      <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {links.report_html && (
           <li>
-            <a href={links.report_html} target="_blank" rel="noopener" className="button-secondary w-full">
+            <a href={links.report_html} target="_blank" rel="noopener" className="button-secondary h-full w-full">
               {t("reportHtml")}
               <span className="sr-only"> {t("newTab")}</span>
             </a>
@@ -23,18 +23,18 @@ export function Evidence({ links }: { links: CheckResult["links"] }) {
         )}
         {links.report_xml && (
           <li>
-            <a href={links.report_xml} download className="button-secondary w-full">
+            <a href={links.report_xml} download className="button-secondary h-full w-full">
               {t("reportXml")}
             </a>
           </li>
         )}
         <li>
-          <a href={links.export_pdf} download className="button-secondary w-full">
+          <a href={links.export_pdf} download className="button-secondary h-full w-full">
             {t("exportPdf")}
           </a>
         </li>
         <li>
-          <a href={links.export_csv} download className="button-secondary w-full">
+          <a href={links.export_csv} download className="button-secondary h-full w-full">
             {t("exportCsv")}
           </a>
         </li>

@@ -22,13 +22,16 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-}
+/* In the base layer, so a class can still switch it off where an element is not something to operate. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 
-body {
-  overflow-wrap: anywhere; /* long file names, rule locations and references on a narrow phone */
+  body {
+    overflow-wrap: anywhere; /* long file names, rule locations and references on a narrow phone */
+  }
 }
 
 @utility card {

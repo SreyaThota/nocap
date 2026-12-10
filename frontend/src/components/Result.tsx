@@ -41,7 +41,8 @@ export function Result({ result }: { result: CheckResult }) {
           <Icon />
           {t(`verdict.${validation.assessment ?? "notAsked"}`)}
         </p>
-        <h1 ref={heading} tabIndex={-1} className="mt-3 text-xl font-semibold sm:text-2xl">
+        {/* Focused for screen readers only: it is not a control, so it gets no focus ring. */}
+        <h1 ref={heading} tabIndex={-1} className="mt-3 text-xl font-semibold outline-none sm:text-2xl">
           {summary[locale].headline}
         </h1>
         <p className="mt-2">{summary[locale].detail}</p>
