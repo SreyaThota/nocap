@@ -43,7 +43,7 @@ class LocalStorageTest(unittest.TestCase):
             with self.subTest(check_id), self.assertRaisesRegex(ValueError, "not a check id"):
                 self.storage.save(check_id, UPLOAD, b"x")
         with self.assertRaisesRegex(ValueError, "not a stored file name"):
-            self.storage.save(self.check, "../upload", b"x")  # type: ignore[arg-type]
+            self.storage.save(self.check, "../upload", b"x")  # type: ignore[arg-type]  # the mistake under test
         self.assertFalse(self.root.exists())
 
     def test_sweep_deletes_only_checks_older_than_the_limit(self) -> None:

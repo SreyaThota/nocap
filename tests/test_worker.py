@@ -283,7 +283,7 @@ class LoopTest(Stack):
                 stop.set()
             return True
 
-        stop.wait = wait  # type: ignore[method-assign]
+        stop.wait = wait  # type: ignore[method-assign]  # to count the pauses and stop after two
         self.worker.work(stop)
         self.assertEqual(len(waited), 2)
         self.assertEqual([e["event"] for e in self.log_events()], ["worker_error", "worker_error"])
