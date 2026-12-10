@@ -1,6 +1,6 @@
 # Runs lint, type checks and the whole test suite against the real KoSIT validator on every push
 # and pull request. Python packages come only from backend/requirements-dev.lock, with hashes.
-# ubuntu-24.04 already has Docker, GNU make and Python 3.12, so no setup action is needed.
+# ubuntu-24.04 already has Docker, GNU make and Python 3.12; only the `web` job sets up Node.
 # Third-party actions are pinned by commit SHA (a tag can be moved, a commit cannot).
 name: ci
 
@@ -243,6 +243,63 @@ jobs:
 
       - name: Smoke test (a real KoSIT accept and reject)
         run: sh scripts/smoke.sh
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color
+
+  # The web app: lint and types, then the browser tests and the Lighthouse score against the whole stack.
+  web:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NOCAP_UPLOADS_PER_MINUTE: "60" # the browser tests upload more than ten files a minute from one address
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the locked web packages
+        run: npm ci --no-audit --no-fund
+        working-directory: frontend
+
+      - name: Lint, types, and API types that match the contract
+        run: npm run check
+        working-directory: frontend
+
+      - name: Known vulnerabilities in the web packages
+        run: npm audit --audit-level=high
+        working-directory: frontend
+
+      # Same script as in the `tests` job (tests/test_ci_workflow.py keeps them identical).
+      - name: Build KoSIT validator image
+        run: |
+          for try in 1 2 3; do
+            make validator-image && exit 0
+            echo "::warning::KoSIT validator image build failed (try $try of 3)"
+            if [ "$try" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
+
+      - name: Start everything with Docker Compose
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Browser tests (every screen, then a real valid and broken invoice)
+        run: npx playwright test
+        working-directory: frontend
+
+      - name: Lighthouse accessibility, at least 95 on every page
+        run: npm run lighthouse
+        working-directory: frontend
 
       - name: Container logs
         if: failure()
