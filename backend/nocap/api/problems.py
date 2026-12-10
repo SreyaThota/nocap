@@ -69,6 +69,8 @@ def add_handlers(app: FastAPI) -> None:
     def http_error(request: Request, exc: HTTPException) -> JSONResponse:
         if exc.status_code == 400:  # a body that is not readable multipart
             return unsupported_type().response()
+        if exc.status_code == 413:  # nocap.api.guard stopped a body without a length
+            return file_too_large(None).response()
         title = "Method not allowed" if exc.status_code == 405 else "Not found"
         error = Problem(exc.status_code, "not_found", title, "There is nothing at this address.")
         error.headers = dict(exc.headers) if exc.headers else None

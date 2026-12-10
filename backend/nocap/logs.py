@@ -23,6 +23,7 @@ def configure(stream: TextIO | None = None) -> None:
     logger.handlers[:] = [handler]
     logger.setLevel(logging.INFO)
     logger.propagate = False
+    logging.getLogger("pypdf").setLevel(logging.CRITICAL)  # its warnings can quote the PDF they are about
 
 
 def event(name: str, level: int = logging.INFO, **fields: Any) -> None:

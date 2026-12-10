@@ -2,23 +2,28 @@
 
 The API never checks a file. It stores the upload, writes a queued row and answers 202; the worker
 (nocap.worker) does the check. Access is per anonymous session cookie: a check from another
-session answers 404, the same as one that never existed.
+session answers 404, the same as one that never existed. Request ids, logs, the rate limit and the
+size limit are in nocap.api.guard; GET /healthz says whether the database answers.
 """
 
 from __future__ import annotations
 
 import base64
 import binascii
+import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import and_, or_, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
+from nocap import logs
+from nocap.api.guard import RateLimiter, RequestLog, UploadGuard
 from nocap.api.problems import (
     MAX_UPLOAD_BYTES,
     Problem,
@@ -59,10 +64,17 @@ def utc_now() -> datetime:
 
 
 def app_from_env() -> FastAPI:
+    logs.configure()
     return create_app(Settings.from_env())
 
 
-def create_app(settings: Settings, *, storage: Storage | None = None, clock: Clock = utc_now) -> FastAPI:
+def create_app(
+    settings: Settings,
+    *,
+    storage: Storage | None = None,
+    clock: Clock = utc_now,
+    ticks: Callable[[], float] = time.monotonic,
+) -> FastAPI:
     engine = engine_for(settings.database_url)
     sessions = sessionmaker(engine, expire_on_commit=False)
     files = storage or LocalStorage(settings.storage_dir)
@@ -70,13 +82,17 @@ def create_app(settings: Settings, *, storage: Storage | None = None, clock: Clo
     # would drift from it.
     app = FastAPI(title="NoCap API", openapi_url=None, docs_url=None, redoc_url=None)
     add_handlers(app)
+    app.add_middleware(UploadGuard, limiter=RateLimiter(settings.uploads_per_minute, ticks))
+    app.add_middleware(RequestLog)  # added last, so it is outermost and sees every answer
 
-    @app.middleware("http")
-    async def private_responses(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-        response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"  # invoice data belongs in no cache
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        return response
+    @app.get("/healthz")
+    def healthz() -> Response:
+        try:
+            with sessions() as db:
+                db.execute(select(CheckRow.id).limit(1))  # the database answers and the table is there
+        except SQLAlchemyError:
+            return JSONResponse({"status": "unavailable"}, status_code=503)
+        return JSONResponse({"status": "ok"})
 
     def find(request: Request, check_id: str, db: Session) -> CheckRow:
         """This session's check with this id, or 404."""

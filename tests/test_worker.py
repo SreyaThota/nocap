@@ -23,9 +23,9 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
+from test_api import captured_log  # noqa: E402
 from test_kosit_runner import FakeRunner, runner_answer  # noqa: E402
 
-from nocap import logs  # noqa: E402
 from nocap.api.app import create_app  # noqa: E402
 from nocap.db import CheckRow, engine_for, upgrade  # noqa: E402
 from nocap.explanation import Explanation  # noqa: E402
@@ -80,9 +80,7 @@ class Stack(unittest.TestCase):
         self.kosit = FakeKosit()
         self.files = LocalStorage(self.settings.storage_dir)
         self.worker = Worker(self.db, self.files, self.kosit, ApiOff(), self.settings.retention, lambda: self.now)
-        self.log = io.StringIO()
-        logs.configure(self.log)
-        self.addCleanup(logs.logger.handlers.clear)
+        self.log = captured_log(self)
 
     def upload(self, path: Path = NO_REFERENCE, name: str | None = None) -> str:
         response = self.client.post("/v1/checks", files={"file": (name or path.name, path.read_bytes())})
@@ -103,7 +101,9 @@ class Stack(unittest.TestCase):
             return session.get(CheckRow, check_id)
 
     def log_events(self) -> list[dict[str, Any]]:
-        return [json.loads(line) for line in self.log.getvalue().splitlines()]
+        """What the worker logged: the API in the same process adds one "request" line per call."""
+        lines = [json.loads(line) for line in self.log.getvalue().splitlines()]
+        return [line for line in lines if line["event"] != "request"]
 
 
 class RunTest(Stack):

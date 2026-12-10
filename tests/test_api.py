@@ -5,6 +5,7 @@ The worker is not involved: rows are moved on by hand where a test needs a finis
 
 import io
 import json
+import logging
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from pypdf import PdfReader  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from nocap import logs  # noqa: E402
 from nocap.api.app import create_app, display_name  # noqa: E402
 from nocap.api.problems import MAX_UPLOAD_BYTES  # noqa: E402
 from nocap.db import CheckRow, engine_for, upgrade  # noqa: E402
@@ -26,6 +28,17 @@ from nocap.settings import Settings  # noqa: E402
 
 EXAMPLES = ROOT / "contracts" / "examples"
 INVOICE = (ROOT / "validator" / "fixtures" / "01.01a-INVOICE_ubl.xml").read_bytes()
+
+
+def captured_log(test: unittest.TestCase) -> io.StringIO:
+    """nocap's JSON log lines for one test, with the loggers put back as they were afterwards."""
+    for logger in (logs.logger, logging.getLogger("pypdf")):
+        test.addCleanup(setattr, logger, "handlers", logger.handlers[:])
+        test.addCleanup(setattr, logger, "propagate", logger.propagate)
+        test.addCleanup(logger.setLevel, logger.level)
+    stream = io.StringIO()
+    logs.configure(stream)
+    return stream
 
 
 def example(name: str) -> dict[str, Any]:
