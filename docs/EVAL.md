@@ -259,18 +259,25 @@ The five largest with **no case at all**, each with its first rule's official te
 | BR-DE-CVD | 7 | [BR-DE-CVD-01] Das Element {name()} "Contract reference" (BT-12) muss übermittelt werden. |
 | BR-B | 2 | [BR-B-01]-An Invoice where the VAT category code (BT-151, BT-95 or BT-102) is “Split payment” shall be a domestic Italian invoice. |
 
-BR-AF and BR-AG will stay in this table. Their rule texts are only about invoices with the VAT
-category "IGIC" (BR-AF) or "IPSI" (BR-AG), written as code L or M in the XML. No sample in
-data/samples or data/broken uses either code (the VAT category codes in them are AE, E, K, O, S, Z),
-so there is no official file in which one changed value could break them, and no file is planned.
+All five stay in this table. No file is planned for BR-AF, BR-AG, BR-G or BR-B; for BR-DE-CVD a
+measurement is queued (its row). Each family's rule texts are
+only about one kind of invoice; the code or gate is the one the pinned KoSIT schematron checks. The
+test in the last column fails when that fact or the reason changes.
 
-BR-G stays in this table too. Its rule texts are only about invoices with the VAT category "Export
-outside the EU", which the pinned KoSIT schematron checks as code G (`cbc:ID` = 'G' in UBL,
-`ram:CategoryCode` = 'G' in CII). No XML in data/ uses G, and [PROBLEM.md](PROBLEM.md) has no fact
-on who receives such invoices, so no file is planned.
+| Family | Rule texts only about | Why no file | Pinned by |
+|---|---|---|---|
+| BR-AF | VAT category "IGIC" (code L) | No XML in data/ uses L. | `NoSampleForAFamilyTest` |
+| BR-AG | VAT category "IPSI" (code M) | No XML in data/ uses M. | `NoSampleForAFamilyTest` |
+| BR-G | VAT category "Export outside the EU" (code G: `cbc:ID` = 'G' in UBL, `ram:CategoryCode` = 'G' in CII) | No XML in data/ uses G; [PROBLEM.md](PROBLEM.md) has no fact on who receives such invoices. | `NoSampleForExportTest` |
+| BR-DE-CVD | A CVD invoice: every rule is gated by `$isCVD` (BT-24 = the CVD id below) | No file yet: BR-CL-13 no longer blocks one (it stays tolerated per scenario, below); a measurement is queued. | `NoFileForCvdTest`, `test_br_de_cvd_only_fires_on_cvd_and_br_cl_13_has_no_cvd_scheme` |
+| BR-B | VAT category "Split payment" (code B: `cbc:ID` = 'B' in UBL, `ram:CategoryCode` = 'B' in CII); BR-B-01: "shall be a domestic Italian invoice" and compares the country codes with 'IT' | No XML in data/ uses B; [PROBLEM.md](PROBLEM.md) has no fact on who receives such invoices. | `NoSampleForSplitPaymentTest`, `test_br_b_only_fails_on_vat_category_b` |
 
-BR-DE-CVD stays in this table too. Its 7 rules only fire on a CVD invoice: in the pinned KoSIT
-schematron each one is gated by `$isCVD`, true only when BT-24 is
+The tests are in [`tests/test_eval_scope.py`](../tests/test_eval_scope.py) (classes) and
+[`tests/test_rule_map.py`](../tests/test_rule_map.py) (the two `test_br_*` methods, with Docker).
+The VAT category codes in data/samples and data/broken are AE, E, K, O, S, Z, so for BR-AF and BR-AG
+there is no official file in which one changed value could break them.
+
+BR-DE-CVD: the CVD id is
 `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9`.
 BR-DE-CVD-03 asks for an item classification identifier (BT-158) with the scheme identifier 'CVD',
 and BR-CL-13 wants that scheme identifier from the UNTDID 7143 list, which in the pinned schematron
@@ -278,13 +285,7 @@ has no 'CVD'. So both official CVD samples (02.01a, UBL and CII) are accepted wi
 tolerated error, and a copy of either with one BR-DE-CVD mistake still has BR-CL-13. Both CVD
 scenarios in the pinned scenarios.xml lower BR-CL-13, so it stays marked tolerated when KoSIT
 rejects the copy: its prompt input is the existing BR-CL-13-tolerated case, not a second full
-error. No file is planned.
-
-BR-B stays in this table too. Both of its rule texts are only about invoices with the VAT category
-"Split payment", which the pinned KoSIT schematron checks as code B (`cbc:ID` = 'B' in UBL,
-`ram:CategoryCode` = 'B' in CII); BR-B-01 says such an invoice "shall be a domestic Italian invoice"
-and compares the country codes with 'IT'. No XML in data/ uses B, and [PROBLEM.md](PROBLEM.md) has
-no fact on who receives such invoices, so no file is planned.
+error.
 
 BR, the core EN 16931 rules (mandatory fields such as the invoice number), is still mostly a gap,
 though it now has cases and so is not in the table: a broken file that removes a mandatory field

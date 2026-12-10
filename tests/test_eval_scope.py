@@ -116,6 +116,23 @@ def _natural(rule_id: str) -> list[object]:
     return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", rule_id)]
 
 
+NO_FILE_HEADER = "| Family | Rule texts only about | Why no file | Pinned by |"
+
+
+def no_file_rows() -> dict[str, tuple[str, str, str]]:
+    """EVAL.md's table of why each family without a case has no file: family -> (about, why, pinned by)."""
+    table = section().split(NO_FILE_HEADER + "\n")[1].split("\n\n")[0]
+    rows = {}
+    for line in table.splitlines()[1:]:  # skip the |---| line
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        rows[cells[0]] = (cells[1], cells[2], cells[3])
+    return rows
+
+
+def flat_section() -> str:
+    return " ".join(section().split())
+
+
 def section() -> str:
     text = DOC.read_text(encoding="utf-8")
     start = text.index(SECTION)
@@ -275,6 +292,29 @@ class TestSetLineTest(unittest.TestCase):
         self.assertIn(f"**{len(self.refs)} cases**", self.text)
 
 
+class NoFileTableTest(unittest.TestCase):
+    """EVAL.md gives every family without a case one row: what its rule texts are about, why there is
+    no file, and the test that pins both. The rows below check each fact; this checks the table."""
+
+    def test_one_row_per_family_without_a_case_and_no_file_planned(self) -> None:
+        self.assertEqual(list(no_file_rows()), [f for f, _ in uncovered_families()[:TOP]])
+        self.assertIn(
+            "All five stay in this table. No file is planned for BR-AF, BR-AG, BR-G or BR-B; for BR-DE-CVD a"
+            " measurement is queued (its row).",
+            flat_section(),
+        )
+
+    def test_every_named_test_exists(self) -> None:
+        rule_map = (ROOT / "tests" / "test_rule_map.py").read_text(encoding="utf-8")
+        for family_name, (_, _, pinned) in no_file_rows().items():
+            for name in (n.strip().strip("`") for n in pinned.split(",")):
+                with self.subTest(family_name, test=name):
+                    if name.startswith("test_"):
+                        self.assertIn(f"    def {name}(self)", rule_map)
+                    else:
+                        self.assertTrue(isinstance(globals().get(name), type), name)
+
+
 class NoSampleForAFamilyTest(unittest.TestCase):
     """EVAL.md says BR-AF and BR-AG stay without a case: no XML in data/ uses their VAT category
     (L for IGIC, M for IPSI in the pinned KoSIT schematron), so no official file can be broken
@@ -284,8 +324,14 @@ class NoSampleForAFamilyTest(unittest.TestCase):
         codes = vat_category_codes()
         self.assertTrue(codes, "no VAT category code found in data/")
         self.assertFalse(codes & {"L", "M"})
-        text = " ".join(DOC.read_text(encoding="utf-8").split())
-        self.assertIn(f"(the VAT category codes in them are {', '.join(sorted(codes))})", text)
+        self.assertIn(
+            f"The VAT category codes in data/samples and data/broken are {', '.join(sorted(codes))}, so for BR-AF"
+            " and BR-AG there is no official file in which one changed value could break them.",
+            flat_section(),
+        )
+        rows = no_file_rows()
+        self.assertEqual(rows["BR-AF"][1], "No XML in data/ uses L.")
+        self.assertEqual(rows["BR-AG"][1], "No XML in data/ uses M.")
 
     def test_the_families_are_about_igic_and_ipsi(self) -> None:
         for name, category in (("BR-AF", "IGIC"), ("BR-AG", "IPSI")):
@@ -293,10 +339,9 @@ class NoSampleForAFamilyTest(unittest.TestCase):
             self.assertTrue(ids)
             for rule_id in ids:
                 self.assertTrue(all(f'"{category}"' in t["text"] for t in texts(rules()[rule_id])), rule_id)
-        self.assertIn(
-            'only about invoices with the VAT category "IGIC" (BR-AF) or "IPSI" (BR-AG)',
-            " ".join(DOC.read_text(encoding="utf-8").split()),
-        )
+        rows = no_file_rows()
+        self.assertEqual(rows["BR-AF"][0], 'VAT category "IGIC" (code L)')
+        self.assertEqual(rows["BR-AG"][0], 'VAT category "IPSI" (code M)')
 
     def test_readme_category_names_are_in_the_rule_texts(self) -> None:
         table = BROKEN_README.read_text(encoding="utf-8").split("## VAT categories with a broken file")[1]
@@ -327,10 +372,13 @@ class NoSampleForExportTest(unittest.TestCase):
         self.assertEqual(len(ids), 10)
         for rule_id in ids:
             self.assertTrue(all('"Export outside the EU"' in t["text"] for t in texts(rules()[rule_id])), rule_id)
-        self.assertIn(
-            "BR-G stays in this table too. Its rule texts are only about invoices with the VAT category "
-            '"Export outside the EU"',
-            " ".join(DOC.read_text(encoding="utf-8").split()),
+        about, why, _ = no_file_rows()["BR-G"]
+        self.assertEqual(
+            about,
+            "VAT category \"Export outside the EU\" (code G: `cbc:ID` = 'G' in UBL, `ram:CategoryCode` = 'G' in CII)",
+        )
+        self.assertEqual(
+            why, "No XML in data/ uses G; [PROBLEM.md](PROBLEM.md) has no fact on who receives such invoices."
         )
 
 
@@ -355,21 +403,22 @@ class NoSampleForSplitPaymentTest(unittest.TestCase):
         for rule_id in ids:
             self.assertTrue(all("Split payment" in t["text"] for t in texts(rules()[rule_id])), rule_id)
         self.assertTrue(all("domestic Italian invoice" in t["text"] for t in texts(rules()["BR-B-01"])))
-        text = " ".join(DOC.read_text(encoding="utf-8").split())
+        about, why, _ = no_file_rows()["BR-B"]
+        self.assertTrue(about.startswith("VAT category \"Split payment\" (code B: `cbc:ID` = 'B' in UBL"), about)
+        self.assertIn("`ram:CategoryCode` = 'B' in CII", about)
         self.assertIn(
-            'BR-B stays in this table too. Both of its rule texts are only about invoices with the VAT category "Split'
-            ' payment"',
-            text,
+            "BR-B-01: \"shall be a domestic Italian invoice\" and compares the country codes with 'IT'", about
         )
-        self.assertIn('"shall be a domestic Italian invoice"', text)
-        self.assertIn("so no file is planned.", text[text.index("BR-B stays") : text.index("BR, the core")])
+        self.assertEqual(
+            why, "No XML in data/ uses B; [PROBLEM.md](PROBLEM.md) has no fact on who receives such invoices."
+        )
 
 
 class NoFileForCvdTest(unittest.TestCase):
-    """EVAL.md says BR-DE-CVD stays without a case: every CVD invoice also carries BR-CL-13, which
-    both CVD scenarios lower, so it stays tolerated in a rejected copy (tests/test_tolerated_rules.py
-    shows it with Docker). The schematron half (the $isCVD gate, no 'CVD' in the BR-CL-13 list) is
-    in tests/test_rule_map.py, it needs Docker."""
+    """EVAL.md says BR-DE-CVD has no case yet and BR-CL-13 no longer blocks one: every CVD invoice
+    carries BR-CL-13, which both CVD scenarios lower, so it stays tolerated in a rejected copy
+    (tests/test_tolerated_rules.py shows it with Docker). The schematron half (the $isCVD gate, no
+    'CVD' in the BR-CL-13 list) is in tests/test_rule_map.py, it needs Docker."""
 
     CVD_ID = (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
@@ -399,13 +448,19 @@ class NoFileForCvdTest(unittest.TestCase):
         self.assertEqual([n for n, rules in scenarios["scenarios"].items() if "BR-CL-13" in rules], list(cvd))
 
     def test_eval_md_quotes_the_id_and_says_no_file(self) -> None:
-        text = " ".join(DOC.read_text(encoding="utf-8").split())
-        self.assertIn("BR-DE-CVD stays in this table too.", text)
-        self.assertIn(f"`{self.CVD_ID}`", text)
-        paragraph = text[text.index("BR-DE-CVD stays") : text.index("BR-B stays")]
-        self.assertIn("Both CVD scenarios in the pinned scenarios.xml lower BR-CL-13", paragraph)
-        self.assertIn("stays marked tolerated when KoSIT rejects the copy", paragraph)
-        self.assertIn("No file is planned.", paragraph)
+        about, why, _ = no_file_rows()["BR-DE-CVD"]
+        self.assertEqual(about, "A CVD invoice: every rule is gated by `$isCVD` (BT-24 = the CVD id below)")
+        self.assertEqual(
+            why,
+            "No file yet: BR-CL-13 no longer blocks one (it stays tolerated per scenario, below);"
+            " a measurement is queued.",
+        )
+        text = flat_section()
+        note = text[text.index("BR-DE-CVD: the CVD id is") : text.index("BR, the core")]
+        self.assertIn(f"`{self.CVD_ID}`", note)
+        self.assertIn("So both official CVD samples (02.01a, UBL and CII) are accepted with BR-CL-13 as a", note)
+        self.assertIn("Both CVD scenarios in the pinned scenarios.xml lower BR-CL-13", note)
+        self.assertIn("stays marked tolerated when KoSIT rejects the copy", note)
 
 
 if __name__ == "__main__":
