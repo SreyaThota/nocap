@@ -126,6 +126,10 @@ costs API calls.
   832 run, OK, 8 known local skips, 32 slow tests left to CI
   ```
 
+  Later runs the same day, 835 tests: 91 s, 95 s, 203 s, 185 s and 121 s. The two slow ones were
+  not explained: the validator image starts as fast as before, and Docker's own `docker info`
+  took 0.7 to 1.6 s. The margin under 3 minutes is not safe on this laptop.
+
 - The full run, slow tests included, under coverage.py as CI runs it:
 
   ```
@@ -134,7 +138,9 @@ costs API calls.
   TOTAL    3109     59    692     42  97.1%
   ```
 
-- CI green: **not run.** The branch has not been pushed.
+- CI green: see the checks on pull request #125. The first run failed in `image-scan` on a new
+  glibc advisory (CVE-2026-136270) in the validator's base image, nothing from this phase. The
+  image now takes Ubuntu's fixed packages (docs/DECISIONS.md, 10 Dec).
 
 ## Choices I made that you did not decide
 
@@ -153,9 +159,8 @@ costs API calls.
 
 ## Not done
 
-- CI has not run on this branch.
 - No call to the real Claude API: with a key, the worker would make paid calls, and that was not run.
-- Not tried on another machine or a fresh clone. The CI `smoke` job will be the first.
+- Not tried on another person's machine. The CI `smoke` job runs it from a fresh checkout on Linux.
 - Behind a load balancer (Phase E) the rate limit would see the balancer's address for everyone.
   The API must then be told to trust the forwarded address.
 - One worker checks one file at a time, about 6 s each, so uploads beyond that rate wait in line.
