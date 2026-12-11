@@ -9,17 +9,20 @@
 """
 
 import io
+import json
+import re
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from nocap import de_strings  # noqa: E402
-from nocap.de_strings import all_pairs, main, marker_lines, review_page, unlisted_markers  # noqa: E402
+from nocap.de_strings import all_pairs, main, marker_lines, review_page, unlisted_markers, web_rows  # noqa: E402
 from nocap.headline import _COUNT_WORDS, _NOTHING  # noqa: E402
 from nocap.prompt import CATEGORY_STATEMENTS, TOLERATED_STATEMENT  # noqa: E402
 
@@ -36,7 +39,7 @@ def fake_backend(tmp: str, source: str) -> Path:
 
 class CommittedPageTest(unittest.TestCase):
     def test_committed_page_is_what_the_code_gives(self) -> None:
-        self.assertEqual(PAGE.read_text(encoding="utf-8"), review_page(all_pairs()))
+        self.assertEqual(PAGE.read_text(encoding="utf-8"), review_page(all_pairs(), web_rows()))
 
 
 class CompletenessTest(unittest.TestCase):
@@ -55,7 +58,7 @@ class CompletenessTest(unittest.TestCase):
     def test_no_entry_twice(self) -> None:
         pairs = all_pairs()
         self.assertEqual(len({(p.path, p.line) for p in pairs}), len(pairs))
-        self.assertEqual(len(pairs), 22)
+        self.assertEqual(len(pairs), 35)  # 22 headline and explanation strings + 13 PDF labels
 
 
 class FinderTest(unittest.TestCase):
@@ -83,6 +86,34 @@ class FinderTest(unittest.TestCase):
         self.assertEqual(self.pairs(source), [])
 
 
+class WebMessagesTest(unittest.TestCase):
+    def test_german_and_english_have_the_same_texts_with_the_same_blanks(self) -> None:
+        de, en = (
+            flat(json.loads((de_strings.WEB / f"{lang}.json").read_text(encoding="utf-8"))) for lang in ("de", "en")
+        )
+        self.assertEqual(sorted(de), sorted(en))
+        for key in de:
+            with self.subTest(key):
+                self.assertTrue(de[key].strip() and en[key].strip())
+                self.assertEqual(blanks(de[key]), blanks(en[key]))
+
+    def test_a_doubt_about_a_text_that_is_gone_is_an_error(self) -> None:
+        with self.assertRaisesRegex(KeyError, "no message footer.gone"):
+            de_strings.message({"footer": {}}, "footer.gone")
+
+
+def flat(messages: dict[str, Any], prefix: str = "") -> dict[str, str]:
+    out: dict[str, str] = {}
+    for key, value in messages.items():
+        out.update(flat(value, f"{prefix}{key}.") if isinstance(value, dict) else {f"{prefix}{key}": value})
+    return out
+
+
+def blanks(text: str) -> set[str]:
+    """The names a text is filled in with: {name} and {count, plural, ...}."""
+    return set(re.findall(r"\{(\w+)[,}]", text))
+
+
 class UnlistedTest(unittest.TestCase):
     def test_a_marked_string_outside_a_pair_is_reported_and_nothing_is_written(self) -> None:
         source = f'X = ("Hello.", "Hallo.")  {M}\nY = "Nur Deutsch."  {M}\n'
@@ -106,7 +137,7 @@ class UnlistedTest(unittest.TestCase):
             out = Path(tmp) / "page.md"
             with redirect_stdout(io.StringIO()) as said:
                 self.assertEqual(main([str(out)]), 0)
-            self.assertIn("22 German strings", said.getvalue())
+            self.assertIn("35 German strings", said.getvalue())
             self.assertEqual(out.read_text(encoding="utf-8"), PAGE.read_text(encoding="utf-8"))
         with redirect_stderr(io.StringIO()):
             self.assertEqual(main([]), 2)

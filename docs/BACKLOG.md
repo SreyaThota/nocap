@@ -12,11 +12,11 @@ here once, with its old id, so nothing is lost.
 
 - P2-132: frozen. Proposal: which calculation rules (BR-CO: totals, sums, rounding) are one
   value edit away from a broken file that fails that single rule.
-- P2-133: frozen unless PR #121 is merged. EVAL.md gives one table for why each rule family
+- P2-133: done, PR #121 merged on 10 Dec. EVAL.md gives one table for why each rule family
   without a test file has none (EVAL.md and its test only).
 - P2-135: frozen. PR #122: two broken files made from official sample 01.01a, without the
   seller name (BR-06) and without the buyer's legal entity (BR-07). Not merged because the
-  test set is frozen; branch be/P2-135 keeps the work.
+  test set is frozen; the closed pull request keeps the work.
 - P2-136: frozen. The same for BR-09 and BR-11 (seller and buyer country).
 - P2-137: frozen. The same for BR-25 (item name on line 2).
 - P2-138: frozen. Measurement: which BR-DE-CVD rule one schema-legal deletion in official
@@ -28,40 +28,53 @@ here once, with its old id, so nothing is lost.
 ## Moved to a later phase
 
 - P2-26: moved to Phase F. Record the eval against the real model (cost cap set before the run).
-- P4-01: moved to Phase C. A ceiling for explanations that keep failing, decided together with
-  the upload rate limits.
-- Found in Phase A, moved to Phase C: four validator containers at once made Docker lose one on
-  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The worker gets a limit on
-  parallel validator runs and one retry on exit 125.
+- P4-01: decided on 10 Dec, not built. A ceiling for explanations that keep failing: after a failed
+  explanation, do not ask about that rule again for 24 hours (docs/DECISIONS.md). Build it before an
+  API key is used on a public server (Phase E).
+- Found in Phase A, done in Phase C: four validator containers at once made Docker lose one on
+  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The server starts no container
+  per upload: the worker asks a KoSIT service that checks one file at a time, and asks once more
+  when it gets no answer.
+
+- Found in Phase C: CI scans only the validator image. The server image (`backend/Dockerfile`,
+  Python on Debian) is not scanned. Add it to the `image-scan` job before it runs on a public server
+  (Phase E).
 
 ## Frontend (moved to Phase D)
 
-- P0-11 and P1-21: review the API contract and the result examples from the screens' side.
-- P0-12 and P0-16: docs/UI.md: main flow, wireframes, design direction B, the three result
-  types plus "unclassified" and the MINIMUM / BASIC-WL state. The unfinished version is saved
-  as commit cdff49f on the local branch fe/p0-12.
-- P1-08: Next.js + TypeScript skeleton, German by default, English toggle (never started).
-- P1-09: upload and result screens.
-- P1-10: Playwright tests at phone and desktop width.
-- P1-15: the result card: three result types, "unclassified", "not an e-invoice".
-- P1-16: frontend checks (eslint, tsc --noEmit, vitest) behind one `check` script, run in CI.
-- P1-17: footer on every page: "Checks against official rules. Not tax advice." (the German
-  text needs a native speaker's review).
-- P2-11: explanation panel: pending, ready (German / English), unavailable (shows the
-  validator's own message, no error tone).
-- P2-12: summary block on the result card, using the sentence exactly as the backend sends it.
-- P2-14: "Hinweise / Notes" section, separate from the findings, never changes the colour.
-- P2-84: a small "Written explanation, not AI" label when `explanation.source` is `reference`.
+Done in Phase D (docs/walkthroughs/D.md): P0-11, P1-21 (every result example is rendered by a test),
+P0-12, P0-16 (docs/UI.md), P1-08, P1-09, P1-10, P1-15, P1-17, P2-11, P2-12, P2-14, P2-84, and P1-16
+without vitest: lint, types and the browser tests, no separate unit test runner.
+
+## Web app, left out of Phase D
+
+- A page listing this browser's past checks. The API has the list; no screen uses it.
+- A landing page with the 2025 / 2027 / 2028 dates, if users need it to understand what NoCap is for.
+- A test with a real screen reader. The automatic checks find only part of the problems.
+- The browser tests run in Chromium only. Playwright can also run them in the engines of Safari (iPhones)
+  and Firefox; each needs its own download.
+- Dependabot does not watch the npm packages of `frontend/` (only its base image).
+- ESLint 9 is deprecated; ESLint 10 did not install with the Next.js lint rules on 10 Dec.
+- Lighthouse 13 asks for Node 22.19 or newer; this laptop has 22.16 and gets a warning (it runs).
+- `tests-e2e/` at the top of the repository is an empty placeholder; the browser tests are in
+  `frontend/e2e/`.
+
+## Before a public server (Phase E)
+
+- Send `/v1` from the load balancer straight to the API and set `FORWARDED_ALLOW_IPS`, so the upload
+  limit counts visitors, not the web server (docs/DECISIONS.md, 10 Dec).
+- Scan the server and web images as the validator image is scanned.
+- Fill in the privacy and imprint TODOs and have both pages checked.
 
 ## Sreya's own (Phase B)
 
 - P0-02: docs/STORY.md in her own words.
 - P0-03 and P1-11: 3 to 5 interviews, written up in docs/USER_RESEARCH.md.
-- P0-04: a native German speaker to review the UI strings, before Phase D ends.
+- P0-04: a native German speaker to review the UI strings, before Phase D ends (docs/DE_REVIEW.md
+  lists the web app texts in most doubt).
 
 ## Found in Phase A
 
-- frozen: on Windows, `write_json` in `backend/nocap/evaluation.py` failed once in a test with
-  `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
-  It passed on the next run. A short retry would make it safe; it matters once real recordings
-  are written (Phase F).
+- done in Phase C: on Windows, `write_json` in `backend/nocap/evaluation.py` failed now and then
+  with `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
+  The replacement is now retried (`backend/nocap/atomic.py`).

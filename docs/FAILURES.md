@@ -458,5 +458,18 @@ memory limit, so four at once is the first suspect. One container at a time has 
 Fixed by: nothing yet. The test now runs in CI (Linux), where it passes, and in the full local run,
 not in test-fast. The API worker in Phase C runs validators for real uploads, so it gets a limit on
 parallel containers and one retry on exit 125 (docs/BACKLOG.md).
+Phase C, 10 Dec: the server starts no container per upload. The worker asks a KoSIT service that
+checks one file at a time, and asks once more when it gets no answer. The test itself is unchanged.
 Lesson: a flaky container is a production bug that showed up in a test first. Write it down the
 first time, not the third.
+
+## 2026-12-11 — A file just under 10 MB failed in the web app
+Error: HTTP 500 from the web app after 30 s; in its log `Error: socket hang up` (`ECONNRESET`). The same
+file sent straight to the API was accepted.
+Cause: Next.js cuts a request body off at 10 MiB. The API's limit is on the file, and the upload's
+wrapping makes the request a few hundred bytes larger, so the API waited for bytes that never came.
+Tried before: a 12 MB file got the right "too large" answer, because the API refuses that from the
+header alone, without reading the body. That test could not find this.
+Fixed by: `experimental.proxyClientMaxBodySize` in `frontend/next.config.ts`, above the API's own limit,
+and a browser test that uploads a file one byte under 10 MB.
+Lesson: test the largest allowed file, not only a much too large one, and through every server on the way.

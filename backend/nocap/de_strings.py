@@ -11,12 +11,16 @@ two string literals (or of two tuples of literals, like singular/plural) whose G
 `TODO(de-review)` comment. tests/test_de_strings.py fails when a TODO(de-review) comment is not part
 of a listed pair (a new German string nobody added) or the committed page differs from the code.
 The eval's reference answers are not here: they are reviewed in docs/EVAL_REVIEW.md.
+
+The web app keeps its texts in frontend/messages/de.json and en.json, all of them to be reviewed.
+The page lists the ones named in frontend/messages/de-review.json, with why each one is in doubt.
 """
 
 from __future__ import annotations
 
 import ast
 import io
+import json
 import sys
 import tokenize
 from dataclasses import dataclass
@@ -26,6 +30,7 @@ from nocap.cli import Parser, missing_folder, parse, refuse
 
 BACKEND = Path(__file__).resolve().parents[1]
 MARKER = "TODO(de-review)"
+WEB = BACKEND.parent / "frontend" / "messages"
 
 
 @dataclass(frozen=True)
@@ -106,11 +111,29 @@ def unlisted_markers(root: Path = BACKEND) -> list[str]:
     return missing
 
 
+def message(messages: object, key: str) -> str:
+    """The text at a dotted key of a message file. A key that is gone is an error, never skipped."""
+    for part in key.split("."):
+        if not isinstance(messages, dict) or part not in messages:
+            raise KeyError(f"no message {key}")
+        messages = messages[part]
+    if not isinstance(messages, str):
+        raise KeyError(f"no message {key}")
+    return messages
+
+
+def web_rows(folder: Path = WEB) -> list[tuple[str, str, str, str]]:
+    """(key, English, German, why) for each web app text named in de-review.json."""
+    doubts = json.loads((folder / "de-review.json").read_text(encoding="utf-8"))
+    en, de = (json.loads((folder / f"{lang}.json").read_text(encoding="utf-8")) for lang in ("en", "de"))
+    return [(key, message(en, key), message(de, key), why) for key, why in doubts.items()]
+
+
 def _cell(texts: tuple[str, ...]) -> str:
     return " / ".join(texts).replace("|", "\\|")
 
 
-def review_page(pairs: list[Pair]) -> str:
+def review_page(pairs: list[Pair], web: list[tuple[str, str, str, str]]) -> str:
     lines = [
         "# German strings for review",
         "",
@@ -131,6 +154,18 @@ def review_page(pairs: list[Pair]) -> str:
     for pair in pairs:
         where = f"[`{pair.path}:{pair.line}`](../backend/{pair.path}#L{pair.line})"
         lines.append(f"| {where} | {_cell(pair.en)} | {_cell(pair.de)} |")
+    lines += [
+        "",
+        "## Web app",
+        "",
+        "Every text in [`frontend/messages/de.json`](../frontend/messages/de.json) needs the same check, next",
+        f"to [`en.json`](../frontend/messages/en.json). These {len(web)} are the ones in most doubt (the list is",
+        "[`de-review.json`](../frontend/messages/de-review.json)).",
+        "",
+        "| Key | English | Deutsch | Why |",
+        "|---|---|---|---|",
+    ]
+    lines += [f"| `{key}` | {_cell((en,))} | {_cell((de,))} | {_cell((why,))} |" for key, en, de, why in web]
     return "\n".join(lines) + "\n"
 
 
@@ -151,8 +186,9 @@ def main(argv: list[str]) -> int:
         print(f"TODO(de-review) outside an (English, German) pair: {', '.join(missing)}", file=sys.stderr)
         return 1
     pairs = all_pairs(BACKEND)
-    args.out.write_text(review_page(pairs), encoding="utf-8", newline="\n")
-    print(f"wrote {len(pairs)} German strings to {args.out}")
+    web = web_rows()
+    args.out.write_text(review_page(pairs, web), encoding="utf-8", newline="\n")
+    print(f"wrote {len(pairs)} German strings and {len(web)} web app doubts to {args.out}")
     return 0
 
 

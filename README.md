@@ -2,7 +2,7 @@
 
 *Invoices. No cap.*
 
-> 🚧 In development. There is no website yet, only a check you can run in the terminal.
+> 🚧 In development. There is no website yet: you can check a file in the terminal, or start the API on your own machine.
 
 NoCap helps small German businesses and freelancers understand the e-invoices they receive (XRechnung and ZUGFeRD): upload a file, see whether it passes the official rules, and get every problem explained in plain German or English.
 
@@ -24,9 +24,10 @@ The same list as [docs/STATUS.md](docs/STATUS.md), which gives the command that 
 | Without an API key: every error keeps the validator's own message | yes |
 | Cost, tokens and time logged for every model call | fake model only |
 | Explanation cache | yes |
-| API contract (OpenAPI) | written, no server |
-| API server | no |
-| Web app | no |
+| API contract (OpenAPI) | yes |
+| API server | yes |
+| Upload limits, deletion after 24 hours, logs without invoice content | yes |
+| Web app | yes |
 | Live deployment | no |
 | Own ML model | no |
 | CI on every push: lint, types, audit, secret scan, image scan, all tests | yes |
@@ -36,6 +37,19 @@ Try one check yourself: [docs/FIRST_RUN.md](docs/FIRST_RUN.md). Three real runs,
 How the AI part works and what is still unproven: [docs/AI.md](docs/AI.md). Evaluation: [docs/EVAL.md](docs/EVAL.md). Dev log: [docs/DEVLOG.md](docs/DEVLOG.md). What comes next: [docs/BACKLOG.md](docs/BACKLOG.md).
 
 The full README, with why I started, a live demo and results, comes once there is something real to show.
+
+## Start it
+
+With Docker running, from the repo root:
+
+```bash
+docker compose up --build -d --wait   # web app on http://127.0.0.1:3000, API on :8000, plus worker, Postgres and KoSIT
+sh scripts/smoke.sh                   # uploads a valid and a broken invoice and prints KoSIT's verdicts
+docker compose down -v                # stop, and delete what was stored
+```
+
+On Windows, run the second line in Git Bash. The API is described in [contracts/openapi.yaml](contracts/openapi.yaml);
+how a check travels through the server: [docs/walkthroughs/C.md](docs/walkthroughs/C.md). The web app and how to try it from a phone: [docs/walkthroughs/D.md](docs/walkthroughs/D.md).
 
 ## Setup
 
