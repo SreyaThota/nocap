@@ -1,5 +1,7 @@
 // The real stack (docker compose up): one valid and one broken invoice, in German and English.
 // KoSIT gives the verdict; nothing here is mocked. SCREENSHOTS=1 also saves the walkthrough pictures.
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible, messages, repoFile } from "./helpers";
@@ -44,3 +46,16 @@ for (const locale of ["de", "en"] as const) {
     });
   }
 }
+
+test("a file just under the 10 MB limit gets through the web server to the API", async ({ page }) => {
+  test.setTimeout(90_000); // a cut-off upload hangs for 30 s before the server gives up
+  // The upload's wrapping makes the request a little larger than the file, and the web server in the
+  // middle has a size limit of its own.
+  const invoice = readFileSync(repoFile(FILES[0].path), "utf-8").trimEnd();
+  const padding = 10 * 1024 * 1024 - 1 - Buffer.byteLength(invoice) - "<!---->".length;
+  const buffer = Buffer.from(`${invoice}<!--${"x".repeat(padding)}-->`);
+  const file = { name: "large.xml", mimeType: "text/xml", buffer };
+  const response = await page.request.post("/v1/checks", { multipart: { file }, timeout: 60_000 });
+  expect(response.status()).toBe(202);
+  expect((await page.request.delete(`/v1/checks/${(await response.json()).id}`)).status()).toBe(204);
+});

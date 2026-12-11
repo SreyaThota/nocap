@@ -22,6 +22,10 @@ const csp = [
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // The web server cuts a request body off at this size (default 10 MB), and the API then waits for the
+  // rest. It must be above what the API accepts (10 MB plus 64 KB of multipart wrapping), so that the
+  // API stays the one that says "too large".
+  experimental: { proxyClientMaxBodySize: "11mb" },
   async rewrites() {
     return [{ source: "/v1/:path*", destination: `${api}/v1/:path*` }];
   },
