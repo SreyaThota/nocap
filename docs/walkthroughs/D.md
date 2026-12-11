@@ -1,6 +1,6 @@
 # Phase D: the web app
 
-Branch `phase/d-web`. Written 10 Dec 2026, CI result added 11 Dec.
+Branch `phase/d-web`. Written 10 Dec 2026, last updated 11 Dec.
 
 ## Why this phase
 
@@ -50,7 +50,8 @@ uploads and found none.
 
 ### 7. A fifth container
 `docker compose up` now also builds and starts the web app, read-only and without rights, reachable
-from this laptop only unless you switch that off. It cannot reach the database.
+from this laptop only unless you switch that off. It cannot reach the database. It lets a request body
+through up to 11 MB, a little above the API's own limit, so that the API is the one that refuses a file.
 
 ### 8. Tests
 `frontend/e2e/screens.spec.ts` shows every screen state using the contract's recorded answers, because
@@ -99,8 +100,10 @@ docker compose up -d --build --wait
 ipconfig
 ```
 
-On the phone open `http://<the laptop's IPv4 address>:3000`. If Windows asks about the firewall, allow
-private networks only. Afterwards, close it again:
+On the phone open `http://<the laptop's IPv4 address>:3000`. Do not count on a firewall question: if
+Docker is already allowed in, none appears. On this laptop it is allowed on networks Windows calls
+"Public", so while the app is switched on, anyone on the same network can open it. Use your own Wi-Fi
+and close it again afterwards:
 
 ```powershell
 Remove-Item Env:NOCAP_WEB_BIND
@@ -117,7 +120,9 @@ docker compose up -d --wait
 What I could check without a phone: the live tests in a browser set to a Pixel 7's size, and once more
 over plain HTTP under a made-up network name pointing at this laptop, because browsers treat that more
 strictly than `localhost` (5 passed: the check that the browser did treat it so, and the four invoice
-runs). That is not a phone, and nothing went over Wi-Fi or through the firewall.
+runs). On 11 Dec I also switched Wi-Fi access on for a few minutes and ran the two German invoices from
+the laptop against its Wi-Fi address (2 passed). None of this is a phone, and no other device or the
+firewall was involved.
 
 ### 2. Playwright passes in CI: yes
 
@@ -157,11 +162,12 @@ all pages at least 95 (Lighthouse accessibility)
 | `npm run check` (lint, types, generated API types up to date) | passed |
 | `npm audit` | 0 vulnerabilities |
 | `sh scripts/smoke.sh` | one real accept, one real reject |
-| `python tests/ci.py --fast` | 838 run, OK, 8 known local skips, **244 and 272 s: over the 3-minute limit** |
+| `python tests/ci.py --fast` (11 Dec) | 838 run, OK, 8 known local skips, 100 s |
 | `ruff check`, `ruff format --check`, `mypy` | clean |
 
-The quick run was 91 s on the morning of 10 Dec (834 tests). Phase D adds two small Python tests. At
-the 272 s run the laptop had 1.4 of 15.7 GB of memory free. I did not move any test to CI only.
+On the evening of 10 Dec the same run took 244 and 272 s, over the 3-minute limit, with 1.4 of 15.7 GB
+of memory free at the slower one. It was the laptop's load: nothing about the tests changed, and I
+moved none to CI only.
 
 ## Screenshots
 

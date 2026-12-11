@@ -51,6 +51,8 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
 - A page listing this browser's past checks. The API has the list; no screen uses it.
 - A landing page with the 2025 / 2027 / 2028 dates, if users need it to understand what NoCap is for.
 - A test with a real screen reader. The automatic checks find only part of the problems.
+- The browser tests run in Chromium only. Playwright can also run them in the engines of Safari (iPhones)
+  and Firefox; each needs its own download.
 - Dependabot does not watch the npm packages of `frontend/` (only its base image).
 - ESLint 9 is deprecated; ESLint 10 did not install with the Next.js lint rules on 10 Dec.
 - Lighthouse 13 asks for Node 22.19 or newer; this laptop has 22.16 and gets a warning (it runs).

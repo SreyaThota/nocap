@@ -29,7 +29,7 @@ on the branch `phase/c-api`, the web app row on 10 Dec on `phase/d-web`; the oth
 | API contract (OpenAPI) | yes | `python -m unittest discover -s tests -p test_api_contract.py` | 14 tests OK: all 25 examples of OpenAPI 0.1.6 come out of a running server (KoSIT replaced there by its recorded reports). |
 | API server | yes | `docker compose up --build -d --wait; & "C:\Program Files\Git\bin\sh.exe" scripts/smoke.sh` | Four containers (api, worker, postgres, kosit; on `phase/d-web` the web app is a fifth); the script printed one real accept and one real reject. On this laptop only, nothing is deployed. |
 | Upload limits, deletion after 24 hours, logs without invoice content | yes | `python -m unittest discover -s tests -p test_api_guard.py; python -m unittest discover -s tests -p test_worker.py` | 10 and 23 tests OK. Deletion is tested with a moved clock, not by waiting a day. |
-| Web app | yes | `$env:NOCAP_UPLOADS_PER_MINUTE="60"; docker compose up --build -d --wait; cd frontend; npm ci; npx playwright install chromium; npx playwright test` | 68 browser tests passed: every screen state, and one valid and one broken invoice checked for real, in German and English, at phone and desktop width. `npm run lighthouse`: accessibility 100 on four pages. Not tried on a real phone yet. Privacy and imprint still have TODOs. On this laptop only. |
+| Web app | yes | `$env:NOCAP_UPLOADS_PER_MINUTE="60"; docker compose up --build -d --wait; cd frontend; npm ci; npx playwright install chromium; npx playwright test` | 74 browser tests passed (11 Dec): every screen state, a file just under 10 MB, and one valid and one broken invoice checked for real, in German and English, at phone and desktop width. `npm run lighthouse`: accessibility 100 on four pages. Not tried on a real phone yet. Privacy and imprint still have TODOs. On this laptop only. |
 | Live deployment | no | `Get-ChildItem -Force infra` | Only `.gitkeep`. Phase E. |
 | Own ML model | no | `Get-ChildItem -Force ml` | Only `.gitkeep`. Phase H. |
 | CI on every push: lint, types, audit, secret scan, image scan, all tests | yes | `gh run list --branch main --limit 1` | Run 48151648547 on main (a8f2a9e): success, 14m11s. |
@@ -52,6 +52,5 @@ on the branch `phase/c-api`, the web app row on 10 Dec on `phase/d-web`; the oth
 - The time of a full run moves a lot with what else the laptop is doing: it was 791 s and 540 s on
   the evening of 8 Dec. The slow tests were picked from a run that timed every test and every class
   setup; the list and the reasons are in [walkthroughs/A.md](walkthroughs/A.md).
-- On `phase/d-web` the quick run has 838 tests. It took 216 to 272 s on this laptop on 10 Dec, over
-  the 3-minute limit, the last time with 1.4 GB of 15.7 GB memory free. The same morning 834 tests
-  took 91 s.
+- On `phase/d-web` the quick run has 838 tests: 100 s on 11 Dec. On the evening of 10 Dec it took 216
+  to 272 s, over the 3-minute limit, with the laptop short of memory (1.4 of 15.7 GB free).
