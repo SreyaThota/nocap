@@ -142,6 +142,9 @@ test("delete asks first, then deletes", async ({ page }) => {
   await page.getByRole("button", { name: de.delete.button }).click();
   await expect(page.getByRole("button", { name: de.delete.yes })).toBeFocused();
   await expectAccessible(page);
+  await page.getByRole("button", { name: de.delete.no }).press("Enter");
+  await expect(page.getByRole("button", { name: de.delete.button })).toBeFocused(); // not lost
+  await page.getByRole("button", { name: de.delete.button }).press("Enter");
   const deleted = page.waitForRequest((request) => request.method() === "DELETE");
   await page.getByRole("button", { name: de.delete.yes }).click();
   await deleted;
@@ -227,8 +230,11 @@ test.describe("upload", () => {
       await answer(page, status, name);
       await page.goto("/");
       await page.waitForLoadState("networkidle");
+      await page.locator("#file").focus();
       await page.locator("#file").setInputFiles(xml);
       await expect(page.getByText(de.errors[key])).toBeVisible();
+      await expect(page.locator("#file")).toBeFocused(); // the keyboard stays where it was
+      await expect(page.locator("#file")).toHaveAccessibleDescription(new RegExp(de.errors[key].slice(0, 20)));
       await expectAccessible(page);
     });
   }

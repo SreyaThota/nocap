@@ -60,6 +60,7 @@ Motion only shows that work is going on: the spinner of the active step, and not
 - Every status has an icon and words, never colour alone.
 - Buttons, links in the header and footer, and the fold-out headings are at least 44 px high.
 - Everything works with the keyboard; focus is visible. A skip link leads to the content.
+  Focus keeps its place when buttons replace each other and after a refused file.
 - Progress and confirmations are announced politely, failures as alerts. On a result, focus moves to
   the headline so a screen reader starts there.
 - `<html lang>` follows the chosen language.

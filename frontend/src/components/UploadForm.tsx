@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type DragEvent as ReactDragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 
 import { api } from "@/api/client";
 
@@ -30,6 +30,12 @@ export function UploadForm() {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  // The input is switched off while a file is sent, which drops the keyboard's place: give it back.
+  useEffect(() => {
+    if (refused && !busy && document.activeElement === document.body) input.current?.focus();
+  }, [refused, busy]);
 
   // A file dropped beside the box would otherwise replace the page with the file itself.
   useEffect(() => {
@@ -89,11 +95,12 @@ export function UploadForm() {
         <p>{t("drop")}</p>
         {/* The real file input stays in the page for keyboards and screen readers; the label is its face. */}
         <input
+          ref={input}
           id="file"
           type="file"
           accept={ACCEPT}
           disabled={busy}
-          aria-describedby="file-types"
+          aria-describedby={refused ? "file-refused file-types" : "file-types"}
           className="peer sr-only"
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
@@ -115,7 +122,7 @@ export function UploadForm() {
         {busy ? t("uploading") : ""}
       </p>
       {refused && (
-        <p role="alert" className="card border-bad bg-bad-bg text-bad">
+        <p id="file-refused" role="alert" className="card border-bad bg-bad-bg text-bad">
           {refused.code === "oneAtATime"
             ? t("oneAtATime")
             : errors(refused.code, { seconds: refused.code === "rate_limited" ? refused.seconds : 0 })}

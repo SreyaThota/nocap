@@ -14,9 +14,14 @@ export function DeleteCheck({ id, deleteAfter }: { id: string; deleteAfter: stri
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const confirm = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
 
+  // The buttons replace each other, so the focus is moved along; otherwise the keyboard loses its place.
   useEffect(() => {
     if (asking) confirm.current?.focus();
+    else if (asked.current) opener.current?.focus();
+    asked.current = asking;
   }, [asking]);
 
   async function remove() {
@@ -50,7 +55,7 @@ export function DeleteCheck({ id, deleteAfter }: { id: string; deleteAfter: stri
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setAsking(true)} className="button-secondary self-start">
+        <button ref={opener} type="button" onClick={() => setAsking(true)} className="button-secondary self-start">
           {t("button")}
         </button>
       )}
