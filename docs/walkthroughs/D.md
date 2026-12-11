@@ -140,8 +140,10 @@ all pages at least 95 (Lighthouse accessibility)
 ```
 
 In the same run `tests` (838 run, OK, no skips, coverage 97.1%), `lint`, `types`, `audit`, `secrets` and
-`smoke` passed. `image-scan` was skipped: it runs on a pull request, and there is none yet. On this
-laptop the same browser tests also pass (`68 passed (2.4m)`).
+`smoke` passed. `image-scan` was skipped: it runs on a pull request, and there was none yet.
+
+Six browser tests were added on 11 Dec (going back after an upload, the link to an earlier check, a file
+just under 10 MB, each at two widths): `74 passed` on this laptop. The pull request's CI runs them too.
 
 ### 3. Lighthouse accessibility at least 95: yes
 
@@ -200,7 +202,6 @@ All are in [DECISIONS.md](../DECISIONS.md), 10 Dec:
 ## Not done
 
 - The phone test (above).
-- The CI image scan for this branch: it runs once there is a pull request.
 - No real call to the Claude API. The "written by an AI" card has only been seen with the contract's
   example text.
 - Privacy and imprint have TODOs and no legal check.
