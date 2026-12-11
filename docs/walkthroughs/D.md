@@ -118,14 +118,13 @@ docker compose up -d --wait
 
 ## Done when, checked
 
-### 1. On your phone a valid and a broken file show the right result: NOT DONE, yours
+### 1. On your phone a valid and a broken file show the right result: yes
 
-What I could check without a phone: the live tests in a browser set to a Pixel 7's size, and once more
-over plain HTTP under a made-up network name pointing at this laptop, because browsers treat that more
-strictly than `localhost` (5 passed: the check that the browser did treat it so, and the four invoice
-runs). On 11 Dec I also switched Wi-Fi access on for a few minutes and ran the two German invoices from
-the laptop against its Wi-Fi address (2 passed). None of this is a phone, and no other device or the
-firewall was involved.
+You tried it on 11 Dec, on your own phone over your Wi-Fi, and reported that both files showed the right
+result. Which phone and browser it was is not written down here.
+
+Before that, from the laptop only: the live tests in a browser set to a Pixel 7's size, once more over
+plain HTTP under a made-up network name, and the two German invoices against the laptop's Wi-Fi address.
 
 ### 2. Playwright passes in CI: yes
 
@@ -207,13 +206,12 @@ The first three are in [DECISIONS.md](../DECISIONS.md), 10 Dec:
 
 ## Not done
 
-- The phone test (above).
 - No real call to the Claude API. The "written by an AI" card has only been seen with the contract's
   example text.
 - Privacy and imprint have TODOs and no legal check.
 - No native speaker has read the German.
 - No test with a screen reader; automatic checks find only part of the problems.
-- Not tried in Firefox or Safari (an iPhone uses Safari).
+- The automated browser tests run in Chromium only, not in Firefox or Safari (an iPhone uses Safari).
 - No history page, no landing page (backlog).
 - After a failed explanation, waiting 24 hours before asking again (P4-01) is decided, not built.
 
