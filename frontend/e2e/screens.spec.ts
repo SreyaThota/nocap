@@ -149,6 +149,26 @@ test("delete asks first, then deletes", async ({ page }) => {
   await expect(page.getByText(de.upload.deleted)).toBeVisible();
 });
 
+test("the link to an earlier check shows that check, not this one", async ({ page }) => {
+  const earlier = example("result-valid");
+  const current = example("result-valid-with-notes");
+  const duplicate = { number: "123456XX", previous_check_id: earlier.id };
+  current.hints = [{ code: "possible_duplicate", values: duplicate }];
+  await page.route("**/v1/checks/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (!path.endsWith("/result")) return route.fulfill({ json: example("check-status-done") });
+    return route.fulfill({ json: path.includes(earlier.id) ? earlier : current });
+  });
+  await page.goto(`/check/${ID}`);
+  await expect(page.getByTestId("verdict")).toHaveAttribute("data-outcome", "valid_with_notes");
+  await page.getByRole("button", { name: de.delete.button }).click(); // an open question must not travel along
+  await page.getByRole("link", { name: de.hints.previous }).click();
+  await expect(page).toHaveURL(new RegExp(`/check/${earlier.id}$`));
+  await expect(page.getByTestId("verdict")).toHaveAttribute("data-outcome", "valid");
+  await expect(page.getByRole("button", { name: de.delete.yes })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
 test.describe("upload", () => {
   const xml = { name: "a.xml", mimeType: "text/xml", buffer: Buffer.from("<x/>") };
 
@@ -171,6 +191,19 @@ test.describe("upload", () => {
     await page.keyboard.press("Enter");
     await (await chooser).setFiles(xml);
     await expect(page).toHaveURL(new RegExp(`/check/${example("check-created").id}$`));
+  });
+
+  test("after going back from a check, the next file can be uploaded", async ({ page }) => {
+    await answer(page, 202, "check-created");
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.locator("#file").setInputFiles(xml);
+    await expect(page).toHaveURL(/\/check\//);
+    await page.goBack();
+    await expect(page.locator("#file")).toBeEnabled();
+    await expect(page.getByText(de.upload.uploading)).toHaveCount(0);
+    await page.locator("#file").setInputFiles(xml);
+    await expect(page).toHaveURL(/\/check\//);
   });
 
   test("a dropped file is uploaded", async ({ page }) => {
