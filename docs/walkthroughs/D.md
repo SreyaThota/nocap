@@ -191,7 +191,7 @@ yet ([EVAL_REVIEW.md](../EVAL_REVIEW.md)), BR-DE-15 has no explanation and no ow
 
 ## Choices I made that you did not decide
 
-All are in [DECISIONS.md](../DECISIONS.md), 10 Dec:
+The first three are in [DECISIONS.md](../DECISIONS.md), 10 Dec:
 
 - An accepted invoice with notes is **green**. The API contract's description calls it yellow; your
   brief names green, red and neutral.
