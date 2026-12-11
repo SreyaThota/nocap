@@ -78,8 +78,10 @@ docker compose up --build -d --wait
 ```
 
 ```powershell
-cd frontend; npm ci; npx playwright install chromium; npm run check; npx playwright test; npm run lighthouse
+cd frontend; npm.cmd ci; npx.cmd playwright install chromium; npm.cmd run check; npx.cmd playwright test; npm.cmd run lighthouse
 ```
+
+`npm.cmd` and `npx.cmd`, because Windows PowerShell blocks the `npm` and `npx` scripts by default.
 
 ### From your phone
 
@@ -174,7 +176,7 @@ moved none to CI only.
 ## Screenshots
 
 Taken by the live test in German, with sample invoices from KoSIT's test suite (the names are its
-placeholders): `$env:SCREENSHOTS = "1"; npx playwright test e2e/live.spec.ts`.
+placeholders): `$env:SCREENSHOTS = "1"; npx.cmd playwright test e2e/live.spec.ts`.
 
 | Phone, accepted | Phone, rejected |
 |---|---|
