@@ -1,6 +1,6 @@
 # Phase D: the web app
 
-Branch `phase/d-web`. Written 10 Dec 2026.
+Branch `phase/d-web`. Written 10 Dec 2026, CI result added 11 Dec.
 
 ## Why this phase
 
@@ -119,13 +119,24 @@ over plain HTTP under a made-up network name pointing at this laptop, because br
 strictly than `localhost` (5 passed: the check that the browser did treat it so, and the four invoice
 runs). That is not a phone, and nothing went over Wi-Fi or through the firewall.
 
-### 2. Playwright passes in CI: NOT YET, the branch is not pushed
+### 2. Playwright passes in CI: yes
 
-On this laptop, `npx playwright test` against `docker compose up`:
+The `web` job of [CI run 48690905179](https://github.com/SreyaThota/nocap/actions/runs/48690905179)
+(commit 7ea265f, first run, on Linux):
 
 ```
-68 passed (2.4m)
+Running 68 tests using 2 workers
+  68 passed (1.5m)
+100  /
+100  /check/<a rejected invoice>
+100  /privacy
+100  /imprint
+all pages at least 95 (Lighthouse accessibility)
 ```
+
+In the same run `tests` (838 run, OK, no skips, coverage 97.1%), `lint`, `types`, `audit`, `secrets` and
+`smoke` passed. `image-scan` was skipped: it runs on a pull request, and there is none yet. On this
+laptop the same browser tests also pass (`68 passed (2.4m)`).
 
 ### 3. Lighthouse accessibility at least 95: yes
 
@@ -182,7 +193,8 @@ All are in [DECISIONS.md](../DECISIONS.md), 10 Dec:
 
 ## Not done
 
-- The phone test and the CI run (above).
+- The phone test (above).
+- The CI image scan for this branch: it runs once there is a pull request.
 - No real call to the Claude API. The "written by an AI" card has only been seen with the contract's
   example text.
 - Privacy and imprint have TODOs and no legal check.
