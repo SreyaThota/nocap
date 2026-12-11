@@ -146,7 +146,10 @@ In the same run `tests` (838 run, OK, no skips, coverage 97.1%), `lint`, `types`
 `smoke` passed. `image-scan` was skipped: it runs on a pull request, and there was none yet.
 
 Six browser tests were added on 11 Dec (going back after an upload, the link to an earlier check, a file
-just under 10 MB, each at two widths): `74 passed` on this laptop. The pull request's CI runs them too.
+just under 10 MB, each at two widths). The pull request's CI passed them
+([run 48697619425](https://github.com/SreyaThota/nocap/actions/runs/48697619425), commit e0b21b1):
+`74 passed`, Lighthouse 100 on the four pages, `tests` 838 run, OK, no skips, coverage 97.1%, and
+`image-scan`, `lint`, `types`, `audit`, `secrets` and `smoke` passed.
 
 ### 3. Lighthouse accessibility at least 95: yes
 
