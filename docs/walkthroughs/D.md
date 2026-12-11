@@ -85,7 +85,8 @@ cd frontend; npm.cmd ci; npx.cmd playwright install chromium; npm.cmd run check;
 
 ### From your phone
 
-Phone and laptop on your own Wi-Fi. Get the two sample files onto the phone:
+Phone and laptop on your own Wi-Fi. The phone needs iOS 16.4 or newer, or Chrome 111 or newer (what
+Next.js 16 supports). Get the two sample files onto the phone:
 `validator\fixtures\01.01a-INVOICE_ubl.xml` (accepted) and `data\broken\ubl-no-buyer-reference.xml`
 (rejected, rule BR-DE-15). If your `.env` has an `ANTHROPIC_API_KEY`, the broken file makes a real
 model call.
