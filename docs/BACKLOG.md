@@ -65,6 +65,11 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
   limit counts visitors, not the web server (docs/DECISIONS.md, 10 Dec).
 - Scan the server and web images as the validator image is scanned.
 - Fill in the privacy and imprint TODOs and have both pages checked.
+- Found in Phase C: no test follows a marker value from the upload through the worker, KoSIT and the
+  explanation and then reads every container's log. The worker and API tests read the log inside the
+  test process (`tests/test_worker.py`, `tests/test_api_guard.py`), and only the KoSIT runner's test
+  reads a container's log (`tests/test_kosit_runner.py`). Write it before real invoices are uploaded
+  to a public server.
 
 ## Sreya's own (Phase B)
 
