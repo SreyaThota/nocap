@@ -22,7 +22,7 @@ RUN mkdir /fetch/config && unzip -q /fetch/config.zip -d /fetch/config && rm /fe
     && chmod -R a+rX /fetch
 
 # ---- stage 2: runtime (JRE only, no shell tools needed) ------------------------
-FROM eclipse-temurin:17-jre@sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd435324c9ef17fd86df75f
+FROM eclipse-temurin:17-jre@sha256:7b3f930567d8ba7b2abb76dda6a57a4ee8d626e561358e59913dd10a86284acf
 
 ARG VALIDATOR_VERSION=1.6.3
 ARG CONFIG_RELEASE=2026-08-31
