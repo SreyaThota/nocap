@@ -8,6 +8,12 @@ NoCap helps small German businesses and freelancers understand the e-invoices th
 
 **Checks against official rules. Not tax advice.**
 
+## Demo
+
+![NoCap terminal check: an official sample passes, the same sample without the seller's city is rejected](docs/img/demo.gif)
+
+Rendered from [docs/DEMO.md](docs/DEMO.md), the recorded output of `python -m nocap.result` (KoSIT validator in Docker, API off), condensed to the verdict, the counts and the findings. A test fails if that page differs from what the code prints.
+
 ## What works today
 
 The same list as [docs/STATUS.md](docs/STATUS.md), which gives the command that proves each line and its real output. A test keeps the two in step. "Fake model only" means built and tested against recorded or made-up model answers: no real Claude API call has been made yet.
