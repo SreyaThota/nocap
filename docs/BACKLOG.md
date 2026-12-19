@@ -12,11 +12,11 @@ here once, with its old id, so nothing is lost.
 
 - P2-132: frozen. Proposal: which calculation rules (BR-CO: totals, sums, rounding) are one
   value edit away from a broken file that fails that single rule.
-- P2-133: frozen unless PR #121 is merged. EVAL.md gives one table for why each rule family
+- P2-133: done, PR #121 merged on 10 Dec. EVAL.md gives one table for why each rule family
   without a test file has none (EVAL.md and its test only).
 - P2-135: frozen. PR #122: two broken files made from official sample 01.01a, without the
   seller name (BR-06) and without the buyer's legal entity (BR-07). Not merged because the
-  test set is frozen; branch be/P2-135 keeps the work.
+  test set is frozen; the closed pull request keeps the work.
 - P2-136: frozen. The same for BR-09 and BR-11 (seller and buyer country).
 - P2-137: frozen. The same for BR-25 (item name on line 2).
 - P2-138: frozen. Measurement: which BR-DE-CVD rule one schema-legal deletion in official
@@ -28,11 +28,16 @@ here once, with its old id, so nothing is lost.
 ## Moved to a later phase
 
 - P2-26: moved to Phase F. Record the eval against the real model (cost cap set before the run).
-- P4-01: moved to Phase C. A ceiling for explanations that keep failing, decided together with
-  the upload rate limits.
-- Found in Phase A, moved to Phase C: four validator containers at once made Docker lose one on
-  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The worker gets a limit on
-  parallel validator runs and one retry on exit 125.
+- P4-01: open, not done in Phase C. A ceiling for explanations that keep failing. It needs a
+  decision before an API key is used on a public server (Phase E).
+- Found in Phase A, done in Phase C: four validator containers at once made Docker lose one on
+  this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The server starts no container
+  per upload: the worker asks a KoSIT service that checks one file at a time, and asks once more
+  when it gets no answer.
+
+- Found in Phase C: CI scans only the validator image. The server image (`backend/Dockerfile`,
+  Python on Debian) is not scanned. Add it to the `image-scan` job before it runs on a public server
+  (Phase E).
 
 ## Frontend (moved to Phase D)
 
@@ -61,7 +66,6 @@ here once, with its old id, so nothing is lost.
 
 ## Found in Phase A
 
-- frozen: on Windows, `write_json` in `backend/nocap/evaluation.py` failed once in a test with
-  `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
-  It passed on the next run. A short retry would make it safe; it matters once real recordings
-  are written (Phase F).
+- done in Phase C: on Windows, `write_json` in `backend/nocap/evaluation.py` failed now and then
+  with `PermissionError: [WinError 5]` on `os.replace`: another process held the file for a moment.
+  The replacement is now retried (`backend/nocap/atomic.py`).

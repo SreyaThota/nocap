@@ -55,7 +55,7 @@ class CompletenessTest(unittest.TestCase):
     def test_no_entry_twice(self) -> None:
         pairs = all_pairs()
         self.assertEqual(len({(p.path, p.line) for p in pairs}), len(pairs))
-        self.assertEqual(len(pairs), 22)
+        self.assertEqual(len(pairs), 35)  # 22 headline and explanation strings + 13 PDF labels
 
 
 class FinderTest(unittest.TestCase):
@@ -106,7 +106,7 @@ class UnlistedTest(unittest.TestCase):
             out = Path(tmp) / "page.md"
             with redirect_stdout(io.StringIO()) as said:
                 self.assertEqual(main([str(out)]), 0)
-            self.assertIn("22 German strings", said.getvalue())
+            self.assertIn("35 German strings", said.getvalue())
             self.assertEqual(out.read_text(encoding="utf-8"), PAGE.read_text(encoding="utf-8"))
         with redirect_stderr(io.StringIO()):
             self.assertEqual(main([]), 2)

@@ -45,10 +45,10 @@ class DependabotConfigTest(unittest.TestCase):
         found: dict[str, Any] = entry
         return found
 
-    def test_weekly_github_actions_and_validator_base_images_only(self) -> None:
+    def test_weekly_github_actions_and_base_images_only(self) -> None:
         self.assertEqual(self.config["version"], 2)
         ecosystems = sorted(u["package-ecosystem"] for u in self.config["updates"])
-        self.assertEqual(ecosystems, ["docker", "github-actions"])
+        self.assertEqual(ecosystems, ["docker", "docker-compose", "github-actions"])
         actions = self.update("github-actions")
         self.assertEqual(actions["directory"], "/")
         self.assertEqual(actions["schedule"]["interval"], "weekly")
@@ -56,18 +56,39 @@ class DependabotConfigTest(unittest.TestCase):
 
     def test_base_images_weekly_in_one_pull_request_never_a_major_version(self) -> None:
         docker = self.update("docker")
-        self.assertEqual(docker["directory"], "/validator")
-        self.assertTrue((ROOT / "validator" / "Dockerfile").is_file())
+        self.assertEqual(docker["directories"], ["/validator", "/backend"])
+        for folder in docker["directories"]:
+            self.assertTrue((ROOT / folder.lstrip("/") / "Dockerfile").is_file())
         self.assertEqual(docker["schedule"]["interval"], "weekly")
         self.assertEqual(docker["groups"], {"base-images": {"patterns": ["*"]}})  # one PR a week
-        # Java 17 -> 21 changes the runtime KoSIT runs on: a task of its own, never a Dependabot bump.
-        self.assertEqual(docker["ignore"], [{"dependency-name": "*", "update-types": ["version-update:semver-major"]}])
+        # Java 17 -> 21 changes the runtime KoSIT runs on: a task of its own, never a Dependabot bump. The
+        # same for Python 3.12 -> 3.13, which Dependabot calls a minor update.
+        self.assertEqual(
+            docker["ignore"],
+            [
+                {"dependency-name": "*", "update-types": ["version-update:semver-major"]},
+                {"dependency-name": "python", "update-types": ["version-update:semver-minor"]},
+            ],
+        )
         self.assertEqual(docker["commit-message"]["prefix"], "build")
+
+    def test_the_compose_database_moves_the_same_way_and_our_own_images_are_left_alone(self) -> None:
+        compose = self.update("docker-compose")
+        self.assertEqual((compose["directory"], compose["schedule"]["interval"]), ("/", "weekly"))
+        self.assertTrue((ROOT / "docker-compose.yml").is_file())
+        self.assertEqual(
+            compose["ignore"],
+            [
+                {"dependency-name": "nocap-*"},
+                {"dependency-name": "postgres", "update-types": ["version-update:semver-major"]},
+            ],
+        )
+        self.assertEqual(compose["commit-message"]["prefix"], "build")
 
     def test_every_base_image_is_pinned_by_tag_and_digest(self) -> None:
         dockerfile = (ROOT / "validator" / "Dockerfile").read_text(encoding="utf-8")
         froms = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
-        self.assertEqual(len(froms), 2)
+        self.assertEqual(len(froms), 3)  # fetch, runner build, runtime
         for line in froms:
             with self.subTest(line):  # the tag tells Dependabot what to follow, the digest what we run
                 self.assertRegex(line, r"^FROM [\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}( AS \w+)?$")
