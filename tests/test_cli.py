@@ -32,6 +32,8 @@ HELP = {
     "nocap.de_strings": [["--help"], ["-h"]],
     "nocap.demo": [["--help"], ["-h"]],
     "nocap.timing": [["--help"], ["-h"]],
+    "nocap.db": [["--help"], ["-h"]],
+    "nocap.worker": [["--help"], ["-h"]],
 }
 
 USAGE_ERRORS = {
@@ -50,6 +52,8 @@ USAGE_ERRORS = {
     "nocap.de_strings": [[], ["--nope", "x.md"], ["a.md", "b.md"], [f"{GONE}/DE_REVIEW.md"]],
     "nocap.demo": [[], ["--nope", "x.md"], ["a.md", "b.md"], [f"{GONE}/DEMO.md"]],
     "nocap.timing": [[], ["--nope", "x.xml"], [f"{GONE}/invoice.xml"], [GONE]],
+    "nocap.db": [["--nope"], ["head"]],
+    "nocap.worker": [["--nope"], ["twice"]],
 }
 
 

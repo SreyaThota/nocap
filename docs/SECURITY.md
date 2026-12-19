@@ -140,8 +140,10 @@ else spends money with it.
 - [`tests/test_result.py`](../tests/test_result.py) (`test_only_errors_are_explained`)
 - [`tests/test_costs.py`](../tests/test_costs.py) (`test_every_request_and_every_cache_hit_is_recorded`)
 
-*Not stopped yet:* the spend cap on the Anthropic account is Sreya's decision and not set. Uploads
-are not rate-limited yet (Phase 4). An answer that fails is not cached (so a bad night doesn't mean
+*Not stopped yet:* the spend cap on the Anthropic account is Sreya's decision and not set. The API
+takes 10 uploads a minute per address and per session ([`guard.py`](../backend/nocap/api/guard.py),
+[`tests/test_api_guard.py`](../tests/test_api_guard.py)), but there is no daily limit, and many
+addresses get that much each. An answer that fails is not cached (so a bad night doesn't mean
 "no explanation" forever), which also means a rule that always fails is asked again on every upload,
 up to the ceiling above each time; the cost log would show it.
 
@@ -166,7 +168,8 @@ as a miss. [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`TIMEOUT_S`)
 
 *Not stopped yet:* explanations are made while the check runs, one error after another. In the
 worst case (the ceiling of 6 requests from row 5, each taking up to 30 s) one error holds the check
-for about 3 minutes. Background jobs come in Phase 4.
+for about 3 minutes. Through the API the upload still answers at once, because a worker runs the
+check, but there is one worker, so the checks queued behind it wait.
 
 ### 7. One user's data shows up in another user's result
 
@@ -196,8 +199,25 @@ and in CI) installs with `--require-hashes`, so a different file is refused ([`M
 
 ### Not covered by this section
 
-- How the frontend shows the model's text (it must be shown as text, never as HTML): Phase 5.
 - How good the explanations are: measured once a key exists ([`docs/EVAL.md`](EVAL.md)).
+
+## Web app
+
+- A model's text, a file name and the values of an invoice are shown as text, never as HTML:
+  [`frontend/e2e/screens.spec.ts`](../frontend/e2e/screens.spec.ts)
+  ("markup in a model's text or in the invoice is shown as text, never run").
+- The pages load nothing from other providers and refuse to be framed. The content security policy
+  ([`frontend/next.config.ts`](../frontend/next.config.ts)) still allows inline scripts, because
+  Next.js writes some into every page, so it is no second line of defence against injected script.
+- KoSIT's HTML report is served by the API with a policy that runs no script
+  (`REPORT_CSP` in [`backend/nocap/api/app.py`](../backend/nocap/api/app.py)).
+- The web container is read-only, has no Linux capabilities, runs as the `node` user and cannot reach
+  the database: [`tests/test_compose.py`](../tests/test_compose.py).
+- Not stopped yet: behind the web server all visitors share one per-address upload limit
+  ([DECISIONS.md](DECISIONS.md), 10 Dec). The web image is not scanned for vulnerabilities.
+- `NOCAP_WEB_BIND=0.0.0.0` (for a test with a phone) opens the app to the whole local network,
+  without HTTPS and without a login. Use it on your own network only, and switch it off afterwards.
+- CI fails on a high or critical advisory in the web packages (`npm audit`).
 
 ## Dependencies
 
@@ -228,7 +248,8 @@ are printed by severity but do not fail. Ignoring one needs its id, a reason and
 ([`tests/test_image_scan_job.py`](../tests/test_image_scan_job.py),
 `test_the_gate_fails_on_critical_or_high_with_a_fix`, `test_every_ignored_id_has_a_reason_and_an_expiry_date`).
 *What is not covered:* vulnerabilities nobody has published yet, findings without a fixed version
-(listed only), and anything outside the image (the frontend, the host). Today's count: 0 CRITICAL,
+(listed only), and anything outside the image (the server image built from `backend/Dockerfile`,
+the frontend, the host). Today's count: 0 CRITICAL,
 0 HIGH (run 47119870919, 3 Dec 2026).
 
 *What is kept up to date:* Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens one

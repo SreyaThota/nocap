@@ -702,3 +702,139 @@ Extension scenario lowers it. Reading the validator's own config keeps it the on
 and it never changes accept or reject.
 Revisit when: the pinned validator configuration is updated (the test that compares the list to the
 image fails first).
+
+## 2026-12-09 — The API's worker asks KoSIT through a runner that starts the command line per file
+Chose: a small service in the validator image, the KoSIT runner, that starts the same KoSIT command
+line for every file it receives over HTTP (6.14 s per file, median), over KoSIT's own server mode
+(0.04 s per file) and over giving the worker the Docker socket to keep one container per file
+(6.81 s)
+Because: the worker runs in a container, and the Docker socket would give it root on the host.
+KoSIT's server mode was measured on 2026-12-07 and not chosen: schema errors pointed to the wrong
+line, which users see, and the not-well-formed file's error named a request counter
+(PERFORMANCE.md). The runner runs the exact command of the one-off container on the same paths, so
+its reports are the same apart from the time of the check: byte for byte on 5 files in
+tests/test_kosit_runner.py, and the same on all 142 XML files of data/broken and
+data/samples/xrechnung (measured 2026-12-10, PERFORMANCE.md, "The API's way").
+What we lose or risk: the speed of the server mode: a check still takes about 6 s, and the runner
+saves only the container start (0.7 s). It needs a network to be asked at all, where the one-off
+container runs with `--network none`: it must only sit on an internal network without internet
+access. One long-lived process, our own small Java service, receives every user's invoice; KoSIT
+itself still starts fresh for every file, and the file lies only on a tmpfs that only the runner's
+user can read, emptied before and after every check. One check at a time per runner, so uploads
+that arrive together wait for each other; more speed needs more runners, each up to 870 MiB while
+checking (29 MiB to 171 MiB idle). And one more build-only base image to keep pinned
+(eclipse-temurin:17-jdk), plus the only Java code in the repo.
+Revisit when: real queue times on the live system say about 6 s per check is a problem. Then
+KoSIT's server mode, with the schema-error lines fixed or left out and the file name masked, has to
+pass the same comparison (tests/test_kosit_runner.py). Also when the worker runs where it can start
+one container per check itself (for example one AWS task per check).
+
+## 2026-12-10 — The checks table in PostgreSQL is the job queue
+Chose: an upload writes a row with status "queued"; one worker process takes the oldest such row,
+over FastAPI's BackgroundTasks and over a Redis-based queue
+Because: the status the user polls has to be in the database anyway, so a second system would only
+copy it. BackgroundTasks lives in the API process: a restart or crash loses the work. Redis is one
+more service to run, secure and pay for, to move a few checks a minute. The worker claims a row by
+changing its status only if it is still "queued", which behaves the same on PostgreSQL and on the
+SQLite the quick tests use; a claim older than ten minutes is queued again once, then marked failed.
+Revisit when: one worker cannot keep up (queue times on the live system), or work appears that is
+not a check.
+
+## 2026-12-10 — Quick tests use SQLite, one slow test uses a real PostgreSQL
+Chose: the API and worker tests run on SQLite through the same models and migrations, and one slow
+test runs the same flow against the pinned PostgreSQL image, over PostgreSQL for every test
+Because: the quick run has to stay under 3 minutes and must work without Docker. The queries are
+simple enough to behave the same; the slow test is there to catch where they do not.
+Revisit when: a query needs something only PostgreSQL has.
+
+## 2026-12-10 — The upload rate limit lives in the API's memory
+Chose: 10 uploads per minute per client address and per session, configurable, counted in memory,
+over a shared store
+Because: there is one API process; a store for counters would be a new service for no effect yet.
+What we lose: a restart forgets the counts, and a second API process would each allow the full limit.
+Revisit when: more than one API process runs (Phase E).
+
+## 2026-12-10 — The PDF export is a summary with KoSIT's reports attached
+Chose: a text summary written with pypdf, which NoCap already uses, with KoSIT's XML and HTML reports
+attached inside the PDF, over adding a PDF layout library that would draw the whole HTML report
+Because: the evidence is KoSIT's own files, byte for byte; the summary only says what they say. No
+new dependency.
+What we lose: the page uses only the standard fonts, so letters outside Western European alphabets
+are shown without their accent or as "?" (the attached reports keep them).
+Revisit when: accountants ask for the report to be readable without opening attachments.
+
+## 2026-12-10 — The CSV has one row per finding, and one row for a check without findings
+Chose: the contract's columns; a check with no findings still gets one row with the check's data and
+empty finding columns, over a header-only file. Semicolon-separated UTF-8 with a byte order mark, so
+German Excel opens it in columns and shows umlauts, over comma-separated.
+Because: the accountant should see that the file was checked, not an empty sheet. Text cells that
+start like a spreadsheet formula get a leading apostrophe, so a file or seller name cannot run one.
+What we lose: tools that expect commas need to be told the separator is ";".
+Revisit when: an accountant's software needs another layout.
+
+## 2026-12-10 — The explanation cache stays a SQLite file, in a volume of the worker
+Chose: keep the cache as it is and give the worker a volume for it, over a Postgres table
+Because: there is one worker, the file already works and is tested, and the cache holds nothing
+about a user or an invoice, so it needs no part in the 24-hour deletion.
+What we lose: a second worker on another machine would pay for explanations the first already has.
+Revisit when: more than one worker runs, or in Phase E if the host has no lasting disk.
+
+## 2026-12-10 — Upgrade glibc inside the validator image while the base image lags
+Chose: one `apt-get install --only-upgrade` step for the four glibc packages in the runtime stage,
+over ignoring CVE-2026-136270 until a date, or waiting with a red CI
+Because: the scan on pull request #125 found a HIGH finding with a fix (glibc 2.43-2ubuntu2.8), and
+the newest `eclipse-temurin:17-jre` published that day still had 2.43-2ubuntu2.7, so moving the base
+image could not fix it. Upgrading removes the finding instead of hiding it. The cost: this step takes
+whatever Ubuntu serves on the day of the build, so the image is no longer fixed by its digests alone.
+KoSIT, its rules and Java stay pinned as before.
+Revisit when: Dependabot brings a base image with glibc 2.43-2ubuntu2.8 or later. Then remove the step.
+
+## 2026-12-10 — The web app asks the API through its own address
+Chose: the web server passes `/v1/*` on to the API, over the browser calling the API on a second port
+Because: one address for the browser means no cross-origin setup, the session cookie stays first-party,
+and a phone on the Wi-Fi needs one port opened. The API address is fixed when the web image is built.
+What we lose: every upload passes through the web server, and the API sees the web server as the
+sender (see the next entry).
+Revisit when: Phase E puts a load balancer in front; it can send `/v1` straight to the API.
+
+## 2026-12-10 — Behind the web server all visitors share one upload limit, for now
+Chose: leave the limit as it is, over making the API trust the `X-Forwarded-For` header
+Because: tested with a stand-in server in the API's place: without such a header from the browser the
+web server adds none, and a header the browser sends passes through unchanged. Trusting it would let
+anyone pick a new "address" for every upload. The limit per browser session still applies.
+What we lose: one busy visitor can use up the per-address limit (10 a minute) for everyone who uses
+the same web server.
+Revisit when: Phase E. A load balancer that sends `/v1` to the API writes the true address, and
+`FORWARDED_ALLOW_IPS` tells the API's server to believe that balancer only.
+
+## 2026-12-10 — The language is a cookie, not part of the address
+Chose: `nocap_lang`, set only when someone switches, over `/de/...` and `/en/...` addresses
+Because: German is the default, a check page's address stays the same in both languages, and a result
+is private, so there is nothing for a search engine to index twice.
+What we lose: a link cannot say which language it is in.
+Revisit when: public pages should be found by search in both languages.
+
+## 2026-12-10 — An accepted invoice with notes is shown green
+Chose: green for `valid` and `valid_with_notes`, with the notes listed below, over the yellow that
+the API contract's description of `valid_with_notes` mentions
+Because: the colour of the headline says what KoSIT decided, and KoSIT accepted the file. The Phase D
+brief names three colours: green, red, neutral.
+What we lose: a tolerated error does not catch the eye before the list.
+Revisit when: users miss notes they should have acted on.
+
+## 2026-12-10 — The result page, as agreed before building it
+Chose: light background and one deep blue (`#1E4E8C`) instead of the earlier indigo; the device's own
+font instead of a downloaded one; the plain explanation first with rule ID, KoSIT message and location
+folded under "Details"; errors with no known owner in a group of their own, over guessing an owner.
+Because: calm and readable; nothing is loaded from a third party; a business owner reads the sentence,
+an accountant opens the details.
+What we lose: without a model key and without checked reference texts, most errors show KoSIT's
+message under "Not assigned yet".
+Revisit when: the reference texts are checked (docs/EVAL_REVIEW.md) or a model is switched on.
+
+## 2026-12-10 — After a failed explanation, wait 24 hours before asking again
+Chose: when the model fails to explain a rule, do not ask about that rule again for 24 hours, over
+asking on every upload. The 10 EUR monthly cap stays the outer limit.
+Because: a rule the model cannot explain would otherwise be paid for on every file that breaks it.
+What we lose: after a short outage of the service, a rule stays unexplained for up to a day.
+Revisit when: not built yet; needed before Phase E. Backlog item P4-01.

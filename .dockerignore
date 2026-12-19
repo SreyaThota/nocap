@@ -1,0 +1,8 @@
+# Only for backend/Dockerfile, which is built from the repository root (the validator has its own
+# folder as context). Nothing but what it copies is even sent to Docker.
+*
+!backend/requirements.lock
+!backend/nocap
+!data/eval/references.json
+!data/eval/templates.json
+**/__pycache__
