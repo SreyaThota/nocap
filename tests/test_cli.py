@@ -25,7 +25,13 @@ BACKEND = ROOT / "backend"
 GONE = "no-such-folder"  # relative to backend/, and checked not to exist
 
 HELP = {
-    "nocap.evaluation": [["--help"], ["-h"], ["record", "--help"], ["preview", "-h"]],
+    "nocap.evaluation": [
+        ["--help"],
+        ["-h"],
+        ["record", "--help"],
+        ["preview", "-h"],
+        ["estimate", "--help"],
+    ],
     "nocap.result": [["--help"], ["-h"]],
     "nocap.review_sheet": [["--help"], ["-h"]],
     "nocap.cost_report": [["--help"], ["-h"]],
@@ -78,13 +84,16 @@ class HelpTest(unittest.TestCase):
                     proc = run(module, argv)
                     self.assertEqual(proc.returncode, 0, proc.stderr)
                     self.assertEqual(proc.stderr, "")
-                    command = f"python -m {module}" + (f" {argv[0]}" if argv[0] in ("record", "preview") else "")
+                    command = f"python -m {module}" + (
+                        f" {argv[0]}" if argv[0] in ("record", "preview", "estimate") else ""
+                    )
                     self.assertTrue(proc.stdout.startswith(f"usage: {command} ["), proc.stdout)
 
     def test_evaluation_help_names_the_other_commands(self) -> None:
         out = run("nocap.evaluation", ["--help"]).stdout
-        self.assertIn("python -m nocap.evaluation record [--resume] --max-usd N OUT.json", out)
+        self.assertIn("python -m nocap.evaluation record [--real] [--resume] --max-usd N OUT.json", out)
         self.assertIn("python -m nocap.evaluation preview [--excerpt] OUT", out)
+        self.assertIn("python -m nocap.evaluation estimate [--json]", out)
 
 
 @slow

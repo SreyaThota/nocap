@@ -71,6 +71,7 @@ from nocap.evaluation import (  # noqa: E402
     self_check,
 )
 from nocap.explanation import ExplanationDraft  # noqa: E402
+from nocap.guards import GUARDS_VERSION  # noqa: E402
 from nocap.kosit import KositRun, parse_report, run_kosit_many  # noqa: E402
 from nocap.prompt import PROMPT_VERSION, PromptInput, prompt_input  # noqa: E402
 
@@ -295,7 +296,11 @@ class ScoreTest(unittest.TestCase):
         self.assertIn("| answered (a draft that fits the schema came back) | 2/3 |", text)
         self.assertIn("| who_should_fix_it = reference | 1/3 |", text)
         self.assertIn("| **all four** | **1/3** |", text)
-        self.assertIn("Requests: 3, cost 0.002500 USD (1 without a price), latency median 900 ms, max 1100 ms", text)
+        self.assertIn("Pass rate: 1/3 (33.3%)", text)
+        self.assertIn("Requests: 3, tokens in/out 0/0, cache read/write 0/0", text)
+        self.assertIn("Cost: 0.002500 USD (1 without a price)", text)
+        self.assertIn("Latency: median 900 ms, max 1100 ms", text)
+        self.assertIn("FAKE/RECORDED — NOT A REAL-MODEL SCORE", text)
         self.assertIn("- BR-DE-15: who:sender", text)
         self.assertIn("- BR-DE-3: answered", text)
 
@@ -351,6 +356,13 @@ class RecordTest(unittest.TestCase):
         data = record(fake.create, "claude-haiku-5-5", cases, today=date(2026, 12, 1))
         self.assertEqual(fake.requests, [request_body(c.input, "claude-haiku-5-5") for c in cases])
         self.assertEqual((data["prompt_version"], data["recorded_on"]), (PROMPT_VERSION, "2026-12-01"))
+        self.assertEqual(data["mode"], "fake")
+        self.assertEqual(data["provenance"], "fake_transport")
+        self.assertFalse(data["real_model_score"])
+        self.assertEqual(data["guards_version"], GUARDS_VERSION)
+        self.assertEqual(data["case_count"], len(cases))
+        self.assertEqual(data["evaluation"]["checks"]["answered"], {"passed": 2, "total": len(cases)})
+        self.assertEqual(len(data["evaluation"]["case_results"]), len(cases))
         responses = data["responses"]
         outcomes = [responses[c.id]["call"]["outcome"] for c in cases]
         self.assertEqual(outcomes, ["ready", "rejected", "invalid_output", "api_error"])
@@ -364,13 +376,32 @@ class RecordTest(unittest.TestCase):
             cases, {k: v["draft"] and ExplanationDraft.model_validate(v["draft"]) for k, v in responses.items()}
         )
         self.assertEqual([s.passed for s in scores], [True, False, False, False])
+        self.assertIn("FAKE/RECORDED — NOT A REAL-MODEL SCORE", record_summary(data, len(cases), len(cases)))
 
     def test_record_without_key_refuses_and_calls_nothing(self) -> None:
-        err = io.StringIO()
-        with redirect_stderr(err):
-            self.assertEqual(main(["record", "out.json"], env={}), 2)
-        self.assertIn("needs ANTHROPIC_API_KEY", err.getvalue())
-        self.assertFalse(Path("out.json").exists())
+        with TemporaryDirectory() as tmp, mock.patch("anthropic.Anthropic") as client:
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(
+                    main(["record", "--real", "--max-usd", "0.44", str(Path(tmp) / "out.json")], env={}), 2
+                )
+            self.assertIn("needs ANTHROPIC_API_KEY", err.getvalue())
+            client.assert_not_called()
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_record_requires_real_opt_in_and_explicit_cap(self) -> None:
+        with TemporaryDirectory() as tmp, mock.patch("anthropic.Anthropic") as client:
+            out = str(Path(tmp) / "out.json")
+            for argv, env, message in (
+                (["record", "--max-usd", "0.44", out], {"ANTHROPIC_API_KEY": "test-key"}, "--real"),
+                (["record", "--real", out], {"ANTHROPIC_API_KEY": "test-key"}, "--max-usd"),
+                (["record", "--real", "--max-usd", "0.44", out], {}, "ANTHROPIC_API_KEY"),
+            ):
+                with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(main(argv, env=env), 2)
+                    self.assertIn(message, err.getvalue())
+            client.assert_not_called()
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
 class PowerCut(Exception):
@@ -433,14 +464,21 @@ class ResumeTest(unittest.TestCase):
             with mock.patch("nocap.evaluation.date") as today:
                 today.today.return_value = self.DAY
                 with self.assertRaises(PowerCut):
-                    main(["record", "--max-usd", "100", str(out)], env=self.KEY)
+                    main(["record", "--real", "--max-usd", "100", str(out)], env=self.KEY)
             self.assertFalse(out.exists())  # never a half recording under a name scoring reads
             self.assertEqual(len(json.loads(partial.read_text(encoding="utf-8"))["responses"]), n)
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["haiku.json.partial"])  # no .tmp left
 
             refusals = {
-                "fresh start over a .partial": ["record", "--max-usd", "100", str(out)],
-                "resume without a .partial": ["record", "--resume", "--max-usd", "100", str(Path(tmp) / "other.json")],
+                "fresh start over a .partial": ["record", "--real", "--max-usd", "100", str(out)],
+                "resume without a .partial": [
+                    "record",
+                    "--real",
+                    "--resume",
+                    "--max-usd",
+                    "100",
+                    str(Path(tmp) / "other.json"),
+                ],
                 "misspelt flag": [
                     "record",
                     "--res",
@@ -454,26 +492,36 @@ class ResumeTest(unittest.TestCase):
                     self.assertEqual(main(argv, env=self.KEY), 2)
             with redirect_stderr(io.StringIO()) as err:
                 self.assertEqual(
-                    main(["record", "--resume", "--max-usd", "100", str(out)], env={**self.KEY, "NOCAP_MODEL": "x"}), 1
+                    main(
+                        ["record", "--real", "--resume", "--max-usd", "100", str(out)],
+                        env={**self.KEY, "NOCAP_MODEL": "x"},
+                    ),
+                    1,
                 )
             self.assertIn("cannot resume", err.getvalue())
 
             rest = FakeMessages(*answers(CASES[n:]))
             client.return_value.messages.create = rest.create
-            self.assertEqual(main(["record", "--resume", "--max-usd", "100", str(out)], env=self.KEY), 0)
+            self.assertEqual(main(["record", "--real", "--resume", "--max-usd", "100", str(out)], env=self.KEY), 0)
             self.assertEqual(len(rest.requests), len(CASES) - n)
             self.assertFalse(partial.exists())
-            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
+            completed = json.loads(out.read_text(encoding="utf-8"))
+            expected = self.uninterrupted()
+            self.assertEqual(completed["responses"], expected["responses"])
+            self.assertEqual(completed["evaluation"], expected["evaluation"])
+            self.assertEqual((completed["mode"], completed["provenance"]), ("real", "anthropic_api"))
 
             client.return_value.messages.create = FakeMessages().create  # any request would fail
             for argv in (
-                ["record", "--max-usd", "100", str(out)],
-                ["record", "--resume", "--max-usd", "100", str(out)],
+                ["record", "--real", "--max-usd", "100", str(out)],
+                ["record", "--real", "--resume", "--max-usd", "100", str(out)],
             ):
                 with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
                     self.assertEqual(main(argv, env=self.KEY), 2)
                     self.assertIn("never overwritten", err.getvalue())
-            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), self.uninterrupted())
+            self.assertEqual(
+                json.loads(out.read_text(encoding="utf-8"))["responses"], self.uninterrupted()["responses"]
+            )
 
 
 def logged_cost(data: Mapping[str, Any], cases: list[evaluation.Case], model: str) -> Decimal:
@@ -539,9 +587,25 @@ class SpendLimitTest(unittest.TestCase):
         self.assertLessEqual(two + bounds[3], limit)
         self.assertGreater(two + bounds[2] + bounds[3], limit)
         fake = FakeMessages(*self.script())
-        with self.assertRaisesRegex(SpendLimit, f"stopped before {CASES[3].id}"):
+        with self.assertRaisesRegex(SpendLimit, f"stopped after {CASES[2].id}"):
             record(fake.create, self.MODEL, CASES, max_usd=limit)
         self.assertEqual(len(fake.requests), 3)
+
+    def test_actual_accumulated_cost_stops_before_the_next_case(self) -> None:
+        cases = CASES[:2]
+        limit = case_cost_bound(cases[0], self.MODEL) + case_cost_bound(cases[1], self.MODEL)
+        expensive = with_usage(
+            answers(cases[:1])[0],
+            input_tokens=100_000,
+            output_tokens=MAX_TOKENS,
+            cache_creation_input_tokens=10_000,
+        )
+        fake = FakeMessages(expensive, *answers(cases[1:]))
+        saved: list[dict[str, Any]] = []
+        with self.assertRaisesRegex(SpendLimit, "accumulated actual/estimated cost reached"):
+            record(fake.create, self.MODEL, cases, save=saved.append, max_usd=limit)
+        self.assertEqual(len(fake.requests), 1)
+        self.assertEqual(len(saved[-1]["responses"]), 1)
 
     def test_resumed_answers_count_toward_the_limit(self) -> None:
         saved: list[dict[str, Any]] = []
@@ -565,12 +629,12 @@ class SpendLimitTest(unittest.TestCase):
             never = FakeMessages()
             client.return_value.messages.create = never.create
             for argv in (
-                ["record", str(out)],
-                ["record", "--max-usd", "0", str(out)],
-                ["record", "--max-usd", "-1", str(out)],
-                ["record", "--max-usd", "abc", str(out)],
-                ["record", "--max-usd", "NaN", str(out)],
-                ["record", "--max-usd", "inf", str(out)],
+                ["record", "--real", str(out)],
+                ["record", "--real", "--max-usd", "0", str(out)],
+                ["record", "--real", "--max-usd", "-1", str(out)],
+                ["record", "--real", "--max-usd", "abc", str(out)],
+                ["record", "--real", "--max-usd", "NaN", str(out)],
+                ["record", "--real", "--max-usd", "inf", str(out)],
             ):
                 with self.subTest(argv=argv), redirect_stderr(io.StringIO()) as err:
                     self.assertEqual(main(argv, env=self.KEY), 2)
@@ -583,18 +647,19 @@ class SpendLimitTest(unittest.TestCase):
             first = FakeMessages(*answers(CASES))
             client.return_value.messages.create = first.create
             with redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()):
-                self.assertEqual(main(["record", "--max-usd", str(limit), str(out)], env=self.KEY), 1)
+                self.assertEqual(main(["record", "--real", "--max-usd", str(limit), str(out)], env=self.KEY), 1)
             kept = json.loads((Path(tmp) / "haiku.json.partial").read_text(encoding="utf-8"))
             self.assertEqual(len(first.requests), len(kept["responses"]))
-            self.assertIn("record --resume --max-usd N", err.getvalue())
+            self.assertIn("record --real --resume --max-usd N", err.getvalue())
             self.assertFalse(out.exists())
 
             rest = FakeMessages(*answers(CASES[len(first.requests) :]))
             client.return_value.messages.create = rest.create
-            with redirect_stdout(io.StringIO()):
-                self.assertEqual(main(["record", "--resume", "--max-usd", "100", str(out)], env=self.KEY), 0)
-            self.assertEqual(len(first.requests) + len(rest.requests), len(CASES))
-            self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))["responses"]), len(CASES))
+            with redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(main(["record", "--real", "--resume", "--max-usd", "100", str(out)], env=self.KEY), 1)
+            self.assertIn("exceeds the original cap", err.getvalue())
+            self.assertEqual(rest.requests, [])
+            self.assertFalse(out.exists())
 
 
 def with_usage(answer: Message, **usage: int) -> Message:
@@ -634,20 +699,26 @@ class RecordSummaryTest(unittest.TestCase):
         self.assertEqual(
             record_summary(data, len(CASES), 3).splitlines(),
             [
+                "mode: FAKE/RECORDED — NOT A REAL-MODEL SCORE (fake; fake_transport)",
+                f"run metadata: model {self.MODEL}; prompt {PROMPT_VERSION}; guards {GUARDS_VERSION};"
+                f" date {data['recorded_on']}; cases 5/5",
                 f"5 of {len(CASES)} cases recorded with {self.MODEL} (3 requested in this run)",
                 "outcomes: ready 2, rejected by a guard 1, invalid output 0, refused 1, API error 1",
                 f"cost: {sum(priced):.6f} USD logged, 1 answer without a price (not counted)",
+                "tokens in/out: 1,000/2,800",
                 "cache tokens: 1,200 written, 2,700 read",  # 3 answers read 900 each, the last wrote
                 "prompt cache: seen (read on 3 of 5 answers)",
+                "latency median/max: 0/0 ms",
+                "all-check pass rate: 2/5 (40.0%)",
             ],
         )
 
     def test_zero_cache_tokens_on_every_answer_is_not_seen(self, _clock: object) -> None:
         script = [with_usage(a, cache_read_input_tokens=0) for a in answers(CASES[:3])]
         lines = self.lines(script)
-        self.assertEqual(lines[3], "cache tokens: 0 written, 0 read")
+        self.assertIn("cache tokens: 0 written, 0 read", lines)
         self.assertEqual(
-            lines[4],
+            next(line for line in lines if line.startswith("prompt cache:")),
             "prompt cache: not seen (0 cache tokens on all 3 answers that report tokens; docs/AI.md section 8)",
         )
         self.assertNotIn("without a price", lines[2])
@@ -655,7 +726,7 @@ class RecordSummaryTest(unittest.TestCase):
     def test_written_but_never_read_is_seen_and_says_so(self, _clock: object) -> None:
         script = [with_usage(a, cache_read_input_tokens=0, cache_creation_input_tokens=800) for a in answers(CASES[:2])]
         self.assertEqual(
-            self.lines(script)[4],
+            next(line for line in self.lines(script) if line.startswith("prompt cache:")),
             "prompt cache: seen (written on 2 of 2 answers, never read)",
         )
 
@@ -663,14 +734,14 @@ class RecordSummaryTest(unittest.TestCase):
         request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
         lines = self.lines([anthropic.APIConnectionError(request=request)] * 2)
         self.assertEqual(
-            lines[1],
+            next(line for line in lines if line.startswith("outcomes:")),
             "outcomes: ready 0, rejected by a guard 0, invalid output 0, refused 0, API error 2",
         )
         self.assertEqual(
-            lines[2],
+            next(line for line in lines if line.startswith("cost:")),
             "cost: 0.000000 USD logged, 2 answers without a price (not counted)",
         )
-        self.assertEqual(lines[4], "prompt cache: not seen (no answer reported tokens)")
+        self.assertIn("prompt cache: not seen (no answer reported tokens)", lines)
 
     def test_cli_prints_it_after_a_run_a_resume_and_a_spend_stop(self, _clock: object) -> None:
         limit = case_cost_bound(CASES[0], self.MODEL) + case_cost_bound(CASES[1], self.MODEL)
@@ -682,36 +753,31 @@ class RecordSummaryTest(unittest.TestCase):
                 redirect_stderr(io.StringIO()),
                 redirect_stdout(io.StringIO()) as stdout,
             ):
-                self.assertEqual(main(["record", "--max-usd", str(limit), str(out)], env=self.KEY), 1)
+                self.assertEqual(main(["record", "--real", "--max-usd", str(limit), str(out)], env=self.KEY), 1)
             n = len(first.requests)
             self.assertGreater(n, 0)
             stopped = stdout.getvalue().splitlines()
             self.assertEqual(
-                stopped[0],
+                stopped[2],
                 f"{n} of {len(CASES)} cases recorded with {self.MODEL} ({n} requested in this run)",
             )
-            self.assertEqual(stopped[-1], f"prompt cache: seen (read on {n} of {n} answers)")
+            self.assertEqual(stopped[0], "mode: REAL API RUN")
+            self.assertIn(f"model {self.MODEL}; prompt {PROMPT_VERSION}; guards {GUARDS_VERSION}", stopped[1])
+            self.assertIn(f"prompt cache: seen (read on {n} of {n} answers)", stopped)
 
-            client.return_value.messages.create = FakeMessages(*answers(CASES[n:])).create
-            with redirect_stdout(io.StringIO()) as stdout:
+            rest = FakeMessages(*answers(CASES[n:]))
+            client.return_value.messages.create = rest.create
+            with redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()):
                 self.assertEqual(
                     main(
-                        ["record", "--resume", "--max-usd", "100", str(out)],
+                        ["record", "--real", "--resume", "--max-usd", "100", str(out)],
                         env=self.KEY,
                     ),
-                    0,
+                    1,
                 )
-            data = json.loads(out.read_text(encoding="utf-8"))
-            self.assertEqual(
-                stdout.getvalue().splitlines(),
-                [f"recorded {len(CASES)} answers from {self.MODEL} to {out}"]
-                + record_summary(data, len(CASES), len(CASES) - n).splitlines(),
-            )
-            self.assertIn(f"({len(CASES) - n} requested in this run)", stdout.getvalue())
-            self.assertIn(
-                f"cost: {logged_cost(data, CASES, self.MODEL):.6f} USD logged\n",
-                stdout.getvalue(),
-            )
+            self.assertIn("exceeds the original cap", err.getvalue())
+            self.assertEqual(rest.requests, [])
+            self.assertFalse(out.exists())
 
 
 class PreviewTest(unittest.TestCase):
@@ -753,6 +819,18 @@ class PreviewTest(unittest.TestCase):
         client.assert_not_called()
         self.assertEqual(data, preview(CASES, DEFAULT_MODEL))
         self.assertIn('"model": "claude-opus-5-5"', excerpt)
+
+    def test_estimate_is_machine_readable_and_never_uses_network(self) -> None:
+        with mock.patch("anthropic.Anthropic") as client, redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(main(["estimate", "--json"], env={}), 0)
+        client.assert_not_called()
+        data = json.loads(stdout.getvalue())
+        self.assertEqual(data["mode"], "estimate")
+        self.assertEqual(data["provenance"], "offline_upper_bound")
+        self.assertFalse(data["network"])
+        self.assertFalse(data["real_model_score"])
+        self.assertEqual(data["case_count"], len(CASES))
+        self.assertEqual(Decimal(data["cost_upper_bound_usd"]), recording_cost_bound(CASES, DEFAULT_MODEL))
 
     def test_cli_usage_errors(self) -> None:
         for argv in (["preview"], ["preview", "--excerpt"], ["preview", "--json", "out.json"], ["preview", "a", "b"]):

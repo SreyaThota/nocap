@@ -91,8 +91,8 @@ class FirstRunTest(unittest.TestCase):
 
     def test_the_page_covers_record_resume_and_scoring(self) -> None:
         argvs = [argv for module, argv in commands() if module == "nocap.evaluation"]
-        self.assertIn(["record", "--max-usd", self.limit(), OUT], argvs)
-        self.assertIn(["record", "--resume", "--max-usd", self.limit(), OUT], argvs)
+        self.assertIn(["record", "--real", "--max-usd", self.limit(), OUT], argvs)
+        self.assertIn(["record", "--real", "--resume", "--max-usd", self.limit(), OUT], argvs)
         self.assertIn([], argvs)  # the self-check plus every recording, as CI runs it
         self.assertIn([OUT], argvs)
 
@@ -132,25 +132,36 @@ class FirstRunTest(unittest.TestCase):
         )
         lines = record_summary(data, total, 2).splitlines()
         explained = [
+            "`mode:` `REAL API RUN`",
+            "`run metadata:`",
             f"`N of {total} cases recorded with {MODEL}`",
             "`outcomes:`",
             "`cost:`",
+            "`tokens in/out:`",
             "`cache tokens:`",
             "`prompt cache:` `seen` or `not seen`",
+            "`latency median/max:`",
+            "`all-check pass rate:`",
         ]
         printed = [
+            "mode: FAKE/RECORDED — NOT A REAL-MODEL SCORE",
+            f"run metadata: model {MODEL}; prompt explain-v1; guards guards-v1; date",
             f"2 of {total} cases recorded with {MODEL}",
             "outcomes:",
             "cost:",
+            "tokens in/out:",
             "cache tokens:",
             "prompt cache: seen",
+            "latency median/max:",
+            "all-check pass rate:",
         ]
         for doc, start, line in zip(explained, printed, lines, strict=True):
             with self.subTest(doc):
                 self.assertIn(f"- {doc}", TEXT)
                 self.assertTrue(line.startswith(start), line)
+        outcomes = next(line for line in lines if line.startswith("outcomes:"))
         for label in ("ready", "rejected by a guard", "invalid output", "refused", "API error"):
-            self.assertIn(label, lines[1])
+            self.assertIn(label, outcomes)
             self.assertIn(label, TEXT)
 
 
