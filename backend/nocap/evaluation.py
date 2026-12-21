@@ -53,14 +53,14 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
 from nocap import atomic
 from nocap.cli import Parser, missing_file, missing_folder, parse, refuse
 from nocap.explanation import ExplanationDraft
-from nocap.guards import check
+from nocap.guards import GUARDS_VERSION, check
 from nocap.prompt import PROMPT_VERSION, PromptInput
 
 EVAL_DIR = Path(__file__).resolve().parents[2] / "data" / "eval"
@@ -106,6 +106,9 @@ class Recording:
     recorded_on: str
     drafts: Mapping[str, ExplanationDraft | None]
     calls: tuple[Mapping[str, Any], ...]
+    mode: str
+    provenance: str
+    guards_version: str
 
 
 class EvalError(Exception):
@@ -181,24 +184,51 @@ def load_recording(path: Path, cases: Iterable[Case]) -> Recording:
         recorded_on=data["recorded_on"],
         drafts=drafts,
         calls=tuple(r["call"] for r in data["responses"].values() if r.get("call")),
+        mode=data.get("mode", "recorded"),
+        provenance=data.get("provenance", "legacy_recording"),
+        guards_version=data.get("guards_version", "unknown"),
     )
 
 
-def report(title: str, scores: list[CaseScore], calls: Iterable[Mapping[str, Any]] = ()) -> str:
-    """Markdown, ready to paste into docs/EVAL.md."""
+def report(
+    title: str,
+    scores: list[CaseScore],
+    calls: Iterable[Mapping[str, Any]] = (),
+    *,
+    mode: str = "recorded",
+    provenance: str = "legacy_recording",
+) -> str:
+    """Human-readable score with an unmistakable mode label and aggregate metrics."""
     n = len(scores)
-    lines = [f"### {title}", "", "| Check | Passed |", "|---|---|"]
+    mode_label = (
+        "REAL API RUN"
+        if mode == "real" and provenance == "anthropic_api"
+        else f"FAKE/RECORDED — NOT A REAL-MODEL SCORE ({mode}; {provenance})"
+    )
+    lines = [f"### {title}", "", f"**Mode: {mode_label}.**", "", "| Check | Passed |", "|---|---|"]
+    lines.insert(4, f"Cases scored: {n}")
     lines += [f"| {label} | {sum(s.passed_check(name) for s in scores)}/{n} |" for name, label in CHECKS.items()]
     lines.append(f"| **all four** | **{sum(s.passed for s in scores)}/{n}** |")
+    passed = sum(s.passed for s in scores)
+    lines.append(f"Pass rate: {passed}/{n} ({passed / n:.1%})" if n else "Pass rate: 0/0 (not available)")
     calls = list(calls)
     if calls:
         costs = [c.get("cost_usd") for c in calls]
         usd = sum((Decimal(c) for c in costs if c is not None), Decimal(0))
         unpriced = sum(c is None for c in costs)
         ms = [c["ms"] for c in calls if c.get("ms") is not None]
-        lines += ["", f"Requests: {len(calls)}, cost {usd:.6f} USD ({unpriced} without a price)"]
+        input_tokens = sum(c.get("input_tokens") or 0 for c in calls)
+        output_tokens = sum(c.get("output_tokens") or 0 for c in calls)
+        cache_read = sum(c.get("cache_read_tokens") or 0 for c in calls)
+        cache_write = sum(c.get("cache_write_tokens") or 0 for c in calls)
+        lines += [
+            "",
+            f"Requests: {len(calls)}, tokens in/out {input_tokens:,}/{output_tokens:,},"
+            f" cache read/write {cache_read:,}/{cache_write:,}",
+            f"Cost: {usd:.6f} USD ({unpriced} without a price)",
+        ]
         if ms:
-            lines[-1] += f", latency median {statistics.median(ms):.0f} ms, max {max(ms)} ms"
+            lines.append(f"Latency: median {statistics.median(ms):.0f} ms, max {max(ms)} ms")
     failing = [s for s in scores if not s.passed]
     if failing:
         lines += ["", "Failed:"] + [f"- {s.case_id}: {', '.join(s.failed)}" for s in failing]
@@ -220,6 +250,7 @@ def record(
     resume: Mapping[str, Any] | None = None,
     save: Callable[[dict[str, Any]], None] | None = None,
     max_usd: Decimal | None = None,
+    mode: Literal["fake", "real"] = "fake",
 ) -> dict[str, Any]:
     """One request per case, exactly as production builds it; the first answer is kept raw.
 
@@ -251,6 +282,19 @@ def record(
                 f"cannot resume: recorded with {resume['model']} for {resume['prompt_version']},"
                 f" now {model} for {PROMPT_VERSION}. Record to a new file."
             )
+        if resume.get("mode", "recorded") != mode:
+            raise EvalError(f"cannot resume: recording mode is {resume.get('mode', 'recorded')}, not {mode}")
+        if resume.get("guards_version", GUARDS_VERSION) != GUARDS_VERSION:
+            raise EvalError(
+                f"cannot resume: recorded with guards {resume.get('guards_version')}, now {GUARDS_VERSION}."
+                " Record to a new file."
+            )
+        prior_cap = resume.get("spend_cap_usd")
+        if prior_cap is not None:
+            prior_limit = Decimal(prior_cap)
+            if max_usd is not None and max_usd > prior_limit:
+                raise EvalError(f"cannot resume: --max-usd {max_usd} exceeds the original cap {prior_limit} USD")
+            max_usd = prior_limit if max_usd is None else min(max_usd, prior_limit)
         unknown = sorted(set(resume["responses"]) - {case.id for case in cases})
         if unknown:
             raise EvalError(f"cannot resume: answers for cases that are not in the references: {', '.join(unknown)}")
@@ -259,7 +303,61 @@ def record(
 
     def document() -> dict[str, Any]:
         ordered = {case.id: responses[case.id] for case in cases if case.id in responses}
-        return {"model": model, "prompt_version": PROMPT_VERSION, "recorded_on": recorded_on, "responses": ordered}
+        drafts = {
+            case_id: None if response["draft"] is None else ExplanationDraft.model_validate(response["draft"])
+            for case_id, response in ordered.items()
+        }
+        case_scores = score(cases, drafts)
+        case_results = [
+            {
+                "case_id": result.case_id,
+                "checks": {name: result.passed_check(name) for name in CHECKS},
+                "passed": result.passed,
+                "failed": list(result.failed),
+            }
+            for result in case_scores
+            if result.case_id in ordered
+        ]
+        calls = [response["call"] for response in ordered.values() if response.get("call")]
+        check_totals = {
+            name: {"passed": sum(result.passed_check(name) for result in case_scores), "total": len(cases)}
+            for name in CHECKS
+        }
+        all_passed = sum(result.passed for result in case_scores)
+        costs = [call.get("cost_usd") for call in calls]
+        latencies = [int(call["ms"]) for call in calls if call.get("ms") is not None]
+        metrics = {
+            "requests": len(calls),
+            "input_tokens": sum(call.get("input_tokens") or 0 for call in calls),
+            "output_tokens": sum(call.get("output_tokens") or 0 for call in calls),
+            "cache_read_tokens": sum(call.get("cache_read_tokens") or 0 for call in calls),
+            "cache_write_tokens": sum(call.get("cache_write_tokens") or 0 for call in calls),
+            "cost_usd": f"{sum((Decimal(value) for value in costs if value is not None), Decimal(0)):f}",
+            "unpriced_requests": sum(value is None for value in costs),
+            "latency_median_ms": statistics.median(latencies) if latencies else None,
+            "latency_max_ms": max(latencies) if latencies else None,
+        }
+        return {
+            "mode": mode,
+            "provenance": "anthropic_api" if mode == "real" else "fake_transport",
+            "real_model_score": mode == "real",
+            "model": model,
+            "prompt_version": PROMPT_VERSION,
+            "guards_version": GUARDS_VERSION,
+            "recorded_on": recorded_on,
+            "case_count": len(cases),
+            "spend_cap_usd": None if max_usd is None else f"{max_usd:f}",
+            "evaluation": {
+                "case_count": len(cases),
+                "cases_recorded": len(ordered),
+                "checks": check_totals,
+                "all_checks": {"passed": all_passed, "total": len(cases)},
+                "pass_rate": all_passed / len(cases) if cases else 0,
+                "case_results": case_results,
+                "metrics": metrics,
+            },
+            "responses": ordered,
+        }
 
     bounds = {case.id: case_cost_bound(case, model) for case in cases} if max_usd is not None else {}
 
@@ -312,6 +410,11 @@ def record(
         responses[case.id] = {"draft": draft.model_dump() if draft else None, "call": call_line(call)}
         if save is not None:
             save(document())
+        if max_usd is not None and spent() >= max_usd and any(c.id not in responses for c in cases):
+            raise SpendLimit(
+                f"stopped after {case.id}: accumulated actual/estimated cost reached the {max_usd} USD cap."
+                f" {len(responses)} of {len(cases)} answers are kept."
+            )
     return document()
 
 
@@ -342,6 +445,16 @@ def record_summary(data: Mapping[str, Any], cases_total: int, sent: int) -> str:
     reported = sum(c.get("cache_read_tokens") is not None for c in calls)
     reads = sum(bool(c.get("cache_read_tokens")) for c in calls)
     writes = sum(bool(c.get("cache_write_tokens")) for c in calls)
+    mode = data.get("mode", "recorded")
+    provenance = data.get("provenance", "legacy_recording")
+    mode_label = (
+        "REAL API RUN"
+        if mode == "real" and provenance == "anthropic_api"
+        else f"FAKE/RECORDED — NOT A REAL-MODEL SCORE ({mode}; {provenance})"
+    )
+    input_tokens = sum(c.get("input_tokens") or 0 for c in calls)
+    output_tokens = sum(c.get("output_tokens") or 0 for c in calls)
+    latencies = [int(c["ms"]) for c in calls if c.get("ms") is not None]
     if read:
         cache = f"seen (read on {reads} of {len(calls)} answers)"
     elif written:
@@ -353,15 +466,42 @@ def record_summary(data: Mapping[str, Any], cases_total: int, sent: int) -> str:
     cost = f"cost: {total:.6f} USD logged"
     if unpriced:
         cost += f", {unpriced} {'answer' if unpriced == 1 else 'answers'} without a price (not counted)"
-    return "\n".join(
-        [
-            f"{len(data['responses'])} of {cases_total} cases recorded with {data['model']}"
-            f" ({sent} requested in this run)",
-            "outcomes: " + ", ".join(f"{label} {outcomes[k]}" for k, label in OUTCOMES.items()),
-            cost,
-            f"cache tokens: {written:,} written, {read:,} read",
-            f"prompt cache: {cache}",
-        ]
+    lines = [
+        f"mode: {mode_label}",
+        f"run metadata: model {data['model']}; prompt {data.get('prompt_version', 'unknown')};"
+        f" guards {data.get('guards_version', 'unknown')}; date {data.get('recorded_on', 'unknown')};"
+        f" cases {len(data['responses'])}/{data.get('case_count', cases_total)}",
+        f"{len(data['responses'])} of {cases_total} cases recorded with {data['model']} ({sent} requested in this run)",
+        "outcomes: " + ", ".join(f"{label} {outcomes[k]}" for k, label in OUTCOMES.items()),
+        cost,
+        f"tokens in/out: {input_tokens:,}/{output_tokens:,}",
+        f"cache tokens: {written:,} written, {read:,} read",
+        f"prompt cache: {cache}",
+    ]
+    if latencies:
+        lines.append(f"latency median/max: {statistics.median(latencies):.0f}/{max(latencies)} ms")
+    evaluation_data = data.get("evaluation")
+    if evaluation_data:
+        passed, total = evaluation_data["all_checks"]["passed"], evaluation_data["all_checks"]["total"]
+        if total:
+            lines.append(f"all-check pass rate: {passed}/{total} ({passed / total:.1%})")
+        else:
+            lines.append("all-check pass rate: 0/0")
+    cap = data.get("spend_cap_usd")
+    if cap is not None and total_spend(data) >= Decimal(cap):
+        lines.append(f"spend cap reached: {cap} USD; no further calls permitted")
+    return "\n".join(lines)
+
+
+def total_spend(data: Mapping[str, Any]) -> Decimal:
+    """Sum known logged costs without inventing a value for unpriced calls."""
+    return sum(
+        (
+            Decimal(call["cost_usd"])
+            for response in data["responses"].values()
+            if (call := response.get("call")) is not None and call.get("cost_usd") is not None
+        ),
+        Decimal(0),
     )
 
 
@@ -481,6 +621,25 @@ def recording_cost_bound(cases: Iterable[Case], model: str) -> Decimal:
     return sum((case_cost_bound(case, model) for case in cases), Decimal(0))
 
 
+def estimate(cases: Iterable[Case], model: str) -> dict[str, Any]:
+    """A no-network, conservative spend estimate for one full recording."""
+    cases = list(cases)
+    per_case = {case.id: f"{case_cost_bound(case, model):f}" for case in cases}
+    return {
+        "mode": "estimate",
+        "provenance": "offline_upper_bound",
+        "real_model_score": False,
+        "network": False,
+        "model": model,
+        "prompt_version": PROMPT_VERSION,
+        "guards_version": GUARDS_VERSION,
+        "estimated_on": date.today().isoformat(),
+        "case_count": len(cases),
+        "per_case_max_usd": per_case,
+        "cost_upper_bound_usd": f"{sum((Decimal(value) for value in per_case.values()), Decimal(0)):f}",
+    }
+
+
 def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
     out = []
     for path in paths:
@@ -491,8 +650,19 @@ def _score_files(paths: Iterable[Path], cases: list[Case]) -> list[str]:
                 f" {PROMPT_VERSION}. Record again to get a number for this prompt."
             )
             continue
-        title = f"{rec.model}, {rec.prompt_version}, recorded {rec.recorded_on} ({path.name})"
-        out.append(report(title, score(cases, rec.drafts), rec.calls))
+        title = (
+            f"{rec.model}, prompt {rec.prompt_version}, guards {rec.guards_version}, "
+            f"recorded {rec.recorded_on}, {len(cases)} cases ({path.name})"
+        )
+        out.append(
+            report(
+                title,
+                score(cases, rec.drafts),
+                rec.calls,
+                mode=rec.mode,
+                provenance=rec.provenance,
+            )
+        )
     return out
 
 
@@ -514,11 +684,13 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
     parser = Parser(
         f"{PROG} record",
         "Ask the model (NOCAP_MODEL, default Haiku 5.5) once per eval case and save its first answers."
-        " Makes one paid request per case: needs ANTHROPIC_API_KEY. Answers are saved as they arrive"
+        " Makes paid API requests: requires --real, --max-usd N, and ANTHROPIC_API_KEY."
+        " Answers are saved as they arrive"
         " (OUT.json.partial); a finished recording is never overwritten. --max-usd is a hard stop:"
         " no request is sent that could take the whole recording past it.",
     )
     parser.add_argument("--resume", action="store_true", help="finish an interrupted recording of OUT.json")
+    parser.add_argument("--real", action="store_true", help="explicitly authorize a real, paid Anthropic API run")
     parser.add_argument(
         "--max-usd", type=usd, metavar="N", help="required: stop before the recording could cost more than N USD"
     )
@@ -537,6 +709,11 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
         return refuse(parser.prog, f"nothing to resume: {partial} does not exist")
     if not args.resume and partial.exists():
         return refuse(parser.prog, f"{partial} holds an interrupted recording: add --resume to finish it")
+    if not args.real:
+        return refuse(
+            parser.prog,
+            "real API mode requires explicit --real opt-in; use `estimate` for a no-network bound",
+        )
     key = env.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return refuse(parser.prog, "needs ANTHROPIC_API_KEY (it makes one paid request per case)")
@@ -561,9 +738,13 @@ def _record_cli(argv: list[str], env: Mapping[str, str]) -> int:
             resume=previous,
             save=lambda d: write_json(partial, d),
             max_usd=args.max_usd,
+            mode="real",
         )
     except SpendLimit as exc:
-        print(f"{exc} They are in {partial}; to go on: {PROG} record --resume --max-usd N {out}", file=sys.stderr)
+        print(
+            f"{exc} They are in {partial}; to go on: {PROG} record --real --resume --max-usd N {out}",
+            file=sys.stderr,
+        )
         if partial.exists():  # not when the very first request was already over the limit
             kept = json.loads(partial.read_text(encoding="utf-8"))
             print(record_summary(kept, len(cases), len(kept["responses"]) - before))
@@ -611,17 +792,47 @@ def _preview_cli(argv: list[str], env: Mapping[str, str]) -> int:
     return 0
 
 
+def _estimate_cli(argv: list[str], env: Mapping[str, str]) -> int:
+    parser = Parser(
+        f"{PROG} estimate",
+        "Calculate the conservative maximum cost of a full eval recording without a key or network request.",
+    )
+    parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    args = parse(parser, argv)
+    if isinstance(args, int):
+        return args
+    from nocap.claude import DEFAULT_MODEL
+
+    model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
+    try:
+        result = estimate(load_references(), model)
+    except EvalError as exc:
+        return refuse(parser.prog, str(exc))
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        print(
+            "DRY RUN — NO NETWORK / NO API CALL\n"
+            f"{result['case_count']} cases for {model}; conservative upper bound "
+            f"{result['cost_upper_bound_usd']} USD (not a measured cost).\n"
+            f"Prompt {result['prompt_version']}; guards {result['guards_version']}."
+        )
+    return 0
+
+
 def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
     if argv[:1] == ["record"]:
         return _record_cli(argv[1:], env)
     if argv[:1] == ["preview"]:
         return _preview_cli(argv[1:], env)
+    if argv[:1] == ["estimate"]:
+        return _estimate_cli(argv[1:], env)
     parser = Parser(
         PROG,
         "Score the eval offline, never calling the API. With no RECORDING: the references scored as"
         " answers (must be all passed) and every recording in data/eval/recorded/.",
-        epilog=f"other commands (each has --help):\n  {PROG} record [--resume] --max-usd N OUT.json\n"
-        f"  {PROG} preview [--excerpt] OUT",
+        epilog=f"other commands (each has --help):\n  {PROG} record [--real] [--resume] --max-usd N OUT.json\n"
+        f"  {PROG} preview [--excerpt] OUT\n  {PROG} estimate [--json]",
     )
     parser.add_argument("recordings", nargs="*", type=Path, metavar="RECORDING", help="score only these recordings")
     args = parse(parser, argv)
@@ -635,7 +846,14 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ) -> int:
             print("\n\n".join(_score_files(args.recordings, cases)))
             return 0
         own = self_check(cases)
-        sections = [report("References scored as answers (self-check)", own)]
+        sections = [
+            report(
+                "References scored as answers (self-check)",
+                own,
+                mode="fake",
+                provenance="reference_self_check",
+            )
+        ]
         sections += _score_files(sorted(RECORDED.glob("*.json")), cases)
     except EvalError as exc:
         print(exc, file=sys.stderr)

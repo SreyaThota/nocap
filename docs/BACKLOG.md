@@ -27,7 +27,9 @@ here once, with its old id, so nothing is lost.
 
 ## Moved to a later phase
 
-- P2-26: moved to Phase F. Record the eval against the real model (cost cap set before the run).
+- P2-26: Phase F harness ready: provenance, offline estimate, and capped real-run guard are in
+  place. Still pending: owner provides a key, chooses the cap, runs the model eval, and reviews
+  failures; no real eval has been made or marked done.
 - P4-01: decided on 10 Dec, not built. A ceiling for explanations that keep failing: after a failed
   explanation, do not ask about that rule again for 24 hours (docs/DECISIONS.md). Build it before an
   API key is used on a public server (Phase E).

@@ -262,9 +262,20 @@ measurement).
   Sreya's decisions. Until then everything runs against a fake client, and CI never calls the API.
   What would be sent can be read word for word in [`docs/REQUEST_PREVIEW.md`](REQUEST_PREVIEW.md),
   generated from the code; `python -m nocap.evaluation preview OUT.json` (from `backend/`) writes
-  all 49 eval requests, without a key. [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
-  (`preview`)
+  all 49 eval requests, without a key. `python -m nocap.evaluation estimate --json` is a no-network,
+  no-key dry run that emits the conservative total and per-case cost bounds.
+  [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`preview`)
 - How good the explanations are: the method is ready and runs offline in CI (49
   reference explanations, none hand-checked yet, four plain checks per answer, the API-off fallback as baseline), but no
   model has been scored yet. Recording a model needs the key. [`docs/EVAL.md`](EVAL.md),
   section "How a model is measured"; [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py)
+- The owner command for the first capped Haiku run, from `backend/` in PowerShell after loading the
+  key from ignored `.env`, choosing `NOCAP_MODEL=claude-haiku-5-5`, and creating `$out` as described
+  in [`docs/FIRST_RUN.md`](FIRST_RUN.md), is
+  `..\.venv\Scripts\python.exe -m nocap.evaluation record --real --max-usd 0.44 $out`.
+  The run refuses before creating an API client unless both `--real` and a positive `--max-usd`
+  are supplied and `ANTHROPIC_API_KEY` is non-empty. The request sends only one finding's rule id,
+  step/category/tolerated flag, business-term identifiers and official text, or a masked KoSIT
+  schema/XML message; no invoice file or invoice values are sent. Current truth: 0 real calls and
+  no money spent in this PR; reference answers are not yet owner-reviewed. The first run still
+  requires the owner to provide a key, choose the cap, run it, and review the failures.

@@ -8,9 +8,10 @@ No numbers here until they have been measured.
 **Question:** when KoSIT reports an error, does the model's plain-language explanation say the
 right thing, in both languages, without overstepping?
 
-**Status (2026-12-01): no model has been measured.** There is no API key yet, so no real answer
-exists. Everything below is the method and the test set; the only number is the self-check, which
-tests the eval itself, not a model.
+**Status (2026-12-21): no model has been measured; 0 real API calls in this PR.** The harness is
+ready, but the owner has not supplied a key or chosen a spend cap. Everything below is the method
+and test set; the only score is the self-check, which tests the eval itself, not a model. Reference
+answers remain unreviewed (`TODO(Sreya)`; German review also pending).
 
 ### Test set
 
@@ -109,32 +110,53 @@ every failing case so that reading starts there.
 
 ### How a model is measured
 
-1. `ANTHROPIC_API_KEY=… NOCAP_MODEL=… python -m nocap.evaluation record --max-usd N ../data/eval/recorded/<model>-<date>.json`
-   (from `backend/`): one request per case, built by the same code as production
-   (`nocap.claude.request_body`). The **first** answer is kept raw, before any guard and without
-   production's one retry, with tokens, cost (USD) and latency. 49 requests; paid.
+1. Before loading a key, run `python -m nocap.evaluation estimate --json` from `backend/` to get
+   the conservative full-run and per-case cost bounds. It has no network path and needs no key.
+   `python -m nocap.evaluation preview OUT.json` writes the exact request bodies offline so the
+   owner can inspect what would be sent.
+2. The exact owner command, from `backend/` in PowerShell after loading the key from ignored `.env`
+   and choosing `NOCAP_MODEL=claude-haiku-5-5`, is:
+
+   ```powershell
+   ..\.venv\Scripts\python.exe -m nocap.evaluation record --real --max-usd 0.44 $out
+   ```
+
+   `--real` is mandatory explicit opt-in; `--max-usd` and a non-empty `ANTHROPIC_API_KEY` are also
+   required before an API client is created. One request per case is built by production's
+   `nocap.claude.request_body`. The **first** answer is kept raw, before any guard and without
+   production's one retry, with tokens, cost (USD) and latency. Up to 49 requests; paid. In this PR,
+   this command has not been run: no money was spent and no real call was made.
    Each answer is saved to `<file>.partial` as it arrives; the file gets its real name only when all
-   49 are in. If the run stops halfway, `record --resume <file>` sends only the missing cases, so no
-   answer is paid for twice. An existing recording is never overwritten.
-   `--max-usd N` is required and is a hard stop enforced by the code, not only by the Anthropic
-   console: before each request, `record` adds that request's upper bound (below, every SDK retry
-   included) to what the recording has cost so far (the logged USD; an answer without a logged
-   price, like an API error, counts at its bound) and stops if the sum could pass N. So the stop
-   always comes before the money, never after; the `.partial` keeps what was paid and
-   `record --resume --max-usd N` continues. With N at the bound below (0.44 for Haiku 5.5), the
-   whole recording always fits.
-   When it ends (finished, resumed or stopped by `--max-usd`), `record` prints one screen, from
-   the logged answers only: cases recorded, each outcome (ready, rejected by a guard, invalid
-   output, refused, API error), the logged USD (answers without a price are counted apart, not
-   guessed), total cache_write and cache_read tokens, and `prompt cache: seen` or `not seen`.
+   49 are in. If the run stops halfway, `record --real --resume --max-usd N <file>` sends only the
+   missing cases, so no answer is paid for twice. A resume cannot increase the partial's original
+   cap, and an existing recording is never overwritten.
+   Before each request, the hard cap check adds that request's conservative upper bound (including
+   all SDK retries) to the accumulated logged costs; an unpriced answer counts at its upper bound.
+   The next call is refused if it could exceed the cap. The run also stops and reports immediately
+   if accumulated actual/estimated cost reaches the cap. With N at the bound below (0.44 for Haiku
+   5.5), the whole recording fits.
+   When it ends (finished, resumed or stopped by `--max-usd`), `record` prints mode, cases recorded,
+   each outcome, all-check pass rate, logged USD (unpriced answers counted apart), token totals,
+   latency, cache tokens, and `prompt cache: seen` or `not seen`. The JSON recording includes
+   per-case pass/fail for all four checks and aggregate metrics.
    That last line answers [AI.md section 8](AI.md#8-prompt-caching-does-it-actually-happen).
    The first run, step by step (key, record, resume, score, what to update):
    [FIRST_RUN.md](FIRST_RUN.md).
-2. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
+3. `make eval` scores every recording in `data/eval/recorded/`, offline. CI runs it on every push.
    A recording made for an older `PROMPT_VERSION` is skipped with a note: it says nothing about the
    prompt we ship now.
-3. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 49 cases, keep the
+4. The plan ([decision of 2026-11-29](DECISIONS.md), "Which Claude model"): record Haiku 5.5 and Opus 5.5 on the same 49 cases, keep the
    cheaper one unless it scores clearly worse, and write both numbers here.
+
+Each request sends one finding's rule id, step/category/tolerated flag, business-term identifiers,
+official rule text, or a KoSIT schema/XML message with invoice values masked. No invoice file or
+invoice values are sent. Raw model explanations and numeric usage data are saved in the local
+recording. Logs contain only ids, outcomes, tokens, latency and cost, never a key, prompt, answer,
+invoice data or exception message. The machine-readable recording declares mode, provenance, model,
+prompt and guards versions, date, case count, every case's check results, and aggregated token,
+cost and latency metrics. Fake outputs say `mode: fake`, `provenance: fake_transport`, and
+`real_model_score: false`; their human reports explicitly say they are not real-model scores. Only
+the opted-in Anthropic client run is labeled `mode: real` and `provenance: anthropic_api`.
 
 #### Before recording: the most it can cost
 

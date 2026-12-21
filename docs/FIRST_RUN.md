@@ -19,6 +19,14 @@ Two answers are needed first, and neither is a technical one:
 
 Docker is not needed: recording reads the 49 cases from
 [`data/eval/references.json`](../data/eval/references.json), not from invoices.
+Before preparing a key, run the no-network estimate from `backend/`:
+
+```powershell
+..\.venv\Scripts\python.exe -m nocap.evaluation estimate
+```
+
+It prints the conservative upper bound for the selected `NOCAP_MODEL`; `estimate --json` prints the
+same data in machine-readable form. This does not create an API client or send anything.
 
 What it can cost: recording Haiku 5.5 costs at most **0.44 USD** (an upper bound with every step
 rounded up, not a measurement: [docs/EVAL.md](EVAL.md), "Before recording"). This page records
@@ -95,10 +103,11 @@ $out = "..\data\eval\recorded\claude-haiku-5-5-$(Get-Date -Format yyyy-MM-dd).js
 ## 4. Record
 
 ```powershell
-..\.venv\Scripts\python.exe -m nocap.evaluation record --max-usd 0.44 $out
+..\.venv\Scripts\python.exe -m nocap.evaluation record --real --max-usd 0.44 $out
 ```
 
-49 paid requests, one per case, each answer saved to `$out.partial` the moment it arrives. The
+The `--real` flag is the explicit paid-run opt-in; without it, `record` refuses. This run makes up
+to 49 paid requests, one per case, each answer saved to `$out.partial` the moment it arrives. The
 file gets its real name only when all 49 are in. `--max-usd 0.44` is the hard stop: before each
 request the code adds that request's upper bound to what the recording has cost so far, and stops
 if the sum could pass 0.44. At 0.44 the whole recording always fits, so a stop here means
@@ -111,7 +120,7 @@ with `--resume` sends only the missing cases, so no answer is paid twice. In a n
 step 2 and set `$out` to the same name as before (the date of the first try).
 
 ```powershell
-..\.venv\Scripts\python.exe -m nocap.evaluation record --resume --max-usd 0.44 $out
+..\.venv\Scripts\python.exe -m nocap.evaluation record --real --resume --max-usd 0.44 $out
 ```
 
 If it stopped because of `--max-usd`, don't raise the limit to get past it. That is a new spending
@@ -123,11 +132,18 @@ first.
 When `record` ends (finished, resumed or stopped), it prints one screen, from the logged answers
 only:
 
+- `mode:` `REAL API RUN` for the owner command below; fake or legacy recordings instead carry a
+  `FAKE/RECORDED — NOT A REAL-MODEL SCORE` label and cannot be counted as a real score.
+- `run metadata:` model, prompt version, guards version, date, and recorded/total case count.
 - `N of 49 cases recorded with claude-haiku-5-5`: how many answers are kept.
 - `outcomes:` how many came back ready, rejected by a guard, invalid output, refused, API error.
 - `cost:` the logged USD. An answer without a price (an API error has no token count) is counted
   apart, never guessed. This is the real number to compare with the 0.44 USD bound.
 - `cache tokens:` cache_write and cache_read tokens, summed.
+- `tokens in/out:`: measured input and output token totals.
+- `latency median/max:`: call latency in milliseconds.
+- `all-check pass rate:`: overall score; the JSON recording also includes each case's individual
+  check results.
 - `prompt cache:` `seen` or `not seen`. This answers
   [docs/AI.md section 8](AI.md#8-prompt-caching-does-it-actually-happen): with caching, the first
   case writes the system prompt to the cache and the later cases read it.
