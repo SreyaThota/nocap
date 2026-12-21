@@ -141,6 +141,7 @@
   "privacy": {
     "title": "Privacy",
     "draft": "Draft. Not legally reviewed yet.",
+    "launchBlocker": "Pre-launch blocker: fill every TODO on this page and have the privacy notice and imprint reviewed before public launch.",
     "controller": "Responsible",
     "controllerText": "Name, address and e-mail address of the responsible person",
     "what": "What is stored",
@@ -162,6 +163,7 @@
   },
   "imprint": {
     "title": "Imprint",
+    "launchBlocker": "Pre-launch blocker: fill every TODO on this page and have the privacy notice and imprint reviewed before public launch.",
     "heading": "Information under § 5 DDG",
     "name": "Name",
     "address": "Postal address where you can be served",

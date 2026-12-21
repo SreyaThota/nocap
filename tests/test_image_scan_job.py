@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 COUNTS = ROOT / "validator" / "trivy_counts.py"
 IGNORE_FILE = ROOT / "validator" / ".trivyignore"
-REPORT_STEP = "Trivy (known vulnerabilities in the validator image, report only)"
+REPORT_STEP = "Trivy (known vulnerabilities in all service images, report only)"
 GATE_STEP = "Trivy gate (fails on CRITICAL or HIGH with a fixed version)"
 IGNORED_ID = re.compile(r"CVE-\d{4}-\d{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}")
 EXPIRY = re.compile(r"exp:\d{4}-\d{2}-\d{2}")  # Trivy's own syntax: `CVE-2019-14697 exp:2023-01-01`
@@ -109,17 +109,23 @@ class ImageScanJobTest(unittest.TestCase):
         names = [step.get("name", "") for step in scan_job()["steps"]]
         self.assertLess(names.index("Build KoSIT validator image"), names.index("Install Trivy (checksum verified)"))
         self.assertIn("make validator-image", script())
-        self.assertIn("IMAGE ?=", (ROOT / "validator" / "Makefile").read_text(encoding="utf-8"))  # env wins
-        text = script()
-        self.assertIn('docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE"', text)
-        self.assertIn('--input "$RUNNER_TEMP/image.tar"', text)
+        self.assertLess(names.index("Build backend and web images"), names.index("Install Trivy (checksum verified)"))
+        build = step_script("Build backend and web images")
+        self.assertIn("docker build --file backend/Dockerfile --tag nocap-backend:image-scan .", build)
+        self.assertIn("docker build --file frontend/Dockerfile --tag nocap-web:image-scan frontend", build)
+        compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+        validator_image = compose["services"]["kosit"]["image"]
+        self.assertIn(f'docker save -o "$RUNNER_TEMP/nocap-validator.tar" {validator_image}', script())
+        for image in ("nocap-validator", "nocap-backend", "nocap-web"):
+            self.assertIn(f'"$RUNNER_TEMP/{image}.tar"', step_script(REPORT_STEP))
+            self.assertIn(f'"$RUNNER_TEMP/{image}.tar"', step_script(GATE_STEP))
 
     def test_the_report_lists_every_finding_and_never_fails(self) -> None:
         text = step_script(REPORT_STEP)
         self.assertIn("--exit-code 0", text)
         self.assertNotRegex(text, r"--severity|--ignore-unfixed|--ignorefile")  # the table hides nothing
         self.assertIn(
-            'trivy_counts.py "$RUNNER_TEMP/trivy.json" "$RUNNER_TEMP/trivy-version.json"'
+            'trivy_counts.py "$RUNNER_TEMP/nocap-validator-trivy.json" "$RUNNER_TEMP/trivy-version.json"'
             ' | tee -a "$GITHUB_STEP_SUMMARY"',
             text,
         )
@@ -147,7 +153,7 @@ class ImageScanJobTest(unittest.TestCase):
         names = [step.get("name", "") for step in scan_job()["steps"]]
         self.assertEqual(names.index(GATE_STEP), names.index(REPORT_STEP) + 1)
         for text in (step_script(REPORT_STEP), step_script(GATE_STEP)):
-            self.assertIn('--input "$RUNNER_TEMP/image.tar"', text)
+            self.assertIn('--input "$RUNNER_TEMP/nocap-validator.tar"', text)
             self.assertIn('--cache-dir "$RUNNER_TEMP/trivy-cache"', text)
 
     def test_nothing_hides_a_failure(self) -> None:

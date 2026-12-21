@@ -141,6 +141,7 @@
   "privacy": {
     "title": "Datenschutz",
     "draft": "Entwurf. Noch nicht rechtlich geprüft.",
+    "launchBlocker": "Startblocker: Alle TODOs auf dieser Seite ausfüllen und Datenschutzhinweis und Impressum vor dem öffentlichen Start rechtlich prüfen lassen.",
     "controller": "Verantwortlich",
     "controllerText": "Name, Anschrift und E-Mail-Adresse der verantwortlichen Person",
     "what": "Was gespeichert wird",
@@ -162,6 +163,7 @@
   },
   "imprint": {
     "title": "Impressum",
+    "launchBlocker": "Startblocker: Alle TODOs auf dieser Seite ausfüllen und Datenschutzhinweis und Impressum vor dem öffentlichen Start rechtlich prüfen lassen.",
     "heading": "Angaben gemäß § 5 DDG",
     "name": "Name",
     "address": "Ladungsfähige Anschrift",

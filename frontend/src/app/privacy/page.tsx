@@ -18,6 +18,9 @@ export default function PrivacyPage() {
     <article className="flex flex-col gap-5">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="card bg-todo-bg font-semibold">{t("draft")}</p>
+      <p role="alert" className="card bg-todo-bg font-semibold">
+        {t("launchBlocker")}
+      </p>
       <section>
         <h2 className="text-lg font-semibold">{t("controller")}</h2>
         <p>

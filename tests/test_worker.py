@@ -263,6 +263,43 @@ class RunTest(Stack):
         self.assertEqual(set(stored.invoice_key or {}), {"syntax", "number", "seller"})
 
 
+class MarkerLeakageTest(Stack):
+    def test_uploaded_invoice_marker_stays_out_of_responses_and_logs(self) -> None:
+        marker = "NOCAP-PRIVATE-MARKER-9f4b17"
+        original = VALID_FILE.read_bytes()
+        declaration_end = original.find(b"?>")
+        self.assertGreaterEqual(declaration_end, 0)
+        data = original[: declaration_end + 2] + f"\n<!-- {marker} -->".encode() + original[declaration_end + 2 :]
+        seen_by_validator: list[bytes] = []
+
+        def validate(xml: bytes) -> KositRun:
+            seen_by_validator.append(xml)
+            return kosit_run("ubl-no-buyer-reference-report.xml")
+
+        self.worker.validate = validate
+
+        uploaded = self.client.post("/v1/checks", files={"file": ("marked.xml", data)})
+        self.assertEqual(uploaded.status_code, 202, uploaded.text)
+        check_id = str(uploaded.json()["id"])
+        self.assertIn(marker.encode(), self.files.load(check_id, "upload"))
+        self.assertEqual(self.worker.drain(), 1)
+        self.assertEqual(len(seen_by_validator), 1)
+        self.assertIn(marker.encode(), seen_by_validator[0])
+
+        responses = [
+            uploaded,
+            self.client.get(f"/v1/checks/{check_id}"),
+            self.client.get("/v1/checks"),
+            self.client.get(f"/v1/checks/{check_id}/result"),
+            self.client.get(f"/v1/checks/{check_id}/report", params={"format": "xml"}),
+            self.client.get(f"/v1/checks/{check_id}/report", params={"format": "html"}),
+            self.client.get(f"/v1/checks/{check_id}/export", params={"format": "csv"}),
+            self.client.get(f"/v1/checks/{check_id}/export", params={"format": "pdf"}),
+        ]
+        self.assertNotIn(marker.encode(), b"".join(response.content for response in responses))
+        self.assertNotIn(marker, self.log.getvalue())
+
+
 class QueueTest(Stack):
     def test_oldest_first_and_each_once(self) -> None:
         first = self.upload()

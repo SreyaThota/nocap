@@ -19,6 +19,11 @@ COPY --from=packages /packages /usr/local
 COPY backend/nocap /app/backend/nocap
 COPY data/eval/references.json data/eval/templates.json /app/data/eval/
 
+# HIGH CVEs with a Debian fix the pinned base image does not carry yet (image-scan gate).
+RUN apt-get update \
+    && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin libssl3t64 openssl openssl-provider-legacy libzstd1 passwd login.defs \
+    && rm -rf /var/lib/apt/lists/*
+
 # Never run as root. The code stays read-only for this user; only /data is its to write.
 RUN useradd --system --uid 10001 --no-create-home nocap \
     && install -d -o nocap -g nocap -m 0700 /data/uploads /data/cache
@@ -27,4 +32,4 @@ WORKDIR /app/backend
 EXPOSE 8000
 
 # The tables first, then the server. No access log: nocap writes its own, without paths.
-CMD ["sh", "-c", "python -m nocap.db && exec uvicorn nocap.api.app:app_from_env --factory --host 0.0.0.0 --port 8000 --no-access-log --log-level warning"]
+CMD ["sh", "-c", "python -m nocap.db && exec uvicorn nocap.api.app:app_from_env --factory --host 0.0.0.0 --port 8000 --no-access-log --log-level warning --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-}\""]

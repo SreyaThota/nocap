@@ -6,14 +6,17 @@ import unittest
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from starlette.types import ASGIApp  # noqa: E402
 from test_api import INVOICE, Server, captured_log, example  # noqa: E402
+from uvicorn._types import ASGI3Application  # noqa: E402
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # noqa: E402
 
 from nocap.api.app import create_app  # noqa: E402
 from nocap.api.guard import BODY_LIMIT, RateLimiter  # noqa: E402
@@ -74,6 +77,56 @@ class RateLimitTest(Server):
             limiter.wait_for(f"ip:{i}")
         self.assertNotIn("ip:old", limiter._hits)  # noqa: SLF001 - what pruning is for
         self.assertEqual(len(limiter._hits), 1000)  # noqa: SLF001
+
+
+class ForwardedHeadersTest(Server):
+    proxy_ip = "172.31.0.2"
+
+    def proxy_application(self) -> ASGIApp:
+        settings = Settings(
+            self.settings.database_url, self.settings.storage_dir, "", timedelta(hours=24), uploads_per_minute=1
+        )
+        app = ProxyHeadersMiddleware(
+            cast(ASGI3Application, create_app(settings, clock=lambda: self.now)), trusted_hosts=self.proxy_ip
+        )
+        return cast(ASGIApp, app)
+
+    def proxy_client(self, peer: str, app: ASGIApp | None = None) -> TestClient:
+        client = TestClient(app or self.proxy_application(), client=(peer, 12345))
+        self.addCleanup(client.close)
+        return client
+
+    def test_direct_clients_cannot_spoof_their_way_around_the_upload_limit(self) -> None:
+        app = self.proxy_application()
+        first = self.proxy_client("198.51.100.10", app)
+        second = self.proxy_client("198.51.100.10", app)
+        self.assertEqual(self.upload(client=first).status_code, 202)
+        limited = second.post(
+            "/v1/checks",
+            files={"file": ("invoice.xml", INVOICE)},
+            headers={"X-Forwarded-For": "198.51.100.11"},
+        )
+        self.assertEqual(limited.status_code, 429)
+
+    def test_only_the_trusted_web_proxy_can_set_client_ip_and_https_scheme(self) -> None:
+        app = self.proxy_application()
+        proxy = self.proxy_client(self.proxy_ip, app)
+        response = proxy.post(
+            "/v1/checks",
+            files={"file": ("invoice.xml", INVOICE)},
+            headers={"X-Forwarded-For": "198.51.100.12", "X-Forwarded-Proto": "https"},
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertIn("Secure", response.headers["set-cookie"])
+
+        direct = self.proxy_client("198.51.100.20", app)
+        response = direct.post(
+            "/v1/checks",
+            files={"file": ("invoice.xml", INVOICE)},
+            headers={"X-Forwarded-For": "198.51.100.21", "X-Forwarded-Proto": "https"},
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertNotIn("Secure", response.headers["set-cookie"])
 
 
 class SizeTest(Server):

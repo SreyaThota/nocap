@@ -3,6 +3,7 @@
 #
 #   docker compose up --build -d --wait
 #   sh scripts/smoke.sh                        (or: sh scripts/smoke.sh http://127.0.0.1:8000)
+#   sh scripts/smoke.sh http://127.0.0.1:3000  (through the web app, as in production)
 #
 # Needs sh and curl (Git Bash on Windows has both). Exit 0 only when KoSIT accepted the first
 # file and rejected the second.
@@ -57,7 +58,7 @@ check() { # check FILE EXPECTED: upload, wait, print, and compare KoSIT's assess
     fi
 }
 
-if ! curl -fsS --max-time 10 "$base/healthz" >/dev/null; then
+if ! curl -fsS --max-time 10 "$base/v1/checks" >/dev/null; then
     echo "NoCap is not answering at $base. Start it: docker compose up --build -d --wait"
     exit 1
 fi

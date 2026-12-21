@@ -98,8 +98,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" version
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --exit-code 1 .
 
-  # Lists known vulnerabilities in the validator image built from validator/Dockerfile (Temurin JRE
-  # base image, its OS packages, and the KoSIT validator jar), then fails on a CRITICAL or HIGH one that
+  # Scans the validator, backend and web images, then fails on a CRITICAL or HIGH one that
   # has a fixed version. Everything else (MEDIUM, LOW, and findings nobody has a fix for) is printed but
   # never fails: a red CI that nobody can turn green teaches everyone to ignore it, while a HIGH with a
   # fix can be acted on (move the base image digest). Ignoring one needs its id, a reason and an expiry
@@ -112,15 +111,13 @@ jobs:
   image-scan:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
-      IMAGE: nocap-validator:image-scan # read by validator/Makefile (IMAGE ?=)
       TRIVY_VERSION: 0.76.2
       TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Same script as in the `tests` job (tests/test_ci_workflow.py keeps the two identical).
       - name: Build KoSIT validator image
         run: |
           for try in 1 2 3; do
@@ -130,6 +127,11 @@ jobs:
           done
           exit 1
 
+      - name: Build backend and web images
+        run: |
+          docker build --file backend/Dockerfile --tag nocap-backend:image-scan .
+          docker build --file frontend/Dockerfile --tag nocap-web:image-scan frontend
+
       - name: Install Trivy (checksum verified)
         run: |
           tarball="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
@@ -138,22 +140,40 @@ jobs:
           echo "$TRIVY_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" trivy
 
-      # docker save + --input: Trivy reads the image from a file and never talks to the Docker daemon.
-      - name: Trivy (known vulnerabilities in the validator image, report only)
+      # docker save + --input: Trivy reads each image from a file and never talks to the Docker daemon.
+      - name: Trivy (known vulnerabilities in all service images, report only)
         run: |
           "$RUNNER_TEMP/trivy" --version
-          docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE"
-          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/image.tar" --scanners vuln \
-            --cache-dir "$RUNNER_TEMP/trivy-cache" --format json --output "$RUNNER_TEMP/trivy.json" --exit-code 0
-          "$RUNNER_TEMP/trivy" convert --format table "$RUNNER_TEMP/trivy.json"
-          # Same cache folder as the scan: names the database the counts were measured against.
+          docker save -o "$RUNNER_TEMP/nocap-validator.tar" nocap-validator:1.6.3-xr3.0.2-2026-08-31
+          docker save -o "$RUNNER_TEMP/nocap-backend.tar" nocap-backend:image-scan
+          docker save -o "$RUNNER_TEMP/nocap-web.tar" nocap-web:image-scan
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-validator.tar" --scanners vuln \
+            --cache-dir "$RUNNER_TEMP/trivy-cache" --format json --output "$RUNNER_TEMP/nocap-validator-trivy.json" --exit-code 0
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-backend.tar" --scanners vuln \
+            --cache-dir "$RUNNER_TEMP/trivy-cache" --format json --output "$RUNNER_TEMP/nocap-backend-trivy.json" --exit-code 0
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-web.tar" --scanners vuln \
+            --cache-dir "$RUNNER_TEMP/trivy-cache" --format json --output "$RUNNER_TEMP/nocap-web-trivy.json" --exit-code 0
+          "$RUNNER_TEMP/trivy" convert --format table "$RUNNER_TEMP/nocap-validator-trivy.json"
+          "$RUNNER_TEMP/trivy" convert --format table "$RUNNER_TEMP/nocap-backend-trivy.json"
+          "$RUNNER_TEMP/trivy" convert --format table "$RUNNER_TEMP/nocap-web-trivy.json"
           "$RUNNER_TEMP/trivy" version --cache-dir "$RUNNER_TEMP/trivy-cache" --format json > "$RUNNER_TEMP/trivy-version.json"
-          python3 validator/trivy_counts.py "$RUNNER_TEMP/trivy.json" "$RUNNER_TEMP/trivy-version.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "## nocap-validator:image-scan" >> "$GITHUB_STEP_SUMMARY"
+          python3 validator/trivy_counts.py "$RUNNER_TEMP/nocap-validator-trivy.json" "$RUNNER_TEMP/trivy-version.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "## nocap-backend:image-scan" >> "$GITHUB_STEP_SUMMARY"
+          python3 validator/trivy_counts.py "$RUNNER_TEMP/nocap-backend-trivy.json" "$RUNNER_TEMP/trivy-version.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "## nocap-web:image-scan" >> "$GITHUB_STEP_SUMMARY"
+          python3 validator/trivy_counts.py "$RUNNER_TEMP/nocap-web-trivy.json" "$RUNNER_TEMP/trivy-version.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Same image file and cache (the database the step above downloaded): the gate judges what the table shows.
+      # The gate judges each image against the database used for its report above.
       - name: Trivy gate (fails on CRITICAL or HIGH with a fixed version)
         run: |
-          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/image.tar" --scanners vuln \
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-validator.tar" --scanners vuln \
+            --cache-dir "$RUNNER_TEMP/trivy-cache" --severity CRITICAL,HIGH --ignore-unfixed \
+            --ignorefile validator/.trivyignore --exit-code 1
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-backend.tar" --scanners vuln \
+            --cache-dir "$RUNNER_TEMP/trivy-cache" --severity CRITICAL,HIGH --ignore-unfixed \
+            --ignorefile validator/.trivyignore --exit-code 1
+          "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-web.tar" --scanners vuln \
             --cache-dir "$RUNNER_TEMP/trivy-cache" --severity CRITICAL,HIGH --ignore-unfixed \
             --ignorefile validator/.trivyignore --exit-code 1
 
@@ -169,6 +189,11 @@ jobs:
           python3 --version
           docker --version
           make --version | head -n 1
+
+      - name: Validate production Compose configuration (no containers started)
+        run: |
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
+            sh scripts/production-compose.sh config --quiet
 
       # The ZUGFeRD samples are downloaded, not committed (no licence to redistribute).
       # fetch.py verifies every file's SHA-256, so a cache hit can't smuggle in other bytes.
