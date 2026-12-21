@@ -113,6 +113,9 @@ class ImageScanJobTest(unittest.TestCase):
         build = step_script("Build backend and web images")
         self.assertIn("docker build --file backend/Dockerfile --tag nocap-backend:image-scan .", build)
         self.assertIn("docker build --file frontend/Dockerfile --tag nocap-web:image-scan frontend", build)
+        compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+        validator_image = compose["services"]["kosit"]["image"]
+        self.assertIn(f'docker save -o "$RUNNER_TEMP/nocap-validator.tar" {validator_image}', script())
         for image in ("nocap-validator", "nocap-backend", "nocap-web"):
             self.assertIn(f'"$RUNNER_TEMP/{image}.tar"', step_script(REPORT_STEP))
             self.assertIn(f'"$RUNNER_TEMP/{image}.tar"', step_script(GATE_STEP))

@@ -144,7 +144,7 @@ jobs:
       - name: Trivy (known vulnerabilities in all service images, report only)
         run: |
           "$RUNNER_TEMP/trivy" --version
-          docker save -o "$RUNNER_TEMP/nocap-validator.tar" nocap-validator:image-scan
+          docker save -o "$RUNNER_TEMP/nocap-validator.tar" nocap-validator:1.6.3-xr3.0.2-2026-08-31
           docker save -o "$RUNNER_TEMP/nocap-backend.tar" nocap-backend:image-scan
           docker save -o "$RUNNER_TEMP/nocap-web.tar" nocap-web:image-scan
           "$RUNNER_TEMP/trivy" image --input "$RUNNER_TEMP/nocap-validator.tar" --scanners vuln \
@@ -192,7 +192,7 @@ jobs:
 
       - name: Validate production Compose configuration (no containers started)
         run: |
-          POSTGRES_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')" \
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
             sh scripts/production-compose.sh config --quiet
 
       # The ZUGFeRD samples are downloaded, not committed (no licence to redistribute).
