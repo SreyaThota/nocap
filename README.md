@@ -2,7 +2,7 @@
 
 *Invoices. No cap.*
 
-> 🚧 In development. There is no website yet: you can check a file in the terminal, or start the API on your own machine.
+> 🚧 In development, not deployed yet: the web app and API run on your own machine, or you can check a file in the terminal.
 
 NoCap helps small German businesses and freelancers understand the e-invoices they receive (XRechnung and ZUGFeRD): upload a file, see whether it passes the official rules, and get every problem explained in plain German or English.
 
