@@ -1,6 +1,6 @@
 # Status
 
-What works today, checked on 8 Dec 2026 on the branch `phase/a-freeze`, on a Windows 11 laptop
+What works today. Reviewed on 21 Dec 2026; the commands below were last checked on 8 Dec 2026 on the branch `phase/a-freeze`, on a Windows 11 laptop
 with Python 3.12.15 and Docker 29.8.0. Every answer comes with the command that proves it, and
 the notes say what that command printed when I ran it. Commands run in PowerShell from the repo
 root; `python` means the project's own `.venv\Scripts\python` (set up as in
