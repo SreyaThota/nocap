@@ -8,9 +8,13 @@ NoCap helps small German businesses and freelancers understand the e-invoices th
 
 **Checks against official rules. Not tax advice.**
 
+## Why I built it
+
+Official errors say a rule failed, not what to fix. NoCap explains each failure in plain German or English, with the official KoSIT check as the source of truth.
+
 ## Demo
 
-![NoCap terminal check: an official sample passes, the same sample without the seller's city is rejected](docs/img/demo.gif)
+[![NoCap terminal check: an official sample passes, the same sample without the seller's city is rejected](docs/img/demo.gif)](docs/DEMO.md)
 
 Rendered from [docs/DEMO.md](docs/DEMO.md), the recorded output of `python -m nocap.result` (KoSIT validator in Docker, API off), condensed to the verdict, the counts and the findings. A test fails if that page differs from what the code prints.
 
@@ -41,7 +45,6 @@ Try one check yourself: [docs/FIRST_RUN.md](docs/FIRST_RUN.md). Three real runs,
 
 How the AI part works and what is still unproven: [docs/AI.md](docs/AI.md). Evaluation: [docs/EVAL.md](docs/EVAL.md). Dev log: [docs/DEVLOG.md](docs/DEVLOG.md). What comes next: [docs/BACKLOG.md](docs/BACKLOG.md).
 
-The full README, with why I started, a live demo and results, comes once there is something real to show.
 
 ## Setup
 
