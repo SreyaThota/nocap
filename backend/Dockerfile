@@ -19,6 +19,11 @@ COPY --from=packages /packages /usr/local
 COPY backend/nocap /app/backend/nocap
 COPY data/eval/references.json data/eval/templates.json /app/data/eval/
 
+# HIGH CVEs with a Debian fix the pinned base image does not carry yet (image-scan gate).
+RUN apt-get update \
+    && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin libssl3t64 openssl openssl-provider-legacy libzstd1 passwd login.defs \
+    && rm -rf /var/lib/apt/lists/*
+
 # Never run as root. The code stays read-only for this user; only /data is its to write.
 RUN useradd --system --uid 10001 --no-create-home nocap \
     && install -d -o nocap -g nocap -m 0700 /data/uploads /data/cache
