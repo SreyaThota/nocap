@@ -40,11 +40,11 @@ LABEL org.opencontainers.image.title="nocap-validator" \
       nocap.config.release="${CONFIG_RELEASE}" \
       nocap.xrechnung.version="${XRECHNUNG_VERSION}"
 
-# HIGH CVEs in glibc, shadow (CVE-2026-150246) and pebble's Go library: Ubuntu has
-# the fixes, the base image does not yet (docs/DECISIONS.md). Remove this step then.
+# HIGH CVEs in glibc and shadow: Ubuntu has the fixes, the base image does not yet
+# (docs/DECISIONS.md). Pebble is unused here and removed for its HIGH Go CVEs.
 RUN apt-get update \
-    && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin locales libc-gconv-modules-extra passwd login.defs pebble \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin locales libc-gconv-modules-extra passwd login.defs \
+    && apt-get purge -y pebble && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /fetch/validator.jar /opt/kosit/validator.jar
 COPY --from=fetch /fetch/config /opt/kosit/config
