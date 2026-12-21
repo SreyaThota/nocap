@@ -44,7 +44,7 @@ LABEL org.opencontainers.image.title="nocap-validator" \
 # (docs/DECISIONS.md). Pebble is unused here and removed for its HIGH Go CVEs.
 RUN apt-get update \
     && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin locales libc-gconv-modules-extra passwd login.defs \
-    && apt-get purge -y pebble && rm -rf /var/lib/apt/lists/*
+    && rm -f /usr/bin/pebble && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /fetch/validator.jar /opt/kosit/validator.jar
 COPY --from=fetch /fetch/config /opt/kosit/config
