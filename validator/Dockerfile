@@ -21,7 +21,14 @@ ADD --checksum=sha256:2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf0
 RUN mkdir /fetch/config && unzip -q /fetch/config.zip -d /fetch/config && rm /fetch/config.zip \
     && chmod -R a+rX /fetch
 
-# ---- stage 2: runtime (JRE only, no shell tools needed) ------------------------
+# ---- stage 2: compile the runner (javac only; nothing but its class files is kept) ---
+# Same Java 17 as the runtime below. The runner is the API's way to ask KoSIT: validator/runner/.
+FROM eclipse-temurin:17-jdk@sha256:856cb055a80d60ce4277600291550129b1d000c7c86a2dcbea28d1e89a36a105 AS runner
+
+COPY runner/KositRunner.java /src/KositRunner.java
+RUN javac --release 17 -Xlint:all -Werror -d /classes /src/KositRunner.java
+
+# ---- stage 3: runtime (JRE only, no shell tools needed) ------------------------
 FROM eclipse-temurin:17-jre@sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd435324c9ef17fd86df75f
 
 ARG VALIDATOR_VERSION=1.6.3
@@ -33,10 +40,19 @@ LABEL org.opencontainers.image.title="nocap-validator" \
       nocap.config.release="${CONFIG_RELEASE}" \
       nocap.xrechnung.version="${XRECHNUNG_VERSION}"
 
+# CVE-2026-136270 (HIGH, glibc): Ubuntu has the fix, the base image does not yet. Remove this step
+# once a Dependabot digest update brings glibc 2.43-2ubuntu2.8 or later (docs/DECISIONS.md).
+RUN apt-get update \
+    && apt-get install -y --only-upgrade --no-install-recommends libc6 libc-bin locales libc-gconv-modules-extra \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=fetch /fetch/validator.jar /opt/kosit/validator.jar
 COPY --from=fetch /fetch/config /opt/kosit/config
+COPY --from=runner /classes /opt/runner
 
-# Never run as root. /in is mounted read-only, /out receives the reports.
+# Never run as root. /in is mounted read-only, /out receives the reports. The runner
+# (`java -cp /opt/runner KositRunner`) uses the same two paths, as tmpfs mounts only it can
+# read: uid=10001,mode=0700 (tests/test_kosit_runner.py).
 RUN useradd --system --uid 10001 --no-create-home validator \
     && mkdir -p /in /out && chown validator /out
 USER validator

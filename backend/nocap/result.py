@@ -112,6 +112,7 @@ class Checked:
 
     body: dict[str, Any]  # file, format, invoice, validation, summary, findings, hints
     kosit: KositRun | None
+    invoice: Invoice | None = None  # as parsed, when KoSIT was asked: for the duplicate hint of later checks
 
 
 def check_file(
@@ -156,7 +157,7 @@ def check_file(
         "findings": [{**asdict(f), "explanation": _explain(explainer, f)} for f in report.findings],
         "hints": [h.model_dump(mode="json") for h in hints],
     }
-    return Checked(body=body, kosit=run)
+    return Checked(body=body, kosit=run, invoice=invoice)
 
 
 def result_document(
@@ -168,9 +169,9 @@ def result_document(
     return {
         "id": check_id,
         "status": "done",
-        "created_at": _timestamp(created_at),
-        "completed_at": _timestamp(completed_at),
-        "delete_after": _timestamp(delete_after),
+        "created_at": timestamp(created_at),
+        "completed_at": timestamp(completed_at),
+        "delete_after": timestamp(delete_after),
         **checked.body,
         "links": {
             "self": base,
@@ -256,7 +257,7 @@ def _summary(detected: Detected) -> dict[str, str | int | None] | None:
     return invoice_summary(invoice) if invoice is not None else None
 
 
-def _timestamp(moment: datetime) -> str:
+def timestamp(moment: datetime) -> str:
     if moment.tzinfo is None:
         raise ValueError("timestamps must carry a time zone")
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

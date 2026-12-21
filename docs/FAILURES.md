@@ -458,5 +458,7 @@ memory limit, so four at once is the first suspect. One container at a time has 
 Fixed by: nothing yet. The test now runs in CI (Linux), where it passes, and in the full local run,
 not in test-fast. The API worker in Phase C runs validators for real uploads, so it gets a limit on
 parallel containers and one retry on exit 125 (docs/BACKLOG.md).
+Phase C, 10 Dec: the server starts no container per upload. The worker asks a KoSIT service that
+checks one file at a time, and asks once more when it gets no answer. The test itself is unchanged.
 Lesson: a flaky container is a production bug that showed up in a test first. Write it down the
 first time, not the third.
