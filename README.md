@@ -16,7 +16,7 @@ Official errors say a rule failed, not what to fix. NoCap explains each failure 
 
 [![NoCap terminal check: an official sample passes, the same sample without the seller's city is rejected](docs/img/demo.gif)](docs/DEMO.md)
 
-Rendered from [docs/DEMO.md](docs/DEMO.md), the recorded output of `python -m nocap.result` (KoSIT validator in Docker, API off), condensed to the verdict, the counts and the findings. A test fails if that page differs from what the code prints.
+Terminal demo, not the web app: rendered from [docs/DEMO.md](docs/DEMO.md), the recorded output of `python -m nocap.result` (KoSIT validator in Docker, API off), condensed to the verdict, the counts and the findings. A test fails if that page differs from what the code prints.
 
 ## What works today
 
