@@ -31,7 +31,7 @@ def finding(rule_id: str, *, finding_id: str = "f1", severity: str = "error") ->
         id=finding_id,
         step="business_rules",
         rule_id=rule_id,
-        severity=severity,  # type: ignore[arg-type]
+        severity=severity,  # type: ignore[arg-type]  # test helper accepts arbitrary input for unknown cases
         tolerated=False,
         category="other_business_rule",
         category_source=None,
