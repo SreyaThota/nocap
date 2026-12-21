@@ -16,6 +16,9 @@ export default function ImprintPage() {
   return (
     <article className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <p role="alert" className="card bg-todo-bg font-semibold">
+        {t("launchBlocker")}
+      </p>
       <h2 className="text-lg font-semibold">{t("heading")}</h2>
       <dl className="flex flex-col gap-3">
         {FIELDS.map((field) => (

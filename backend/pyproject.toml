@@ -66,7 +66,14 @@ known-first-party = ["nocap"]
 python_version = "3.12"
 strict = true
 # Every committed Python file (tests/test_types_config.py fails when one is missing).
-files = ["nocap", "../validator", "../data/broken/generate.py", "../data/samples/zugferd/fetch.py", "../tests"]
+files = [
+    "nocap",
+    "../validator",
+    "../data/broken/generate.py",
+    "../data/samples/zugferd/fetch.py",
+    "../scripts/check_production_secrets.py",
+    "../tests",
+]
 # Empty since P2-74: every test module is type-clean (P2-64 started tests/ with 212 strict errors).
 # Kept on purpose: excluding a module again needs it here AND in tests/test_types_config.py, so it
 # can't happen quietly. A checked test may not import an excluded one (mypy would follow the import).

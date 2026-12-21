@@ -292,13 +292,20 @@ class RunnerEqualsCliTest(unittest.TestCase):
                 run_kosit_http(invoice, url=self.slow_url, timeout=30)
 
     def test_logs_say_nothing_about_the_invoice(self) -> None:
-        run_kosit_http(FIXTURES[3].read_bytes(), url=self.url)
+        marker = "NOCAP-PRIVATE-MARKER-3ac82e"
+        original = FIXTURES[3].read_bytes()
+        declaration_end = original.find(b"?>")
+        self.assertGreaterEqual(declaration_end, 0)
+        document = original[: declaration_end + 2] + f"\n<!-- {marker} -->".encode() + original[declaration_end + 2 :]
+        result = run_kosit_http(document, url=self.url)
         logs = subprocess.run(["docker", "logs", self.name], capture_output=True, text=True).stdout
         lines = [json.loads(line) for line in logs.splitlines()]
         self.assertIn("check", [line["event"] for line in lines])
         for line in lines:
             self.assertLessEqual(set(line), LOG_KEYS)
         self.assertNotIn("04.04.2016", logs)  # the date the schema error is about
+        self.assertNotIn(marker, logs)
+        self.assertNotIn(marker.encode(), result.report_xml + result.report_html)
 
 
 if __name__ == "__main__":

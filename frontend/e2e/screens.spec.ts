@@ -269,6 +269,7 @@ for (const [path, title] of [
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     expect(await page.locator("[data-todo]").count()).toBeGreaterThan(0);
+    await expect(page.getByRole("alert")).toContainText("Startblocker");
     await expect(page.getByText(de.footer.disclaimer)).toBeVisible();
     await expectAccessible(page);
   });

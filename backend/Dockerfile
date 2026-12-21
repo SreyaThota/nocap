@@ -27,4 +27,4 @@ WORKDIR /app/backend
 EXPOSE 8000
 
 # The tables first, then the server. No access log: nocap writes its own, without paths.
-CMD ["sh", "-c", "python -m nocap.db && exec uvicorn nocap.api.app:app_from_env --factory --host 0.0.0.0 --port 8000 --no-access-log --log-level warning"]
+CMD ["sh", "-c", "python -m nocap.db && exec uvicorn nocap.api.app:app_from_env --factory --host 0.0.0.0 --port 8000 --no-access-log --log-level warning --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-}\""]

@@ -1,0 +1,76 @@
+# Production overlay. The host TLS reverse proxy should target the web listener on localhost.
+# The API is reachable only from the web container on the isolated proxy network.
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    logging: &production-logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "7"
+
+  kosit:
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 1.0
+    pids_limit: 512
+    logging: *production-logging
+
+  api:
+    environment:
+      DATABASE_URL: postgresql://nocap:${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}@postgres:5432/nocap
+      FORWARDED_ALLOW_IPS: 172.31.0.2
+    ports: !reset []
+    networks: !override
+      internal: {}
+      proxy:
+        ipv4_address: 172.31.0.3
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    logging: *production-logging
+
+  worker:
+    environment:
+      DATABASE_URL: postgresql://nocap:${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}@postgres:5432/nocap
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    logging: *production-logging
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from sqlalchemy import create_engine, text; from nocap.settings import Settings; engine=create_engine(Settings.from_env().database_url); connection=engine.connect(); connection.execute(text('SELECT 1')); connection.close(); engine.dispose()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  web:
+    ports: !reset
+      - "127.0.0.1:${NOCAP_WEB_PORT:-3000}:3000"
+    networks: !override
+      proxy:
+        ipv4_address: 172.31.0.2
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    logging: *production-logging
+
+networks:
+  proxy:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
