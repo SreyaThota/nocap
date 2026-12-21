@@ -1,9 +1,9 @@
-# NoCap's server side on one machine:   docker compose up --build -d --wait
-# Then:                                  sh scripts/smoke.sh
+# NoCap on one machine:                  docker compose up --build -d --wait
+# Then open http://localhost:3000, or:   sh scripts/smoke.sh
 # Stop and delete everything it stored:  docker compose down -v
 #
-# upload -> api (stores the file, adds a "queued" row) -> worker (takes the row, asks kosit,
-# stores the result) -> the client reads status and result from the api.
+# browser -> web (the pages; passes /v1 on to the api) -> api (stores the file, adds a "queued" row)
+# -> worker (takes the row, asks kosit, stores the result) -> the browser reads status and result.
 #
 # Settings and their defaults: .env.example. With ANTHROPIC_API_KEY set, every rejected upload
 # costs Claude API calls; without it the explanations are the checked written ones or "unavailable".
@@ -103,6 +103,28 @@ services:
         condition: service_healthy # which has made the tables
       kosit:
         condition: service_healthy
+
+  # The web app. The browser sees one origin: the pages, and /v1 passed on to the api.
+  # NOCAP_WEB_BIND=0.0.0.0 opens it to your local network (to try it on a phone); nothing else does.
+  web:
+    build: ./frontend
+    image: nocap-web:local
+    ports:
+      - "${NOCAP_WEB_BIND:-127.0.0.1}:${NOCAP_WEB_PORT:-3000}:3000"
+    networks: [outside]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: on-failure
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/imprint').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
 
 volumes:
   db:

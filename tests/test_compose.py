@@ -19,17 +19,18 @@ from nocap.kosit import IMAGE  # noqa: E402
 COMPOSE: dict[str, Any] = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
 SERVICES: dict[str, Any] = COMPOSE["services"]
 DOCKERFILE = (ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+WEB_DOCKERFILE = (ROOT / "frontend" / "Dockerfile").read_text(encoding="utf-8")
 PINNED = r"[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}"
 
 
 class ComposeTest(unittest.TestCase):
-    def test_the_four_services(self) -> None:
-        self.assertEqual(set(SERVICES), {"postgres", "kosit", "api", "worker"})
+    def test_the_five_services(self) -> None:
+        self.assertEqual(set(SERVICES), {"postgres", "kosit", "api", "worker", "web"})
 
     def test_images_from_outside_are_pinned_by_digest(self) -> None:
         self.assertRegex(SERVICES["postgres"]["image"], f"^{PINNED}$")
-        froms = [line for line in DOCKERFILE.splitlines() if line.startswith("FROM ")]
-        self.assertEqual(len(froms), 2)
+        froms = [line for line in (DOCKERFILE + WEB_DOCKERFILE).splitlines() if line.startswith("FROM ")]
+        self.assertEqual(len(froms), 4)
         for line in froms:
             self.assertRegex(line, f"^FROM {PINNED}( AS \\w+)?$")
 
@@ -40,9 +41,10 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(kosit["cap_drop"], ["ALL"])
         self.assertIn("/in:size=16m,uid=10001,mode=0700", kosit["tmpfs"])
 
-    def test_only_the_api_is_reachable_and_only_from_this_machine(self) -> None:
-        self.assertEqual({name for name, s in SERVICES.items() if "ports" in s}, {"api"})
+    def test_only_the_web_app_and_the_api_are_reachable_and_only_from_this_machine_by_default(self) -> None:
+        self.assertEqual({name for name, s in SERVICES.items() if "ports" in s}, {"api", "web"})
         self.assertEqual(SERVICES["api"]["ports"], ["127.0.0.1:${NOCAP_PORT:-8000}:8000"])
+        self.assertEqual(SERVICES["web"]["ports"], ["${NOCAP_WEB_BIND:-127.0.0.1}:${NOCAP_WEB_PORT:-3000}:3000"])
         self.assertTrue(COMPOSE["networks"]["internal"]["internal"])
         for name in ("postgres", "kosit"):  # no way out
             self.assertEqual(SERVICES[name]["networks"], ["internal"])
@@ -56,6 +58,12 @@ class ComposeTest(unittest.TestCase):
             self.assertEqual(api["environment"][key], worker["environment"][key])
         self.assertEqual(worker["environment"]["KOSIT_VALIDATOR_URL"], "http://kosit:8080")
         self.assertIn("http://127.0.0.1:8080/health", kosit_healthcheck())
+
+    def test_the_web_app_is_locked_down_and_reaches_neither_the_database_nor_kosit(self) -> None:
+        web = SERVICES["web"]
+        self.assertEqual((web["read_only"], web["cap_drop"], web["networks"]), (True, ["ALL"], ["outside"]))
+        self.assertNotIn("environment", web)  # no secret, no database address
+        self.assertIn("\nUSER node\n", WEB_DOCKERFILE)
 
     def test_only_the_worker_gets_the_claude_key(self) -> None:
         holders = {name for name, s in SERVICES.items() if "ANTHROPIC_API_KEY" in s.get("environment", {})}

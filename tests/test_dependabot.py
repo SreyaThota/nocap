@@ -56,7 +56,7 @@ class DependabotConfigTest(unittest.TestCase):
 
     def test_base_images_weekly_in_one_pull_request_never_a_major_version(self) -> None:
         docker = self.update("docker")
-        self.assertEqual(docker["directories"], ["/validator", "/backend"])
+        self.assertEqual(docker["directories"], ["/validator", "/backend", "/frontend"])
         for folder in docker["directories"]:
             self.assertTrue((ROOT / folder.lstrip("/") / "Dockerfile").is_file())
         self.assertEqual(docker["schedule"]["interval"], "weekly")

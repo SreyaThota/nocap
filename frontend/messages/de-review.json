@@ -1,0 +1,12 @@
+{
+  "findings.groups.sender": "A group heading under 'Was korrigiert werden muss'. Natural, or better 'Vom Absender zu korrigieren'?",
+  "findings.groups.recipient": "Same heading for the reader's own part. Natural?",
+  "findings.groups.unassigned": "For errors where NoCap cannot say who has to fix them.",
+  "result.verdict.notAsked": "Shown when the official validator never saw the file.",
+  "notes.tolerated": "KoSIT lowers some errors; is this the word a user understands?",
+  "evidence.exportPdf": "'Buchhaltung', or would users say 'Steuerberatung'?",
+  "imprint.heading": "Legal wording: please check the paragraph and law.",
+  "imprint.address": "Legal wording.",
+  "privacy.logsText": "Privacy text: legal wording and meaning.",
+  "privacy.aiText": "Privacy text: it must not promise more than the code does."
+}

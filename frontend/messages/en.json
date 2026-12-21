@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "title": "NoCap – check an e-invoice",
+    "description": "Checks XRechnung and ZUGFeRD with the official KoSIT validator."
+  },
+  "header": {
+    "home": "NoCap – home",
+    "skip": "Skip to content",
+    "switchTo": "Deutsch",
+    "switchLabel": "Auf Deutsch umschalten"
+  },
+  "footer": {
+    "disclaimer": "Checks against official rules. Not tax advice.",
+    "privacy": "Privacy",
+    "imprint": "Imprint",
+    "navigation": "Legal"
+  },
+  "upload": {
+    "title": "Check an e-invoice",
+    "lead": "Upload an XRechnung (XML) or a ZUGFeRD invoice (PDF). NoCap checks it with the official KoSIT validator.",
+    "drop": "Drag a file here or",
+    "choose": "Choose a file",
+    "types": ".xml or .pdf, at most 10 MB",
+    "uploading": "Uploading the file …",
+    "oneAtATime": "One file at a time, please.",
+    "retention": "The file is deleted automatically after 24 hours. Keep your original file.",
+    "deleted": "The check was deleted."
+  },
+  "errors": {
+    "file_too_large": "The file is too large. The limit is 10 MB.",
+    "unsupported_type": "NoCap only checks .xml and .pdf files.",
+    "rate_limited": "Too many uploads. Please try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "not_found": "This check does not exist (any more). It was deleted, has expired, or belongs to another browser.",
+    "validator_unavailable": "The official validator did not answer. Your file was not checked. Please upload it again.",
+    "failed": "The check failed. Your file was not judged. Please upload it again.",
+    "generic": "That did not work. Please try again.",
+    "offline": "No connection to the server. Trying again …",
+    "newCheck": "Check another file"
+  },
+  "progress": {
+    "title": "Checking your file",
+    "waiting": "Waiting to start …",
+    "steps": {
+      "read": "Read the format",
+      "validate": "Official check",
+      "explain": "Explanations"
+    },
+    "states": {
+      "pending": "waiting",
+      "active": "running",
+      "done": "done",
+      "skipped": "skipped",
+      "failed": "failed"
+    }
+  },
+  "result": {
+    "verdict": {
+      "accept": "KoSIT: accepted",
+      "reject": "KoSIT: rejected",
+      "notAsked": "Not sent to the official check"
+    },
+    "file": "File: {name}",
+    "engine": "Checked with {engine}, {configuration}",
+    "newCheck": "Check another file"
+  },
+  "findings": {
+    "title": "What has to be fixed",
+    "groups": {
+      "sender": "For the sender to fix",
+      "recipient": "For you to fix",
+      "both": "For the sender and you",
+      "unassigned": "Not assigned yet"
+    },
+    "whatIsWrong": "What is wrong?",
+    "whyItMatters": "Why does it matter?",
+    "whatToDo": "What to do?",
+    "sourceModel": "Explanation written by an AI. The verdict is KoSIT's.",
+    "sourceReference": "Written explanation, not AI.",
+    "unavailable": "There is no explanation for this rule yet. This is the validator's message:",
+    "pending": "The explanation is still being written. This is the validator's message:",
+    "details": "Details",
+    "rule": "Rule",
+    "message": "The validator's message",
+    "location": "Place in the file",
+    "line": "line {line}",
+    "terms": "Fields concerned",
+    "severity": {
+      "error": "Error",
+      "warning": "Warning",
+      "information": "Information"
+    }
+  },
+  "notes": {
+    "title": "Other messages from the official check ({count})",
+    "intro": "These messages do not cause a rejection.",
+    "tolerated": "tolerated"
+  },
+  "hints": {
+    "title": "NoCap's own hints",
+    "intro": "Not part of the official check. They do not change the result.",
+    "payment_overdue": "Payment was due on {dueDate} (amount due {amount}, as of {checkedOn}).",
+    "due_before_issue": "The due date ({dueDate}) is before the invoice date ({issueDate}).",
+    "issue_date_in_future": "The invoice date ({issueDate}) is after the day of the check ({checkedOn}).",
+    "possible_duplicate": "You have already checked an invoice with the number {number}.",
+    "previous": "Open the earlier check"
+  },
+  "invoice": {
+    "title": "Read from the invoice",
+    "number": "Invoice number",
+    "issueDate": "Invoice date",
+    "dueDate": "Due date",
+    "seller": "Seller",
+    "buyer": "Buyer",
+    "total": "Total including VAT",
+    "amountDue": "Amount due",
+    "format": "Format"
+  },
+  "evidence": {
+    "title": "Download the evidence",
+    "reportHtml": "View KoSIT's report",
+    "reportXml": "KoSIT's report (XML)",
+    "exportPdf": "Summary for your accountant (PDF)",
+    "exportCsv": "Messages as a table (CSV)",
+    "newTab": "(opens a new tab)",
+    "noReport": "There is no KoSIT report because the file was not sent to the official check."
+  },
+  "delete": {
+    "title": "Delete",
+    "keep": "Keep your original file. NoCap is not an archive.",
+    "auto": "This check is deleted automatically on {date}.",
+    "button": "Delete this check now",
+    "confirm": "Delete the file, report and result for good?",
+    "yes": "Yes, delete",
+    "no": "Cancel",
+    "failed": "Deleting did not work. Please try again."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the start"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "draft": "Draft. Not legally reviewed yet.",
+    "controller": "Responsible",
+    "controllerText": "Name, address and e-mail address of the responsible person",
+    "what": "What is stored",
+    "whatText": "The uploaded file, its name and size, the KoSIT validator's reports and the result of the check. The result contains data from the invoice, for example the names of seller and buyer, and amounts.",
+    "howLong": "For how long",
+    "howLongText": "24 hours, then everything is deleted automatically. You can also delete a check yourself at once.",
+    "cookies": "Cookies",
+    "cookiesText": "“nocap_session”: a random identifier so that only your browser sees your checks (24 hours). “nocap_lang”: your language, only if you switch it (1 year). No advertising or analytics cookies.",
+    "logs": "Logs",
+    "logsText": "The server logs technical data such as time, the function called, the answer status and the file size, but no file names and nothing from the invoice. Your IP address is kept in memory for a short time to limit the number of uploads.",
+    "ai": "Explanations by AI",
+    "aiText": "If AI explanations are switched on, NoCap sends Anthropic, for each error: the rule's identifier, its classification, the field numbers concerned and the official rule text, and for format errors the validator's message without the values from your file. Your file and the values on your invoice are not sent.",
+    "third": "Third parties",
+    "thirdText": "The website loads no fonts, scripts or counters from other providers.",
+    "hosting": "Hosting",
+    "hostingText": "Provider and location of the servers",
+    "rights": "Your rights and the legal basis",
+    "rightsText": "Legal basis of the processing, access, deletion, right to complain"
+  },
+  "imprint": {
+    "title": "Imprint",
+    "heading": "Information under § 5 DDG",
+    "name": "Name",
+    "address": "Postal address where you can be served",
+    "email": "E-mail address",
+    "phone": "Telephone or another quick way to reach you",
+    "vat": "VAT identification number, if any"
+  },
+  "todo": "TODO: to be added"
+}

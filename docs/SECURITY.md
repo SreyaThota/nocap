@@ -199,8 +199,25 @@ and in CI) installs with `--require-hashes`, so a different file is refused ([`M
 
 ### Not covered by this section
 
-- How the frontend shows the model's text (it must be shown as text, never as HTML): Phase 5.
 - How good the explanations are: measured once a key exists ([`docs/EVAL.md`](EVAL.md)).
+
+## Web app
+
+- A model's text, a file name and the values of an invoice are shown as text, never as HTML:
+  [`frontend/e2e/screens.spec.ts`](../frontend/e2e/screens.spec.ts)
+  ("markup in a model's text or in the invoice is shown as text, never run").
+- The pages load nothing from other providers and refuse to be framed. The content security policy
+  ([`frontend/next.config.ts`](../frontend/next.config.ts)) still allows inline scripts, because
+  Next.js writes some into every page, so it is no second line of defence against injected script.
+- KoSIT's HTML report is served by the API with a policy that runs no script
+  (`REPORT_CSP` in [`backend/nocap/api/app.py`](../backend/nocap/api/app.py)).
+- The web container is read-only, has no Linux capabilities, runs as the `node` user and cannot reach
+  the database: [`tests/test_compose.py`](../tests/test_compose.py).
+- Not stopped yet: behind the web server all visitors share one per-address upload limit
+  ([DECISIONS.md](DECISIONS.md), 10 Dec). The web image is not scanned for vulnerabilities.
+- `NOCAP_WEB_BIND=0.0.0.0` (for a test with a phone) opens the app to the whole local network,
+  without HTTPS and without a login. Use it on your own network only, and switch it off afterwards.
+- CI fails on a high or critical advisory in the web packages (`npm audit`).
 
 ## Dependencies
 

@@ -70,12 +70,12 @@ class ImageBuildRetryTest(unittest.TestCase):
 class OnlyTheImageBuildRetriesTest(unittest.TestCase):
     def test_the_other_jobs_build_with_the_same_script(self) -> None:
         all_steps = steps()
-        for job in ("image-scan", "smoke"):
+        for job in ("image-scan", "smoke", "web"):
             self.assertEqual(all_steps[f"{job}: {BUILD_STEP}"]["run"], all_steps[f"tests: {BUILD_STEP}"]["run"])
 
     def test_no_other_step_loops_or_retries(self) -> None:
         for name, step in steps().items():
-            if name in (f"tests: {BUILD_STEP}", f"image-scan: {BUILD_STEP}", f"smoke: {BUILD_STEP}"):
+            if name in [f"{job}: {BUILD_STEP}" for job in ("tests", "image-scan", "smoke", "web")]:
                 continue
             with self.subTest(name):
                 run = step.get("run", "")

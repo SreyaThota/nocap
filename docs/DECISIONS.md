@@ -788,3 +788,53 @@ image could not fix it. Upgrading removes the finding instead of hiding it. The 
 whatever Ubuntu serves on the day of the build, so the image is no longer fixed by its digests alone.
 KoSIT, its rules and Java stay pinned as before.
 Revisit when: Dependabot brings a base image with glibc 2.43-2ubuntu2.8 or later. Then remove the step.
+
+## 2026-12-10 — The web app asks the API through its own address
+Chose: the web server passes `/v1/*` on to the API, over the browser calling the API on a second port
+Because: one address for the browser means no cross-origin setup, the session cookie stays first-party,
+and a phone on the Wi-Fi needs one port opened. The API address is fixed when the web image is built.
+What we lose: every upload passes through the web server, and the API sees the web server as the
+sender (see the next entry).
+Revisit when: Phase E puts a load balancer in front; it can send `/v1` straight to the API.
+
+## 2026-12-10 — Behind the web server all visitors share one upload limit, for now
+Chose: leave the limit as it is, over making the API trust the `X-Forwarded-For` header
+Because: tested with a stand-in server in the API's place: without such a header from the browser the
+web server adds none, and a header the browser sends passes through unchanged. Trusting it would let
+anyone pick a new "address" for every upload. The limit per browser session still applies.
+What we lose: one busy visitor can use up the per-address limit (10 a minute) for everyone who uses
+the same web server.
+Revisit when: Phase E. A load balancer that sends `/v1` to the API writes the true address, and
+`FORWARDED_ALLOW_IPS` tells the API's server to believe that balancer only.
+
+## 2026-12-10 — The language is a cookie, not part of the address
+Chose: `nocap_lang`, set only when someone switches, over `/de/...` and `/en/...` addresses
+Because: German is the default, a check page's address stays the same in both languages, and a result
+is private, so there is nothing for a search engine to index twice.
+What we lose: a link cannot say which language it is in.
+Revisit when: public pages should be found by search in both languages.
+
+## 2026-12-10 — An accepted invoice with notes is shown green
+Chose: green for `valid` and `valid_with_notes`, with the notes listed below, over the yellow that
+the API contract's description of `valid_with_notes` mentions
+Because: the colour of the headline says what KoSIT decided, and KoSIT accepted the file. The Phase D
+brief names three colours: green, red, neutral.
+What we lose: a tolerated error does not catch the eye before the list.
+Revisit when: users miss notes they should have acted on.
+
+## 2026-12-10 — The result page, as agreed before building it
+Chose: light background and one deep blue (`#1E4E8C`) instead of the earlier indigo; the device's own
+font instead of a downloaded one; the plain explanation first with rule ID, KoSIT message and location
+folded under "Details"; errors with no known owner in a group of their own, over guessing an owner.
+Because: calm and readable; nothing is loaded from a third party; a business owner reads the sentence,
+an accountant opens the details.
+What we lose: without a model key and without checked reference texts, most errors show KoSIT's
+message under "Not assigned yet".
+Revisit when: the reference texts are checked (docs/EVAL_REVIEW.md) or a model is switched on.
+
+## 2026-12-10 — After a failed explanation, wait 24 hours before asking again
+Chose: when the model fails to explain a rule, do not ask about that rule again for 24 hours, over
+asking on every upload. The 10 EUR monthly cap stays the outer limit.
+Because: a rule the model cannot explain would otherwise be paid for on every file that breaks it.
+What we lose: after a short outage of the service, a rule stays unexplained for up to a day.
+Revisit when: not built yet; needed before Phase E. Backlog item P4-01.
