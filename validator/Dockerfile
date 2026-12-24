@@ -3,7 +3,7 @@
 # Changing a version means changing its checksum too; see validator/README.md.
 
 # ---- stage 1: fetch and verify the official artifacts -------------------------
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS fetch
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS fetch
 
 ARG VALIDATOR_VERSION=1.6.3
 ARG CONFIG_RELEASE=2026-08-31
@@ -23,13 +23,13 @@ RUN mkdir /fetch/config && unzip -q /fetch/config.zip -d /fetch/config && rm /fe
 
 # ---- stage 2: compile the runner (javac only; nothing but its class files is kept) ---
 # Same Java 17 as the runtime below. The runner is the API's way to ask KoSIT: validator/runner/.
-FROM eclipse-temurin:17-jdk@sha256:856cb055a80d60ce4277600291550129b1d000c7c86a2dcbea28d1e89a36a105 AS runner
+FROM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS runner
 
 COPY runner/KositRunner.java /src/KositRunner.java
 RUN javac --release 17 -Xlint:all -Werror -d /classes /src/KositRunner.java
 
 # ---- stage 3: runtime (JRE only, no shell tools needed) ------------------------
-FROM eclipse-temurin:17-jre@sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd435324c9ef17fd86df75f
+FROM eclipse-temurin:17-jre@sha256:7b3f930567d8ba7b2abb76dda6a57a4ee8d626e561358e59913dd10a86284acf
 
 ARG VALIDATOR_VERSION=1.6.3
 ARG CONFIG_RELEASE=2026-08-31
