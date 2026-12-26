@@ -63,8 +63,10 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
 
 ## Before a public server (Phase E)
 
-- Send `/v1` from the load balancer straight to the API and set `FORWARDED_ALLOW_IPS`, so the upload
-  limit counts visitors, not the web server (docs/DECISIONS.md, 10 Dec).
+- ~~Send `/v1` from the load balancer straight to the API and set `FORWARDED_ALLOW_IPS`, so the upload
+  limit counts visitors, not the web server (docs/DECISIONS.md, 10 Dec).~~ Solved another way in
+  Phase E: Caddy replaces `X-Forwarded-For`, web passes it on, the API trusts only web (tested 27 Dec,
+  docs/walkthroughs/E.md).
 - Scan the server and web images as the validator image is scanned.
 - Fill in the privacy and imprint TODOs and have both pages checked.
 - Found in Phase C: no test follows a marker value from the upload through the worker, KoSIT and the
@@ -72,6 +74,16 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
   test process (`tests/test_worker.py`, `tests/test_api_guard.py`), and only the KoSIT runner's test
   reads a container's log (`tests/test_kosit_runner.py`). Write it before real invoices are uploaded
   to a public server.
+- Found in Phase E: the worker's 10 EUR monthly Claude cap and P4-01 are not built. Until they are,
+  `scripts/check_production_secrets.py` refuses any `ANTHROPIC_API_KEY` on the server
+  (`CLAUDE_CAP_BUILT = False`).
+- Found in Phase E: no alert for a missed backup, a disk above 80 %, an expiring certificate or rising
+  errors. GitHub's email on a failed deploy is the only alert.
+- Found in Phase E: every deployed commit adds three images to GHCR. Delete old versions (keep the
+  last few for rollback), by hand or with a scheduled job.
+- Found in Phase E: `scripts/server-setup.sh` and the deploy over SSH have not run on a real server;
+  the rollback drill ran on the laptop only. Repeat it on the server with a deliberately broken
+  commit on a test branch, dispatched by hand.
 
 ## Sreya's own (Phase B)
 
