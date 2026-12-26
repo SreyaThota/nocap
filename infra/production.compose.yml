@@ -1,6 +1,49 @@
-# Production overlay. The host TLS reverse proxy should target the web listener on localhost.
-# The API is reachable only from the web container on the isolated proxy network.
+# Production overlay for one server: sh scripts/production-compose.sh up -d --wait
+# Caddy is the only service with host ports (80 and 443). It reaches `web` on the internal `proxy`
+# network; `web` reaches the API there too. A container only on an internal network gets no
+# published port (tested 26 Dec 2026), which is why Caddy also sits on `edge`.
 services:
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      NOCAP_DOMAIN: ${NOCAP_DOMAIN:?Set NOCAP_DOMAIN to the domain that points at this server}
+      NOCAP_PREVIEW_USER: ${NOCAP_PREVIEW_USER:-}
+      NOCAP_PREVIEW_HASH: ${NOCAP_PREVIEW_HASH:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro # relative to the first compose file (the repo root)
+      - ./infra/caddy/${NOCAP_SITE_MODE:-preview}.caddy:/etc/caddy/site.caddy:ro # preview until launch
+      - caddy_data:/data # the certificate and its key: kept across restarts, never in git
+      - caddy_config:/config
+    networks:
+      edge: {}
+      proxy:
+        ipv4_address: 172.31.0.4
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2020/caddy-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    logging: &production-logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "7"
+
   postgres:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}
@@ -8,11 +51,7 @@ services:
     mem_limit: 1g
     cpus: 1.0
     pids_limit: 256
-    logging: &production-logging
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "7"
+    logging: *production-logging
 
   kosit:
     restart: unless-stopped
@@ -24,7 +63,7 @@ services:
   api:
     environment:
       DATABASE_URL: postgresql://nocap:${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}@postgres:5432/nocap
-      FORWARDED_ALLOW_IPS: 172.31.0.2
+      FORWARDED_ALLOW_IPS: 172.31.0.2 # only web; Caddy replaces the header and web passes it on unchanged
     ports: !reset []
     networks: !override
       internal: {}
@@ -56,8 +95,7 @@ services:
       start_period: 30s
 
   web:
-    ports: !reset
-      - "127.0.0.1:${NOCAP_WEB_PORT:-3000}:3000"
+    ports: !reset []
     networks: !override
       proxy:
         ipv4_address: 172.31.0.2
@@ -68,9 +106,14 @@ services:
     logging: *production-logging
 
 networks:
+  edge: {} # Caddy's way in and out (certificates); nothing else is on it
   proxy:
     driver: bridge
     internal: true
     ipam:
       config:
         - subnet: 172.31.0.0/24
+
+volumes:
+  caddy_data:
+  caddy_config:

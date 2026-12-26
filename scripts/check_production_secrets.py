@@ -42,6 +42,15 @@ def _environment() -> dict[str, str]:
     return values
 
 
+LEGAL_PAGES = ("frontend/src/app/privacy/page.tsx", "frontend/src/app/imprint/page.tsx")
+
+
+def unfinished_legal_pages(root: Path | None = None) -> list[str]:
+    """The legal pages that still show a TODO: the site must not go public while there is one."""
+    base = root or Path(__file__).resolve().parents[1]
+    return [page for page in LEGAL_PAGES if "<Todo" in (base / page).read_text(encoding="utf-8")]
+
+
 def validate(env: Mapping[str, str]) -> list[str]:
     errors = []
     password = env.get("POSTGRES_PASSWORD", "")
@@ -53,6 +62,20 @@ def validate(env: Mapping[str, str]) -> list[str]:
         lowered = password.lower()
         if any(word in lowered for word in PLACEHOLDER_WORDS) or len(set(password)) < 12:
             errors.append("POSTGRES_PASSWORD looks like a placeholder or weak example")
+
+    if not env.get("NOCAP_DOMAIN", "").strip():
+        errors.append("NOCAP_DOMAIN is required (the domain that points at this server)")
+    mode = env.get("NOCAP_SITE_MODE", "") or "preview"
+    if mode not in ("preview", "public"):
+        errors.append('NOCAP_SITE_MODE must be "preview" or "public"')
+    elif mode == "preview":
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{3,}", env.get("NOCAP_PREVIEW_USER", "")):
+            errors.append("NOCAP_PREVIEW_USER is required in preview mode (letters, digits, . _ -)")
+        if not re.fullmatch(r"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}", env.get("NOCAP_PREVIEW_HASH", "")):
+            errors.append("NOCAP_PREVIEW_HASH must be a bcrypt hash from `caddy hash-password`")
+    else:
+        for page in unfinished_legal_pages():
+            errors.append(f"NOCAP_SITE_MODE=public is refused: {page} still has a TODO")
 
     api_key = env.get("ANTHROPIC_API_KEY", "")
     if api_key:
