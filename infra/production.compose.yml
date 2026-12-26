@@ -2,6 +2,8 @@
 # Caddy is the only service with host ports (80 and 443). It reaches `web` on the internal `proxy`
 # network; `web` reaches the API there too. A container only on an internal network gets no
 # published port (tested 26 Dec 2026), which is why Caddy also sits on `edge`.
+# Images: on the server NOCAP_IMAGES is ghcr.io/<owner>/nocap and NOCAP_IMAGE_TAG the deployed
+# commit (scripts/deploy.sh); empty, they are the images `docker compose build` made here.
 services:
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -54,6 +56,7 @@ services:
     logging: *production-logging
 
   kosit:
+    image: ${NOCAP_IMAGES:-nocap}-validator:${NOCAP_IMAGE_TAG:-1.6.3-xr3.0.2-2026-08-31}
     restart: unless-stopped
     mem_limit: 2g
     cpus: 1.0
@@ -61,6 +64,7 @@ services:
     logging: *production-logging
 
   api:
+    image: ${NOCAP_IMAGES:-nocap}-backend:${NOCAP_IMAGE_TAG:-local}
     environment:
       DATABASE_URL: postgresql://nocap:${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}@postgres:5432/nocap
       FORWARDED_ALLOW_IPS: 172.31.0.2 # only web; Caddy replaces the header and web passes it on unchanged
@@ -76,6 +80,7 @@ services:
     logging: *production-logging
 
   worker:
+    image: ${NOCAP_IMAGES:-nocap}-backend:${NOCAP_IMAGE_TAG:-local}
     environment:
       DATABASE_URL: postgresql://nocap:${POSTGRES_PASSWORD:?Set a unique production POSTGRES_PASSWORD}@postgres:5432/nocap
     restart: unless-stopped
@@ -95,6 +100,7 @@ services:
       start_period: 30s
 
   web:
+    image: ${NOCAP_IMAGES:-nocap}-web:${NOCAP_IMAGE_TAG:-local}
     ports: !reset []
     networks: !override
       proxy:

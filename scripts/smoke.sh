@@ -6,6 +6,8 @@
 #   sh scripts/smoke.sh http://127.0.0.1:3000  (through the web app, as in production)
 #   NOCAP_SMOKE_AUTH=user:password sh scripts/smoke.sh https://your.domain   (the live server in
 #                                              preview mode; the deploy job does this after a deploy)
+# NOCAP_SMOKE_RESOLVE=host:443:127.0.0.1 sends the requests to that address instead of the DNS
+# answer, with the real name and certificate (scripts/deploy.sh: the server checks its own Caddy).
 #
 # NOCAP_SMOKE_AUTH: the preview login, sent as HTTP basic auth (curl reads it from a file, so it
 # shows up in no process list). NOCAP_SMOKE_INSECURE=1 accepts a self-signed certificate: only for a
@@ -23,6 +25,9 @@ trap 'rm -f "$cookies" "$config"' EXIT
 chmod 600 "$config"
 if [ -n "${NOCAP_SMOKE_AUTH:-}" ]; then
     printf 'user = "%s"\n' "$NOCAP_SMOKE_AUTH" >"$config"
+fi
+if [ -n "${NOCAP_SMOKE_RESOLVE:-}" ]; then # host:443:address, e.g. the server checking itself
+    printf 'resolve = "%s"\n' "$NOCAP_SMOKE_RESOLVE" >>"$config"
 fi
 if [ "${NOCAP_SMOKE_INSECURE:-}" = 1 ]; then
     printf 'insecure\n' >>"$config"

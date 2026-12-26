@@ -42,6 +42,10 @@ def _environment() -> dict[str, str]:
     return values
 
 
+# Phase E decision 5: no real Claude key reaches the server before the worker's monthly cap exists.
+# Set to True in the change that builds the cap, together with its tests.
+CLAUDE_CAP_BUILT = False
+
 LEGAL_PAGES = ("frontend/src/app/privacy/page.tsx", "frontend/src/app/imprint/page.tsx")
 
 
@@ -78,6 +82,11 @@ def validate(env: Mapping[str, str]) -> list[str]:
             errors.append(f"NOCAP_SITE_MODE=public is refused: {page} still has a TODO")
 
     api_key = env.get("ANTHROPIC_API_KEY", "")
+    if api_key and not CLAUDE_CAP_BUILT:
+        errors.append(
+            "ANTHROPIC_API_KEY must stay empty on the server until the 10 EUR monthly cap and the "
+            "24-hour pause after a failed explanation (P4-01) are built (docs/BACKLOG.md)"
+        )
     if api_key:
         lowered = api_key.lower()
         if len(api_key) < 20 or any(word in lowered for word in PLACEHOLDER_WORDS):
