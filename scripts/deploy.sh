@@ -50,7 +50,7 @@ start() { # start COMMIT: check out, pull, migrate, start, wait, smoke
     fi
     log "migrating the database"
     compose up -d --no-build --wait --wait-timeout 120 postgres || return 1
-    compose run --rm --no-deps --no-build api python -m nocap.db || return 1
+    compose run --rm --no-deps api python -m nocap.db || return 1
     log "starting all services"
     compose up -d --no-build --wait --wait-timeout 300 --remove-orphans || return 1
     log "smoke test through Caddy"
