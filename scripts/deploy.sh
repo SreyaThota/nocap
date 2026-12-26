@@ -38,26 +38,27 @@ log() { printf '%s deploy: %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 compose() { sh scripts/production-compose.sh "$@"; }
 
 start() { # start COMMIT: check out, pull, migrate, start, wait, smoke
+    # `if start` turns set -e off inside this function, so every step says `|| return 1`.
     log "checking out $1"
     git fetch -q origin "$1" 2>/dev/null || true # a local drill has the commit already
-    git checkout -q --detach "$1"
+    git checkout -q --detach "$1" || return 1
     NOCAP_IMAGE_TAG=$1
     export NOCAP_IMAGE_TAG
     if [ "${NOCAP_DEPLOY_PULL:-1}" != 0 ]; then
         log "pulling the images of $1"
-        compose pull --quiet --ignore-buildable 2>&1 || compose pull --quiet
+        compose pull --quiet || return 1
     fi
     log "migrating the database"
-    compose up -d --no-build --wait --wait-timeout 120 postgres
-    compose run --rm --no-deps --no-build api python -m nocap.db
+    compose up -d --no-build --wait --wait-timeout 120 postgres || return 1
+    compose run --rm --no-deps --no-build api python -m nocap.db || return 1
     log "starting all services"
-    compose up -d --no-build --wait --wait-timeout 300 --remove-orphans
+    compose up -d --no-build --wait --wait-timeout 300 --remove-orphans || return 1
     log "smoke test through Caddy"
     domain=$(env_value NOCAP_DOMAIN)
     NOCAP_SMOKE_AUTH=$(env_value NOCAP_SMOKE_AUTH) \
         NOCAP_SMOKE_RESOLVE="$domain:443:127.0.0.1" \
         NOCAP_SMOKE_INSECURE=${NOCAP_SMOKE_INSECURE:-} \
-        sh scripts/smoke.sh "https://$domain"
+        sh scripts/smoke.sh "https://$domain" || return 1
 }
 
 if start "$target"; then
