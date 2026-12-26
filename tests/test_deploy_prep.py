@@ -52,7 +52,9 @@ class ProductionComposeTest(unittest.TestCase):
     def test_caddy_image_is_pinned_and_writes_no_access_log(self) -> None:
         self.assertRegex(SERVICES["caddy"]["image"], r"^caddy:[0-9.]+-alpine@sha256:[0-9a-f]{64}$")
         caddyfile = (ROOT / "infra" / "Caddyfile").read_text(encoding="utf-8")
-        sites = [(ROOT / "infra" / "caddy" / f"{mode}.caddy").read_text(encoding="utf-8") for mode in ("preview", "public")]
+        sites = [
+            (ROOT / "infra" / "caddy" / f"{mode}.caddy").read_text(encoding="utf-8") for mode in ("preview", "public")
+        ]
         for text in [caddyfile, *sites]:
             lines = [line.split("#")[0].strip() for line in text.splitlines()]
             self.assertNotIn("log", [line.split(" ")[0] for line in lines if line])
@@ -128,6 +130,54 @@ class ProductionComposeTest(unittest.TestCase):
         self.assertIn("POSTGRES_PASSWORD=", command)
         self.assertIn("NOCAP_DOMAIN=", command)
         self.assertNotIn("up ", command)
+
+
+class DeployWorkflowTest(unittest.TestCase):
+    workflow = yaml.load(
+        (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8"), Loader=ComposeLoader
+    )
+    text = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
+
+    def test_runs_only_after_ci_passed_on_a_push_to_main_or_by_hand(self) -> None:
+        triggers = self.workflow[True]  # PyYAML reads the key `on` as True
+        self.assertEqual(set(triggers), {"workflow_run", "workflow_dispatch"})
+        self.assertEqual(triggers["workflow_run"]["workflows"], ["ci"])
+        self.assertEqual(triggers["workflow_run"]["branches"], ["main"])
+        condition = self.workflow["jobs"]["ready"]["if"]
+        self.assertIn("conclusion == 'success'", condition)
+        self.assertIn("event == 'push'", condition)
+        self.assertIn("merge-base --is-ancestor", self.text)
+
+    def test_does_nothing_until_the_three_secrets_exist(self) -> None:
+        jobs = self.workflow["jobs"]
+        self.assertEqual(jobs["images"]["if"], "needs.ready.outputs.go == 'true'")
+        self.assertEqual(jobs["deploy"]["needs"], ["ready", "images"])
+        for name in ("DEPLOY_HOST", "DEPLOY_SSH_KEY", "DEPLOY_KNOWN_HOSTS"):
+            self.assertIn(f"secrets.{name}", self.text)
+        self.assertIn("Deploy skipped", self.text)
+
+    def test_least_privilege_and_no_aws_keys(self) -> None:
+        self.assertEqual(self.workflow["permissions"], {})
+        self.assertEqual(self.workflow["jobs"]["images"]["permissions"]["packages"], "write")
+        self.assertEqual(self.workflow["jobs"]["deploy"]["permissions"], {"packages": "read"})
+        self.assertNotIn("AWS_", self.text)
+        self.assertIn("StrictHostKeyChecking=yes", self.text)
+        self.assertFalse(self.workflow["concurrency"]["cancel-in-progress"])
+
+    def test_deploy_script_rolls_back_to_the_live_commit(self) -> None:
+        script = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+        self.assertIn("previous=$(cat .deployed", script)
+        self.assertIn('start "$previous"', script)
+        self.assertIn("scripts/smoke.sh", script)
+        body = script[script.index("start() {") : script.index("\n}\n", script.index("start() {"))]
+        steps = [
+            line
+            for line in body.splitlines()
+            if line.strip().startswith(("compose ", "git checkout", "sh scripts/smoke"))
+        ]
+        self.assertTrue(steps)
+        for line in steps:
+            self.assertTrue(line.rstrip().endswith("|| return 1"), line)
 
 
 class LegalLaunchBlockerTest(unittest.TestCase):
