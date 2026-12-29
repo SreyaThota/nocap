@@ -51,7 +51,8 @@ Use `localhost`, not `127.0.0.1`: the dev server blocks its own scripts for `127
 - `python -m unittest test_case_study test_status_doc`: `Ran 6 tests ... OK`.
 - `python -m unittest test_agent` and `test_ml` (the commands behind the two new STATUS rows):
   21 and 8 tests OK.
-- Quick suite and mypy: in the PR.
+- `python tests/ci.py --fast`: `957 run, OK, 8 known local skips, 32 slow tests left to CI` (294 s).
+- mypy strict: `Success: no issues found in 141 source files`; eslint and tsc: no errors.
 
 ## Choices I made that you did not decide
 
