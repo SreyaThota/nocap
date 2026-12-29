@@ -1,0 +1,770 @@
+{
+ "files": 315,
+ "train": 209,
+ "test": 106,
+ "test_groups": 27,
+ "test_per_class": {
+  "xrechnung-ubl": 42,
+  "xrechnung-cii": 28,
+  "zugferd-en16931": 10,
+  "not-an-invoice": 11,
+  "pdf-invoice-without-xml": 10,
+  "zugferd-extended": 5
+ },
+ "train_per_class": {
+  "xrechnung-ubl": 33,
+  "xrechnung-cii": 30,
+  "zugferd-en16931": 23,
+  "zugferd-basic-wl": 2,
+  "zugferd-minimum": 2,
+  "zugferd-basic": 3,
+  "not-an-invoice": 49,
+  "zugferd-extended": 20,
+  "pdf-invoice-without-xml": 47
+ },
+ "rules": {
+  "macro_f1": 0.8014,
+  "macro_f1_ci95": [
+   0.7454,
+   0.8648
+  ],
+  "recall": {
+   "xrechnung-ubl": 0.9762,
+   "xrechnung-cii": 1.0,
+   "zugferd-en16931": 1.0,
+   "zugferd-extended": 1.0,
+   "pdf-invoice-without-xml": 1.0,
+   "not-an-invoice": 0.0909
+  },
+  "support": {
+   "xrechnung-ubl": 42,
+   "xrechnung-cii": 28,
+   "zugferd-en16931": 10,
+   "zugferd-extended": 5,
+   "pdf-invoice-without-xml": 10,
+   "not-an-invoice": 11
+  },
+  "confusion": {
+   "labels": [
+    "xrechnung-ubl",
+    "xrechnung-cii",
+    "zugferd-en16931",
+    "zugferd-extended",
+    "pdf-invoice-without-xml",
+    "not-an-invoice"
+   ],
+   "matrix": [
+    [
+     41,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     28,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     10,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     5,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     10,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     10,
+     1
+    ]
+   ]
+  },
+  "errors": [
+   {
+    "path": "data/broken/ubl-truncated.xml",
+    "label": "xrechnung-ubl",
+    "predicted": "not-an-invoice"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E01_1_Teilrechnung/E01_01_1_Teilrechnung_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E09_ElektronischeAdresse/E09_01_ElektronischeAdresse_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E13_Kleinunternehmer_ohneUStId/E13_01_Kleinunternehmer_ohneUStId_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E14_Kraftfahrversicherung/E14_01_Kraftfahrversicherung_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E20_Rechnungskorrektur/E20_01_Rechnungskorrektur_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EXTENDED/X04_Sammelrechnung_3_Bestellungen/X04_01_Sammelrechnung_3_Bestellungen_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EXTENDED/X08_Herkunftsland_Zolltarif-Nummer__HS___UNSPSC__TST___eCl_ss__STQ/X08_01_Herkunftsland_Zolltarif-Nummer__HS___UNSPSC__TST___eCl_ss__STQ_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EXTENDED/X10_Kleinunternehmer_ohneUStId/X10_01_Kleinunternehmer_ohneUStId_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EXTENDED/X11_Kostenrechnung/X11_01_Kostenrechnung_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EXTENDED/X15_steuerfreie_Innergemeinschaftliche_Lieferung/X15_01_steuerfreie_Innergemeinschaftliche_Lieferung_fx_validation_report.pdf",
+    "label": "not-an-invoice",
+    "predicted": "pdf-invoice-without-xml"
+   }
+  ]
+ },
+ "logreg": {
+  "seeds": {
+   "0": {
+    "macro_f1": 0.9149,
+    "macro_f1_ci95": [
+     0.8424,
+     0.9682
+    ],
+    "recall": {
+     "xrechnung-ubl": 1.0,
+     "xrechnung-cii": 1.0,
+     "zugferd-en16931": 0.4,
+     "zugferd-extended": 1.0,
+     "pdf-invoice-without-xml": 1.0,
+     "not-an-invoice": 1.0
+    },
+    "support": {
+     "xrechnung-ubl": 42,
+     "xrechnung-cii": 28,
+     "zugferd-en16931": 10,
+     "zugferd-extended": 5,
+     "pdf-invoice-without-xml": 10,
+     "not-an-invoice": 11
+    },
+    "confusion": {
+     "labels": [
+      "xrechnung-ubl",
+      "xrechnung-cii",
+      "zugferd-en16931",
+      "zugferd-extended",
+      "pdf-invoice-without-xml",
+      "not-an-invoice",
+      "zugferd-basic"
+     ],
+     "matrix": [
+      [
+       42,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       5,
+       4,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       0,
+       0,
+       5,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       10,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       11,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "1": {
+    "macro_f1": 0.9149,
+    "macro_f1_ci95": [
+     0.8409,
+     0.9691
+    ],
+    "recall": {
+     "xrechnung-ubl": 1.0,
+     "xrechnung-cii": 1.0,
+     "zugferd-en16931": 0.4,
+     "zugferd-extended": 1.0,
+     "pdf-invoice-without-xml": 1.0,
+     "not-an-invoice": 1.0
+    },
+    "support": {
+     "xrechnung-ubl": 42,
+     "xrechnung-cii": 28,
+     "zugferd-en16931": 10,
+     "zugferd-extended": 5,
+     "pdf-invoice-without-xml": 10,
+     "not-an-invoice": 11
+    },
+    "confusion": {
+     "labels": [
+      "xrechnung-ubl",
+      "xrechnung-cii",
+      "zugferd-en16931",
+      "zugferd-extended",
+      "pdf-invoice-without-xml",
+      "not-an-invoice",
+      "zugferd-basic"
+     ],
+     "matrix": [
+      [
+       42,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       5,
+       4,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       0,
+       0,
+       5,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       10,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       11,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "2": {
+    "macro_f1": 0.9149,
+    "macro_f1_ci95": [
+     0.8387,
+     0.9669
+    ],
+    "recall": {
+     "xrechnung-ubl": 1.0,
+     "xrechnung-cii": 1.0,
+     "zugferd-en16931": 0.4,
+     "zugferd-extended": 1.0,
+     "pdf-invoice-without-xml": 1.0,
+     "not-an-invoice": 1.0
+    },
+    "support": {
+     "xrechnung-ubl": 42,
+     "xrechnung-cii": 28,
+     "zugferd-en16931": 10,
+     "zugferd-extended": 5,
+     "pdf-invoice-without-xml": 10,
+     "not-an-invoice": 11
+    },
+    "confusion": {
+     "labels": [
+      "xrechnung-ubl",
+      "xrechnung-cii",
+      "zugferd-en16931",
+      "zugferd-extended",
+      "pdf-invoice-without-xml",
+      "not-an-invoice",
+      "zugferd-basic"
+     ],
+     "matrix": [
+      [
+       42,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       28,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       5,
+       4,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       0,
+       0,
+       5,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       10,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       11,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "minilm": {
+  "encoder": "sentence-transformers/all-MiniLM-L6-v2",
+  "seeds": {
+   "0": {
+    "macro_f1": 0.879,
+    "macro_f1_ci95": [
+     0.7843,
+     0.9579
+    ],
+    "recall": {
+     "xrechnung-ubl": 1.0,
+     "xrechnung-cii": 1.0,
+     "zugferd-en16931": 0.5,
+     "zugferd-extended": 1.0,
+     "pdf-invoice-without-xml": 1.0,
+     "not-an-invoice": 0.9091
+    },
+    "support": {
+     "xrechnung-ubl": 42,
+     "xrechnung-cii": 28,
+     "zugferd-en16931": 10,
+     "zugferd-extended": 5,
+     "pdf-invoice-without-xml": 10,
+     "not-an-invoice": 11
+    },
+    "confusion": {
+     "labels": [
+      "xrechnung-ubl",
+      "xrechnung-cii",
+      "zugferd-en16931",
+      "zugferd-extended",
+      "pdf-invoice-without-xml",
+      "not-an-invoice"
+     ],
+     "matrix": [
+      [
+       42,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       28,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       5,
+       5,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       5,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       10,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       0,
+       10
+      ]
+     ]
+    },
+    "training": {
+     "best_epoch": 64,
+     "epochs_run": 80,
+     "best_val_loss": 0.3598,
+     "final_train_loss": 0.5999
+    }
+   },
+   "1": {
+    "macro_f1": 0.879,
+    "macro_f1_ci95": [
+     0.7809,
+     0.9607
+    ],
+    "recall": {
+     "xrechnung-ubl": 1.0,
+     "xrechnung-cii": 1.0,
+     "zugferd-en16931": 0.5,
+     "zugferd-extended": 1.0,
+     "pdf-invoice-without-xml": 1.0,
+     "not-an-invoice": 0.9091
+    },
+    "support": {
+     "xrechnung-ubl": 42,
+     "xrechnung-cii": 28,
+     "zugferd-en16931": 10,
+     "zugferd-extended": 5,
+     "pdf-invoice-without-xml": 10,
+     "not-an-invoice": 11
+    },
+    "confusion": {
+     "labels": [
+      "xrechnung-ubl",
+      "xrechnung-cii",
+      "zugferd-en16931",
+      "zugferd-extended",
+      "pdf-invoice-without-xml",
+      "not-an-invoice"
+     ],
+     "matrix": [
+      [
+       42,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       28,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       5,
+       5,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       5,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       10,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       0,
+       10
+      ]
+     ]
+    },
+    "training": {
+     "best_epoch": 65,
+     "epochs_run": 81,
+     "best_val_loss": 0.5574,
+     "final_train_loss": 0.6045
+    }
+   },
+   "2": {
+    "macro_f1": 0.8,
+    "macro_f1_ci95": [
+     0.7619,
+     0.8246
+    ],
+    "recall": {
+     "xrechnung-ubl": 1.0,
+     "xrechnung-cii": 1.0,
+     "zugferd-en16931": 1.0,
+     "zugferd-extended": 0.0,
+     "pdf-invoice-without-xml": 1.0,
+     "not-an-invoice": 1.0
+    },
+    "support": {
+     "xrechnung-ubl": 42,
+     "xrechnung-cii": 28,
+     "zugferd-en16931": 10,
+     "zugferd-extended": 5,
+     "pdf-invoice-without-xml": 10,
+     "not-an-invoice": 11
+    },
+    "confusion": {
+     "labels": [
+      "xrechnung-ubl",
+      "xrechnung-cii",
+      "zugferd-en16931",
+      "zugferd-extended",
+      "pdf-invoice-without-xml",
+      "not-an-invoice"
+     ],
+     "matrix": [
+      [
+       42,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       28,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       10,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       5,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       10,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       11
+      ]
+     ]
+    },
+    "training": {
+     "best_epoch": 118,
+     "epochs_run": 134,
+     "best_val_loss": 0.3097,
+     "final_train_loss": 0.55
+    }
+   }
+  },
+  "errors_seed0": [
+   {
+    "path": "data/broken/not-an-invoice.xml",
+    "label": "not-an-invoice",
+    "predicted": "xrechnung-ubl"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E01_1_Teilrechnung/E01_01_1_Teilrechnung_fx.pdf",
+    "label": "zugferd-en16931",
+    "predicted": "zugferd-extended"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E09_ElektronischeAdresse/E09_01_ElektronischeAdresse_fx.pdf",
+    "label": "zugferd-en16931",
+    "predicted": "zugferd-extended"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E13_Kleinunternehmer_ohneUStId/E13_01_Kleinunternehmer_ohneUStId_fx.pdf",
+    "label": "zugferd-en16931",
+    "predicted": "zugferd-extended"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E14_Kraftfahrversicherung/E14_01_Kraftfahrversicherung_fx.pdf",
+    "label": "zugferd-en16931",
+    "predicted": "zugferd-extended"
+   },
+   {
+    "path": "data/samples/zugferd/files/ferd-2.5.2/EN_16931/E20_Rechnungskorrektur/E20_01_Rechnungskorrektur_fx.pdf",
+    "label": "zugferd-en16931",
+    "predicted": "zugferd-extended"
+   }
+  ]
+ }
+}
