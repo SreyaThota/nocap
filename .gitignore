@@ -8,6 +8,8 @@
 *.pem
 *.key
 data/private/
+.deployed
+.deployed.previous
 
 # --- Python ---
 __pycache__/

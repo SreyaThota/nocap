@@ -473,3 +473,52 @@ header alone, without reading the body. That test could not find this.
 Fixed by: `experimental.proxyClientMaxBodySize` in `frontend/next.config.ts`, above the API's own limit,
 and a browser test that uploads a file one byte under 10 MB.
 Lesson: test the largest allowed file, not only a much too large one, and through every server on the way.
+
+## 2026-12-27 — Rollback drill (Phase E), run on the laptop before any server exists
+What: `scripts/deploy.sh` in a throwaway clone, against the production compose stack with Caddy on
+`https://localhost`. First a good commit, then a commit whose api image exits at once
+(`CMD ["sh", "-c", "echo drill: this api never starts; exit 1"]`). Images were built locally and
+tagged with each commit, so `NOCAP_DEPLOY_PULL=0` skipped the registry; GitHub Actions and SSH were
+not part of the drill.
+Result of the last run (log lines as printed):
+```
+23:42:55 deploy: checking out aa0ede98d9fa20cec818cc5f6f416dba037c5ef2
+23:43:04 deploy: starting all services
+dependency failed to start: container zznocapprod-api-1 is unhealthy
+23:43:10 deploy: FAILED: aa0ede98d9fa20cec818cc5f6f416dba037c5ef2 did not come up healthy
+23:43:10 deploy: rolling back to 3f0bd3903cd676f6ae6e638e7178ce38cbb5c60d
+23:43:39 deploy: smoke test through Caddy
+smoke test passed: one real accept, one real reject
+23:45:02 deploy: rolled back: 3f0bd3903cd676f6ae6e638e7178ce38cbb5c60d is live again
+```
+The script exited 1 (so the deploy job fails), and all six services were healthy on the old commit.
+The drill found the three failures below. Still to do: the same drill on the server, through GitHub
+Actions (docs/DEPLOY.md, "Roll back").
+
+## 2026-12-27 — The deploy script ran the smoke test after the start had failed
+Error: `dependency failed to start: container zznocapprod-api-1 is unhealthy`, followed by
+`deploy: smoke test through Caddy` instead of an immediate rollback.
+Cause: `set -e` does not apply inside a function that is called as an `if` condition (`if start "$target"`).
+Fixed by: `|| return 1` after every step of `start`.
+Lesson: in sh, a function used as a condition needs its own error handling.
+
+## 2026-12-27 — The explicit migration step never ran
+Error: `unknown flag: --no-build` (from `docker compose run --rm --no-deps --no-build api ...`).
+Cause: `run` has no `--no-build` flag. Before the fix above, the error was ignored and the api's own
+start command migrated instead, so nothing looked wrong.
+Fixed by: dropping the flag. The fix for the previous failure is what made this one visible.
+
+## 2026-12-27 — A one-off api container could not join the network
+Error: `Error response from daemon: failed to set up container networking: Address already in use`
+Cause: the production overlay gives `api` a fixed address (172.31.0.3) on the proxy network, so the
+API can trust only the web container's forwarded headers. A second api container for the migration
+asks for the same address while the live api holds it.
+Fixed by: running the migration in a `worker` container: same image and database, no fixed address.
+
+## 2026-12-27 — Caddy refused an empty email setting, and a shell ate the bcrypt hash
+Error: `parsing caddyfile tokens for 'email': wrong argument count or unexpected line ending after 'email'`;
+and the secret check's `NOCAP_PREVIEW_HASH must be a bcrypt hash from caddy hash-password`.
+Cause: `email {$NOCAP_ACME_EMAIL:}` became a bare `email` when the variable was empty. The hash
+(`$2a$14$...`) was written into an env file without quotes, and the shell read `$2a`, `$14` as variables.
+Fixed by: removing the email line (Let's Encrypt does not need one); single quotes around the hash in
+`.env`, said in `.env.example`, and the check rejects a hash that is not exactly 60 characters of bcrypt.

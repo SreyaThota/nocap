@@ -42,15 +42,32 @@ VALID_PASSWORD = secrets.token_hex(24)
 
 
 class ProductionComposeTest(unittest.TestCase):
-    def test_existing_services_are_used_and_only_web_has_a_published_port(self) -> None:
-        self.assertEqual(set(SERVICES), {"postgres", "kosit", "api", "worker", "web"})
+    def test_only_caddy_has_host_ports_and_only_80_and_443(self) -> None:
+        self.assertEqual(set(SERVICES), {"caddy", "postgres", "kosit", "api", "worker", "web"})
+        self.assertEqual(SERVICES["caddy"]["ports"], ["80:80", "443:443"])
         self.assertEqual(SERVICES["api"]["ports"], [])
-        self.assertEqual(SERVICES["web"]["ports"], ["127.0.0.1:${NOCAP_WEB_PORT:-3000}:3000"])
+        self.assertEqual(SERVICES["web"]["ports"], [])
         self.assertTrue(BASE["services"]["postgres"]["volumes"])
+
+    def test_caddy_image_is_pinned_and_writes_no_access_log(self) -> None:
+        self.assertRegex(SERVICES["caddy"]["image"], r"^caddy:[0-9.]+-alpine@sha256:[0-9a-f]{64}$")
+        caddyfile = (ROOT / "infra" / "Caddyfile").read_text(encoding="utf-8")
+        sites = [
+            (ROOT / "infra" / "caddy" / f"{mode}.caddy").read_text(encoding="utf-8") for mode in ("preview", "public")
+        ]
+        for text in [caddyfile, *sites]:
+            lines = [line.split("#")[0].strip() for line in text.splitlines()]
+            self.assertNotIn("log", [line.split(" ")[0] for line in lines if line])
+            self.assertNotIn("trusted_proxies", text.split("#")[0])
+        self.assertIn("admin off", caddyfile)
+        self.assertIn("basic_auth", sites[0])
+        self.assertNotIn("basic_auth", sites[1])
 
     def test_web_is_the_only_trusted_proxy_on_a_private_network(self) -> None:
         proxy = PRODUCTION["networks"]["proxy"]
         self.assertTrue(proxy["internal"])
+        self.assertNotIn("internal", PRODUCTION["networks"]["edge"] or {})
+        self.assertEqual(set(SERVICES["caddy"]["networks"]), {"edge", "proxy"})
         self.assertEqual(proxy["ipam"]["config"][0]["subnet"], "172.31.0.0/24")
         self.assertEqual(SERVICES["web"]["networks"]["proxy"]["ipv4_address"], "172.31.0.2")
         self.assertEqual(SERVICES["api"]["networks"]["proxy"]["ipv4_address"], "172.31.0.3")
@@ -76,15 +93,30 @@ class ProductionComposeTest(unittest.TestCase):
         self.assertIn(required, SERVICES["worker"]["environment"]["DATABASE_URL"])
 
     def test_secret_check_accepts_a_strong_value_and_rejects_missing_or_placeholders(self) -> None:
-        self.assertEqual(secret_check.validate({"POSTGRES_PASSWORD": VALID_PASSWORD}), [])
+        self.assertEqual(secret_check.validate(valid_env()), [])
         for password in ("", "localdevonly", "replace-me-123456789012345678901234"):
             with self.subTest(password=password):
-                self.assertTrue(secret_check.validate({"POSTGRES_PASSWORD": password}))
-        self.assertTrue(
-            secret_check.validate(
-                {"POSTGRES_PASSWORD": VALID_PASSWORD, "ANTHROPIC_API_KEY": "replace-me-placeholder-api-key"}
-            )
-        )
+                self.assertTrue(secret_check.validate(valid_env(POSTGRES_PASSWORD=password)))
+        self.assertTrue(secret_check.validate(valid_env(ANTHROPIC_API_KEY="replace-me-placeholder-api-key")))
+
+    def test_no_claude_key_is_accepted_before_the_monthly_cap_exists(self) -> None:
+        self.assertFalse(secret_check.CLAUDE_CAP_BUILT)
+        errors = secret_check.validate(valid_env(ANTHROPIC_API_KEY="sk-" + "x" * 40))
+        self.assertTrue(any("P4-01" in error for error in errors), errors)
+
+    def test_preview_mode_needs_a_login_and_a_domain(self) -> None:
+        for name in ("NOCAP_DOMAIN", "NOCAP_PREVIEW_USER", "NOCAP_PREVIEW_HASH"):
+            with self.subTest(missing=name):
+                self.assertTrue(secret_check.validate(valid_env(**{name: ""})))
+        # A hash whose $ signs a shell already expanded is shorter and must be refused.
+        self.assertTrue(secret_check.validate(valid_env(NOCAP_PREVIEW_HASH="a$14" + "x" * 53)))
+        self.assertTrue(secret_check.validate(valid_env(NOCAP_SITE_MODE="open")))
+
+    def test_public_mode_is_refused_while_a_legal_page_has_a_todo(self) -> None:
+        errors = secret_check.validate(valid_env(NOCAP_SITE_MODE="public"))
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(all("TODO" in error for error in errors))
+        self.assertEqual(secret_check.unfinished_legal_pages(), list(secret_check.LEGAL_PAGES))
 
     def test_compose_wrapper_checks_secrets_before_running_docker(self) -> None:
         wrapper = (ROOT / "scripts" / "production-compose.sh").read_text(encoding="utf-8")
@@ -96,7 +128,82 @@ class ProductionComposeTest(unittest.TestCase):
         scripts = [step.get("run", "") for step in workflow["jobs"]["tests"]["steps"]]
         command = next(script for script in scripts if "production-compose.sh config --quiet" in script)
         self.assertIn("POSTGRES_PASSWORD=", command)
+        self.assertIn("NOCAP_DOMAIN=", command)
         self.assertNotIn("up ", command)
+
+
+class MonitorWorkflowTest(unittest.TestCase):
+    path = ROOT / ".github" / "workflows" / "monitor.yml"
+    workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=ComposeLoader)
+    text = path.read_text(encoding="utf-8")
+
+    def test_daily_or_by_hand_and_inert_without_the_secrets(self) -> None:
+        self.assertEqual(set(self.workflow[True]), {"schedule", "workflow_dispatch"})
+        self.assertIn("Monitor skipped", self.text)
+        steps = self.workflow["jobs"]["health"]["steps"]
+        later = [step for step in steps if step.get("if") not in (None, "always()")]
+        self.assertTrue(later)
+        self.assertTrue(all(step["if"] == "steps.health.outputs.go == 'true'" for step in later))
+
+    def test_runs_the_health_script_and_prunes_only_when_told(self) -> None:
+        self.assertIn("sh scripts/server-health.sh", self.text)
+        self.assertIn('if [ "$MODE" = apply ]; then apply=--apply; fi', self.text)
+        self.assertIn('--protect "$LIVE" --protect "$PREVIOUS"', self.text)
+
+    def test_least_privilege_and_its_own_concurrency_group(self) -> None:
+        self.assertEqual(self.workflow["permissions"], {})
+        self.assertEqual(self.workflow["jobs"]["health"]["permissions"], {"packages": "write"})
+        self.assertEqual(self.workflow["concurrency"]["group"], "monitor")
+        self.assertIn("StrictHostKeyChecking=yes", self.text)
+        self.assertNotIn("AWS_", self.text)
+
+
+class DeployWorkflowTest(unittest.TestCase):
+    workflow = yaml.load(
+        (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8"), Loader=ComposeLoader
+    )
+    text = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
+
+    def test_runs_only_after_ci_passed_on_a_push_to_main_or_by_hand(self) -> None:
+        triggers = self.workflow[True]  # PyYAML reads the key `on` as True
+        self.assertEqual(set(triggers), {"workflow_run", "workflow_dispatch"})
+        self.assertEqual(triggers["workflow_run"]["workflows"], ["ci"])
+        self.assertEqual(triggers["workflow_run"]["branches"], ["main"])
+        condition = self.workflow["jobs"]["ready"]["if"]
+        self.assertIn("conclusion == 'success'", condition)
+        self.assertIn("event == 'push'", condition)
+        self.assertIn("merge-base --is-ancestor", self.text)
+
+    def test_does_nothing_until_the_three_secrets_exist(self) -> None:
+        jobs = self.workflow["jobs"]
+        self.assertEqual(jobs["images"]["if"], "needs.ready.outputs.go == 'true'")
+        self.assertEqual(jobs["deploy"]["needs"], ["ready", "images"])
+        for name in ("DEPLOY_HOST", "DEPLOY_SSH_KEY", "DEPLOY_KNOWN_HOSTS"):
+            self.assertIn(f"secrets.{name}", self.text)
+        self.assertIn("Deploy skipped", self.text)
+
+    def test_least_privilege_and_no_aws_keys(self) -> None:
+        self.assertEqual(self.workflow["permissions"], {})
+        self.assertEqual(self.workflow["jobs"]["images"]["permissions"]["packages"], "write")
+        self.assertEqual(self.workflow["jobs"]["deploy"]["permissions"], {"packages": "read"})
+        self.assertNotIn("AWS_", self.text)
+        self.assertIn("StrictHostKeyChecking=yes", self.text)
+        self.assertFalse(self.workflow["concurrency"]["cancel-in-progress"])
+
+    def test_deploy_script_rolls_back_to_the_live_commit(self) -> None:
+        script = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+        self.assertIn("previous=$(cat .deployed", script)
+        self.assertIn('start "$previous"', script)
+        self.assertIn("scripts/smoke.sh", script)
+        body = script[script.index("start() {") : script.index("\n}\n", script.index("start() {"))]
+        steps = [
+            line
+            for line in body.splitlines()
+            if line.strip().startswith(("compose ", "git checkout", "sh scripts/smoke"))
+        ]
+        self.assertTrue(steps)
+        for line in steps:
+            self.assertTrue(line.rstrip().endswith("|| return 1"), line)
 
 
 class LegalLaunchBlockerTest(unittest.TestCase):
@@ -139,6 +246,17 @@ class LegalLaunchBlockerTest(unittest.TestCase):
         ):
             with self.subTest(item=item):
                 self.assertIn(item, text)
+
+
+def valid_env(**changes: str) -> dict[str, str]:
+    env = {
+        "POSTGRES_PASSWORD": VALID_PASSWORD,
+        "NOCAP_DOMAIN": "nocap.example",
+        "NOCAP_PREVIEW_USER": "preview",
+        "NOCAP_PREVIEW_HASH": "$2a$14$" + "A" * 53,
+    }
+    env.update(changes)
+    return env
 
 
 def json_file(path: Path) -> dict[str, Any]:

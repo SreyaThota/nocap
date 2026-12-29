@@ -1,0 +1,9 @@
+# Not public yet: every page and every /v1 call asks for the preview login first.
+# NOCAP_PREVIEW_HASH is a bcrypt hash made by `caddy hash-password` (docs/DEPLOY.md).
+{$NOCAP_DOMAIN} {
+	import common
+	basic_auth {
+		{$NOCAP_PREVIEW_USER} {$NOCAP_PREVIEW_HASH}
+	}
+	reverse_proxy web:3000
+}

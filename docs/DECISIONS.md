@@ -838,3 +838,38 @@ asking on every upload. The 10 EUR monthly cap stays the outer limit.
 Because: a rule the model cannot explain would otherwise be paid for on every file that breaks it.
 What we lose: after a short outage of the service, a rule stays unexplained for up to a day.
 Revisit when: not built yet; needed before Phase E. Backlog item P4-01.
+
+## 2026-12-27 — The live site stays behind a login until the legal pages are done
+Chose: a Caddy preview login on every page and every `/v1` call (`NOCAP_SITE_MODE=preview`), with the
+secret check refusing `public` while the privacy or imprint page still has a TODO, over an unlisted
+but open address
+Because: Sreya asked that the site stay non-public until those pages are done, and an unlisted address
+can still be found and used. A check in code cannot be forgotten on launch day.
+What we lose: the phone test needs the login once; the smoke test needs it too (`NOCAP_SMOKE_AUTH`).
+Revisit when: the pages are done and reviewed.
+
+## 2026-12-27 — Backups are signed with curl, not the AWS command-line tool
+Chose: `curl --aws-sigv4` for the four S3 calls the backup needs, over installing the AWS CLI on the
+server or an S3 container image
+Because: Ubuntu 24.04's curl already signs AWS requests, so the server gets no new dependency; a fake
+bucket in the tests checks the real signature, so the scripts are tested without a real bucket.
+What we lose: the scripts speak only the four calls they use; anything else needs the console.
+Revisit when: backups need more than put, list, get and delete.
+
+## 2026-12-27 — One backup at a time, kept 23 hours, and a 1-day lifecycle rule
+Chose: delete backups older than 23 hours after each daily upload, plus a bucket rule that expires
+them after 1 day, over keeping a week of backups
+Because: decision 3 of the Phase E brief: deleted invoices must be gone from backups within 48 hours.
+The lifecycle rule still deletes them if the server stops.
+What we lose: a mistake noticed after a day cannot be undone from a backup.
+Revisit when: the privacy promise changes.
+
+## 2026-12-27 — Rollback by commit, on the same server
+Chose: images tagged with the commit in GHCR; `deploy.sh` keeps the live commit in `.deployed` and starts
+it again if the new one fails any health check or the smoke test, over a second server or blue/green
+Because: one 4 GB server has room for one copy of the stack; a failed deploy costs a minute or two of
+downtime, and a person uploading then sees an error and tries again.
+What we lose: no deploy without a short gap; a migration that is not backward compatible can make the
+old commit fail too (then restore the backup).
+Revisit when: real users arrive, or a deploy gap is noticed.
+
