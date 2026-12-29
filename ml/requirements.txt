@@ -1,0 +1,10 @@
+# Phase H only: the upload classifier experiment (ml/). Not part of the backend or its images.
+# Installed into ml/.venv, never into the backend's .venv (see ml/README.md).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.*
+transformers==4.*
+scikit-learn==1.*
+mlflow-skinny==3.*
+numpy==2.*
+pypdf==7.2.0  # the backend's exact version: the rules baseline runs nocap.formats
+defusedxml==0.7.*
