@@ -175,7 +175,7 @@ class DbBudget:
             .values(micro_usd=ClaudeSpendRow.micro_usd + amount)
         )
         with self.sessions.begin() as db:
-            taken: CursorResult[Any] = db.execute(take)  # type: ignore[assignment]
+            taken: CursorResult[Any] = db.execute(take)  # type: ignore[assignment]  # an UPDATE returns a CursorResult
             return Reservation(month, amount) if taken.rowcount == 1 else None
 
     def settle(self, reservation: Reservation, actual_usd: Decimal) -> None:

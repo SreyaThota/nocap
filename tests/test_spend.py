@@ -156,7 +156,7 @@ class DatabaseTest(unittest.TestCase):
 def explainer(
     *script: object, cap: str = "10", clock: Clock | None = None
 ) -> tuple[ClaudeExplainer, FakeMessages, list[CallRecord]]:
-    fake, records = FakeMessages(*script), list[CallRecord]()  # type: ignore[arg-type]
+    fake, records = FakeMessages(*script), list[CallRecord]()  # type: ignore[arg-type]  # the script holds Messages and errors
     claude = ClaudeExplainer(
         fake.create,
         model=HAIKU,

@@ -59,7 +59,7 @@ from pydantic import ValidationError
 
 from nocap import atomic
 from nocap.cli import Parser, missing_file, missing_folder, parse, refuse
-from nocap.costs import FRAMING_TOKENS, prompt_token_bound  # noqa: F401  (FRAMING_TOKENS: used by tests)
+from nocap.costs import prompt_token_bound
 from nocap.explanation import ExplanationDraft
 from nocap.guards import GUARDS_VERSION, check
 from nocap.prompt import PROMPT_VERSION, PromptInput
