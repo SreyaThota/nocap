@@ -30,6 +30,9 @@ async function serve(page: Page, statuses: string[], result?: unknown) {
   await page.route("**/v1/checks/**", async (route) => {
     const request = route.request();
     if (request.method() === "DELETE") return route.fulfill({ status: 204 });
+    if (new URL(request.url()).pathname.endsWith("/correction-request")) {
+      return route.fulfill({ json: example("correction-draft") });
+    }
     if (new URL(request.url()).pathname.endsWith("/result")) return route.fulfill({ json: result });
     const name = statuses[Math.min(asked++, statuses.length - 1)];
     if (name === "error-not-found") return route.fulfill({ status: 404, json: example(name) });
@@ -150,6 +153,28 @@ test("delete asks first, then deletes", async ({ page }) => {
   await deleted;
   await expect(page).toHaveURL(/\/\?deleted/);
   await expect(page.getByText(de.upload.deleted)).toBeVisible();
+});
+
+test("ask the sender: an editable draft to copy or open, and nothing is sent", async ({ page }) => {
+  await open(page, example("result-invalid"));
+  const asked = page.waitForRequest((r) => r.url().endsWith("/correction-request") && r.method() === "POST");
+  await page.getByRole("button", { name: de.askSender.button }).click();
+  expect((await asked).postDataJSON()).toEqual({ language: "de" });
+  const draft = example("correction-draft");
+  await expect(page.getByLabel(de.askSender.subject)).toBeFocused();
+  await expect(page.getByLabel(de.askSender.subject)).toHaveValue(draft.subject);
+  await expect(page.getByLabel(de.askSender.body)).toHaveValue(draft.body);
+  await expect(page.getByTestId("draft-source")).toHaveText(de.askSender.source.template);
+  await page.getByLabel(de.askSender.subject).fill("Neu");
+  const link = page.getByRole("link", { name: de.askSender.open });
+  await expect(link).toHaveAttribute("href", `mailto:?subject=Neu&body=${encodeURIComponent(draft.body)}`);
+  await expect(page.getByText(de.askSender.nothingSent)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("no draft button when KoSIT reported no error", async ({ page }) => {
+  await open(page, example("result-valid"));
+  await expect(page.getByRole("button", { name: de.askSender.button })).toHaveCount(0);
 });
 
 test("the link to an earlier check shows that check, not this one", async ({ page }) => {

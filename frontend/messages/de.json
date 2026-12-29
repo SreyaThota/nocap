@@ -134,6 +134,23 @@
     "no": "Abbrechen",
     "failed": "Das Löschen hat nicht geklappt. Bitte versuchen Sie es noch einmal."
   },
+  "askSender": {
+    "title": "Absender um Korrektur bitten",
+    "intro": "NoCap schreibt Ihnen einen E-Mail-Entwurf an den Absender. Sie lesen und ändern ihn und schicken ihn selbst ab.",
+    "button": "E-Mail-Entwurf erstellen",
+    "loading": "Entwurf wird erstellt …",
+    "subject": "Betreff",
+    "body": "Text",
+    "source": {
+      "template": "Dieser Entwurf ist eine Vorlage aus den gemeldeten Fehlern, nicht von KI geschrieben.",
+      "model": "Diesen Entwurf hat eine KI geschrieben. Bitte prüfen Sie ihn vor dem Absenden."
+    },
+    "copy": "Kopieren",
+    "open": "In meinem E-Mail-Programm öffnen",
+    "copied": "Kopiert.",
+    "nothingSent": "NoCap sendet nichts. Die E-Mail-Adresse des Absenders tragen Sie selbst ein.",
+    "failed": "Der Entwurf konnte nicht erstellt werden. Bitte versuchen Sie es noch einmal."
+  },
   "notFound": {
     "title": "Seite nicht gefunden",
     "back": "Zur Startseite"
