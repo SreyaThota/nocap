@@ -134,6 +134,23 @@
     "no": "Cancel",
     "failed": "Deleting did not work. Please try again."
   },
+  "askSender": {
+    "title": "Ask the sender to fix it",
+    "intro": "NoCap writes you a draft email to the sender. You read it, change it and send it yourself.",
+    "button": "Write a draft email",
+    "loading": "Writing the draft …",
+    "subject": "Subject",
+    "body": "Text",
+    "source": {
+      "template": "This draft is a template built from the reported errors, not written by AI.",
+      "model": "This draft was written by AI. Please check it before you send it."
+    },
+    "copy": "Copy",
+    "open": "Open in my email app",
+    "copied": "Copied.",
+    "nothingSent": "NoCap sends nothing. You add the sender's email address yourself.",
+    "failed": "The draft could not be written. Please try again."
+  },
   "notFound": {
     "title": "Page not found",
     "back": "Back to the start"

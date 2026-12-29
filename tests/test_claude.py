@@ -308,7 +308,7 @@ class SwitchTest(unittest.TestCase):
         ]
         for extra, model in cases:
             with self.subTest(extra=extra):
-                wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", **extra})
+                wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", "NOCAP_USD_PER_EUR": "1.07", **extra})
                 assert isinstance(wrapped, ModelThenReference)  # model first, then the written fallback
                 claude = wrapped.model
                 assert isinstance(claude, ClaudeExplainer)

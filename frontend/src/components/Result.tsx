@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import type { CheckResult, Outcome } from "@/api/client";
 import type { Locale } from "@/i18n/locales";
 
+import { AskSender } from "./AskSender";
 import { DeleteCheck } from "./DeleteCheck";
 import { Evidence } from "./Evidence";
 import { Findings } from "./Findings";
@@ -54,6 +55,8 @@ export function Result({ result }: { result: CheckResult }) {
         )}
       </div>
       <Findings findings={result.findings} />
+      {/* Only when KoSIT reported an error it does not tolerate: the same rule as the API's. */}
+      {result.findings.some((f) => f.severity === "error" && !f.tolerated) && <AskSender id={result.id} />}
       <Hints hints={result.hints} />
       <InvoiceFacts invoice={result.invoice} format={result.format} />
       <Evidence links={result.links} />

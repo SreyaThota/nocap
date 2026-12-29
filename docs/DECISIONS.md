@@ -837,4 +837,67 @@ Chose: when the model fails to explain a rule, do not ask about that rule again 
 asking on every upload. The 10 EUR monthly cap stays the outer limit.
 Because: a rule the model cannot explain would otherwise be paid for on every file that breaks it.
 What we lose: after a short outage of the service, a rule stays unexplained for up to a day.
-Revisit when: not built yet; needed before Phase E. Backlog item P4-01.
+Revisit when: a real month of explanations shows how often a rule fails. Built 29 Dec (Phase F):
+the pause is keyed like the explanation cache, so a new prompt or model version asks again.
+
+## 2026-12-27 — The live site stays behind a login until the legal pages are done
+Chose: a Caddy preview login on every page and every `/v1` call (`NOCAP_SITE_MODE=preview`), with the
+secret check refusing `public` while the privacy or imprint page still has a TODO, over an unlisted
+but open address
+Because: Sreya asked that the site stay non-public until those pages are done, and an unlisted address
+can still be found and used. A check in code cannot be forgotten on launch day.
+What we lose: the phone test needs the login once; the smoke test needs it too (`NOCAP_SMOKE_AUTH`).
+Revisit when: the pages are done and reviewed.
+
+## 2026-12-27 — Backups are signed with curl, not the AWS command-line tool
+Chose: `curl --aws-sigv4` for the four S3 calls the backup needs, over installing the AWS CLI on the
+server or an S3 container image
+Because: Ubuntu 24.04's curl already signs AWS requests, so the server gets no new dependency; a fake
+bucket in the tests checks the real signature, so the scripts are tested without a real bucket.
+What we lose: the scripts speak only the four calls they use; anything else needs the console.
+Revisit when: backups need more than put, list, get and delete.
+
+## 2026-12-27 — One backup at a time, kept 23 hours, and a 1-day lifecycle rule
+Chose: delete backups older than 23 hours after each daily upload, plus a bucket rule that expires
+them after 1 day, over keeping a week of backups
+Because: decision 3 of the Phase E brief: deleted invoices must be gone from backups within 48 hours.
+The lifecycle rule still deletes them if the server stops.
+What we lose: a mistake noticed after a day cannot be undone from a backup.
+Revisit when: the privacy promise changes.
+
+## 2026-12-27 — Rollback by commit, on the same server
+Chose: images tagged with the commit in GHCR; `deploy.sh` keeps the live commit in `.deployed` and starts
+it again if the new one fails any health check or the smoke test, over a second server or blue/green
+Because: one 4 GB server has room for one copy of the stack; a failed deploy costs a minute or two of
+downtime, and a person uploading then sees an error and tries again.
+What we lose: no deploy without a short gap; a migration that is not backward compatible can make the
+old commit fail too (then restore the backup).
+Revisit when: real users arrive, or a deploy gap is noticed.
+
+## 2026-12-29 — The monthly Claude cap counts the worst case before each request
+Chose: before each request the worker books that request's upper bound (all tokens at the dearest
+price, full output, every retry) in one database row per month, and replaces it with the real cost
+when the answer arrives; no room means nothing is sent. Over counting only what has been spent.
+Because: several workers share one cap, and a cap that only counts after the fact can be passed by
+every request in flight at once. Booking the bound first makes 10 EUR a hard limit.
+What we lose: near the end of the budget a request is refused that would have fitted, because its
+bound is far above its real cost (Haiku 5.5: 0.87 USD of bounds for 98 requests, computed offline
+by `nocap.spend.request_cost_bound`; the real cost is not known yet).
+Revisit when: real costs are logged and the bound turns out to waste much of the month's room.
+
+## 2026-12-29 — The cap is in EUR, with an exchange rate set by hand
+Chose: `NOCAP_CLAUDE_CAP_EUR` (default 10) times `NOCAP_USD_PER_EUR`, which has no default; a key
+without it stops the worker from starting. Over a rate fetched online or one written into the code.
+Because: Anthropic bills in USD, the budget was decided in EUR, and an invented or stale rate would
+make the cap a guess. Fetching a rate adds a network dependency to a safety limit.
+What we lose: the rate must be updated by hand.
+Revisit when: the rate moves by more than a few percent.
+
+## 2026-12-29 — The open-weight model in the comparison runs on the laptop
+Chose: the third model is any open-weight model behind an OpenAI-compatible endpoint, run locally
+(e.g. Ollama), reached with the standard library. Over a hosted open-weight API.
+Because: a hosted one needs a sign-up and sends the rule texts to another company; locally it costs
+nothing and nothing leaves the machine.
+What we lose: laptop speed says nothing about server latency; its p50/p95 are not comparable with
+Claude's.
+Revisit when: an open-weight model scores close enough to be a production option.

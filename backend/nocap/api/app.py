@@ -30,7 +30,9 @@ from nocap.api.problems import (
     add_handlers,
     file_too_large,
     not_found,
+    nothing_to_ask,
     result_not_ready,
+    unsupported_language,
     unsupported_type,
 )
 from nocap.checks import (
@@ -218,6 +220,32 @@ def create_app(
                 except Problem:  # KoSIT wrote none of this kind: the PDF carries what there is
                     continue
         return Response(pdf_export(result, reports), media_type="application/pdf", headers=headers)
+
+    @app.post("/v1/checks/{check_id}/correction-request")
+    def draft_correction_request(request: Request, check_id: str, body: dict[str, Any] | None = None) -> Response:
+        """A draft email for the user to send themselves. Reads the stored result only; writes nothing."""
+        from nocap.agent import draft_for, mailto, snapshot_of
+
+        with sessions() as db:
+            row = find(request, check_id, db)
+        result = finished(row)
+        language = (body or {}).get("language", "de")
+        if language not in ("de", "en") or set(body or {}) - {"language"}:
+            raise unsupported_language()
+        if not snapshot_of(row.id, result).problems:
+            raise nothing_to_ask()
+        outcome, shown = draft_for(row.id, result, language)
+        logs.event("correction_draft", source=outcome.source, reason=outcome.reason, rules=len(shown.cited_rules))
+        return JSONResponse(
+            {
+                "language": language,
+                "subject": shown.subject,
+                "body": shown.body,
+                "mailto": mailto(shown),
+                "source": outcome.source,
+                "cited_rules": list(shown.cited_rules),
+            }
+        )
 
     return app
 

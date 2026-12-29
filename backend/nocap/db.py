@@ -1,4 +1,4 @@
-"""The one table the API and the worker share, and `python -m nocap.db`, which creates it.
+"""The tables the API and the worker share, and `python -m nocap.db`, which creates them.
 
 `checks` has one row per upload. It is the history the user reads and also the job queue the worker
 takes from (docs/DECISIONS.md, 2026-12-10). PostgreSQL in Docker Compose, SQLite in the quick tests;
@@ -21,7 +21,7 @@ from typing import Any, TextIO
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import JSON, DateTime, Dialect, Engine, Index, Integer, String, TypeDecorator, create_engine
+from sqlalchemy import JSON, BigInteger, DateTime, Dialect, Engine, Index, Integer, String, TypeDecorator, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.pool import NullPool
 
@@ -79,6 +79,24 @@ class CheckRow(Base):
     invoice_key: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     claimed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     attempts: Mapped[int] = mapped_column(Integer)
+
+
+class ClaudeSpendRow(Base):
+    """What Claude cost this month, in micro-USD, reservations included (nocap.spend.DbBudget)."""
+
+    __tablename__ = "claude_spend"
+
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)  # "2027-01", UTC
+    micro_usd: Mapped[int] = mapped_column(BigInteger)
+
+
+class ExplainPauseRow(Base):
+    """A rule the model failed to explain: not asked again until `until` (P4-01, nocap.spend)."""
+
+    __tablename__ = "explain_pauses"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256, no rule input
+    until: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
 def sqlalchemy_url(url: str) -> str:

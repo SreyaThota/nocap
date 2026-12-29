@@ -18,6 +18,10 @@ What happens per error, and why:
      more, then given up.
    - A refusal, a 4xx (bad key, unknown model) or retries running out → `unavailable` at once, and
      the UI shows KoSIT's own message.
+   - Limits (nocap.spend), both optional here and both set by the worker: a monthly `budget` gets
+     each request's upper bound reserved before it is sent (no room → outcome "capped", nothing
+     sent); `pauses` (P4-01) keeps a rule that just failed from being asked again for 24 hours
+     (outcome "paused", nothing sent). A capped request does not pause the rule: it never failed.
 4. The model writes text; it never decides anything. `status` is set here, after the checks, and
    the verdict is KoSIT's (nocap.result copies it before any explanation exists).
 
@@ -32,6 +36,7 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Literal
 
 import anthropic
@@ -40,10 +45,12 @@ from anthropic.types import Message
 from pydantic import ValidationError
 
 from nocap.cache import ExplanationCache, cache_key
+from nocap.costs import cost_usd
 from nocap.explanation import Explanation, ExplanationDraft, output_schema
 from nocap.guards import check
 from nocap.kosit import Finding
 from nocap.prompt import PROMPT_VERSION, SYSTEM_PROMPT, PromptInput, prompt_input, user_message
+from nocap.spend import MICRO, Budget, Pauses, Reservation, request_cost_bound
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 TIMEOUT_S = 30.0  # per attempt; an explanation is ~1k tokens out, far below this
@@ -53,7 +60,9 @@ EFFORT = "low"  # a short, grounded text: depth doesn't buy quality here, it buy
 ATTEMPTS = 2  # invalid or rejected output → one more try, then `unavailable`
 
 # "cached": served by the explanation cache, no request made (attempt 0, no tokens).
-Outcome = Literal["cached", "ready", "invalid_output", "rejected", "refused", "api_error"]
+# "capped": the monthly budget had no room for this request; "paused": the rule failed in the last
+# 24 hours (P4-01). Neither sends anything (no tokens, cost 0).
+Outcome = Literal["cached", "ready", "invalid_output", "rejected", "refused", "api_error", "capped", "paused"]
 
 # The one SDK method we use (`client.messages.create`). Tests pass a fake with the same shape.
 Create = Callable[..., Message]
@@ -88,11 +97,15 @@ class ClaudeExplainer:
         model: str = DEFAULT_MODEL,
         on_call: Callable[[CallRecord], None] | None = None,
         cache: ExplanationCache | None = None,
+        budget: Budget | None = None,
+        pauses: Pauses | None = None,
     ) -> None:
         self._create = create
         self.model = model
         self._on_call = on_call or (lambda record: None)
         self.cache = cache
+        self.budget = budget
+        self.pauses = pauses
 
     @classmethod
     def from_key(
@@ -103,6 +116,8 @@ class ClaudeExplainer:
         cache: ExplanationCache | None = None,
         on_call: Callable[[CallRecord], None] | None = None,
         http_client: httpx2.Client | None = None,
+        budget: Budget | None = None,
+        pauses: Pauses | None = None,
     ) -> ClaudeExplainer:
         """The real client. `http_client` only for tests (a mock transport: no network)."""
         # The key is passed explicitly: the SDK would otherwise also look for other credentials on
@@ -110,7 +125,7 @@ class ClaudeExplainer:
         client = anthropic.Anthropic(
             api_key=api_key, timeout=TIMEOUT_S, max_retries=MAX_RETRIES, http_client=http_client
         )
-        return cls(client.messages.create, model=model, cache=cache, on_call=on_call)
+        return cls(client.messages.create, model=model, cache=cache, on_call=on_call, budget=budget, pauses=pauses)
 
     def explain(self, finding: Finding) -> Explanation:
         item = prompt_input(finding)
@@ -120,32 +135,53 @@ class ClaudeExplainer:
         if cached is not None:
             self._record(finding, 0, "cached", started)
             return cached
-        explanation = self._ask(finding, item)
+        if self.pauses is not None and self.pauses.paused(key):
+            self._record(finding, 0, "paused", started)
+            return Explanation.unavailable()
+        explanation, last = self._ask(finding, item)
         if self.cache:
             self.cache.put(key, item, self.model, explanation)  # stores `ready` only
+        if explanation.status != "ready" and last != "capped" and self.pauses is not None:
+            self.pauses.pause(key)
         return explanation
 
-    def _ask(self, finding: Finding, item: PromptInput) -> Explanation:
+    def _ask(self, finding: Finding, item: PromptInput) -> tuple[Explanation, Outcome]:
+        """The explanation, and the outcome of the last attempt (to tell a failure from the cap)."""
         params = self.request(finding)
+        last: Outcome = "invalid_output"
         for attempt in range(1, ATTEMPTS + 1):
             started = time.monotonic()
+            reservation = None
+            if self.budget is not None:
+                bound = request_cost_bound(params, self.model, max_tokens=MAX_TOKENS, attempts=1 + MAX_RETRIES)
+                reservation = None if bound is None else self.budget.reserve(bound)
+                if reservation is None:
+                    self._record(finding, attempt, "capped", started)
+                    return Explanation.unavailable(), "capped"
+            record: CallRecord | None = None
             try:
-                response = self._create(**params)
-            except anthropic.AnthropicError as exc:  # the SDK has already retried what is worth retrying
-                self._record(finding, attempt, "api_error", started, error=type(exc).__name__)
-                return Explanation.unavailable()
-            if response.stop_reason == "refusal":
-                self._record(finding, attempt, "refused", started, response)
-                return Explanation.unavailable()
-            draft = parse_draft(response)
-            if draft is None:
-                self._record(finding, attempt, "invalid_output", started, response)
-                continue
-            rejected = check(draft, item)
-            self._record(finding, attempt, "rejected" if rejected else "ready", started, response, rejected=rejected)
-            if not rejected:
-                return draft.ready()
-        return Explanation.unavailable()
+                try:
+                    response = self._create(**params)
+                except anthropic.AnthropicError as exc:  # the SDK has already retried what is worth retrying
+                    record = self._record(finding, attempt, "api_error", started, error=type(exc).__name__)
+                    return Explanation.unavailable(), "api_error"
+                if response.stop_reason == "refusal":
+                    record = self._record(finding, attempt, "refused", started, response)
+                    return Explanation.unavailable(), "refused"
+                draft = parse_draft(response)
+                if draft is None:
+                    record = self._record(finding, attempt, "invalid_output", started, response)
+                    last = "invalid_output"
+                    continue
+                rejected = check(draft, item)
+                last = "rejected" if rejected else "ready"
+                record = self._record(finding, attempt, last, started, response, rejected=rejected)
+                if not rejected:
+                    return draft.ready(), "ready"
+            finally:
+                if reservation is not None and self.budget is not None:
+                    self.budget.settle(reservation, _spent(record, reservation))
+        return Explanation.unavailable(), last
 
     def request(self, finding: Finding) -> dict[str, Any]:
         """The request body for one finding. Same finding → same bytes (and the same cache prefix)."""
@@ -160,24 +196,31 @@ class ClaudeExplainer:
         response: Message | None = None,
         error: str | None = None,
         rejected: tuple[str, ...] = (),
-    ) -> None:
+    ) -> CallRecord:
         usage = response.usage if response is not None else None
-        self._on_call(
-            CallRecord(
-                model=self.model,
-                prompt_version=PROMPT_VERSION,
-                rule_id=finding.rule_id,
-                attempt=attempt,
-                outcome=outcome,
-                ms=round((time.monotonic() - started) * 1000),
-                input_tokens=usage.input_tokens if usage else None,
-                output_tokens=usage.output_tokens if usage else None,
-                cache_read_tokens=usage.cache_read_input_tokens if usage else None,
-                cache_write_tokens=usage.cache_creation_input_tokens if usage else None,
-                error=error,
-                rejected=rejected,
-            )
+        record = CallRecord(
+            model=self.model,
+            prompt_version=PROMPT_VERSION,
+            rule_id=finding.rule_id,
+            attempt=attempt,
+            outcome=outcome,
+            ms=round((time.monotonic() - started) * 1000),
+            input_tokens=usage.input_tokens if usage else None,
+            output_tokens=usage.output_tokens if usage else None,
+            cache_read_tokens=usage.cache_read_input_tokens if usage else None,
+            cache_write_tokens=usage.cache_creation_input_tokens if usage else None,
+            error=error,
+            rejected=rejected,
         )
+        self._on_call(record)
+        return record
+
+
+def _spent(record: CallRecord | None, reservation: Reservation) -> Decimal:
+    """What a finished request really cost, for the budget: the logged cost when it is known, else
+    the reserved bound (an error with no usage, an exception in between). Never less than known."""
+    cost = cost_usd(record) if record is not None else None
+    return cost if cost is not None else Decimal(reservation.micro_usd) / MICRO
 
 
 def request_body(item: PromptInput, model: str) -> dict[str, Any]:

@@ -192,7 +192,8 @@ jobs:
 
       - name: Validate production Compose configuration (no containers started)
         run: |
-          POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)" NOCAP_DOMAIN=nocap.example NOCAP_PREVIEW_USER=ci-check \
+            NOCAP_PREVIEW_HASH='$2a$14$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' \
             sh scripts/production-compose.sh config --quiet
 
       # The ZUGFeRD samples are downloaded, not committed (no licence to redistribute).
@@ -268,6 +269,10 @@ jobs:
 
       - name: Smoke test (a real KoSIT accept and reject)
         run: sh scripts/smoke.sh
+
+      # Invoice values carry a random marker; no container's log may contain it (SECURITY.md).
+      - name: No invoice content in any log
+        run: sh scripts/log-leak-check.sh
 
       - name: Container logs
         if: failure()

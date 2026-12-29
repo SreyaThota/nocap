@@ -13,3 +13,4 @@ export type CheckResult = Schemas["CheckResult"];
 export type Finding = Schemas["Finding"];
 export type Hint = Schemas["Hint"];
 export type Outcome = Schemas["Outcome"];
+export type CorrectionDraft = Schemas["CorrectionDraft"];

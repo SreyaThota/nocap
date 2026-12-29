@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -31,8 +32,24 @@ if TYPE_CHECKING:  # only for types: the cost report must not load the SDK
     from nocap.claude import CallRecord
 
 PRICE_SOURCE = "https://platform.claude.com/docs/en/about-claude/pricing"
-PRICES_READ_ON = "2026-11-30"
+PRICES_READ_ON = "2026-12-29"
 MTOK = Decimal(1_000_000)
+
+# The most a request can cost, known before it is sent (the eval's recording bound and the worker's
+# monthly cap, nocap.spend). Not a measurement: every step rounds up. Tokens can't be counted
+# without the API (the token-count endpoint needs a key), so:
+# - prompt tokens ≤ UTF-8 bytes of the request body as JSON (a token is at least one byte; the JSON
+#   adds keys, quotes and escapes on top), plus FRAMING_TOKENS for what Anthropic adds that we can't
+#   see (message framing, the instructions for the output schema). That allowance is an assumption.
+# - every prompt token is priced as a cache write, the dearest input price;
+# - every request writes MAX_TOKENS of output, and every case uses all 1 + MAX_RETRIES requests
+#   (record keeps the first answer, so production's second attempt never happens here).
+FRAMING_TOKENS = 2_000
+
+
+def prompt_token_bound(body: Mapping[str, Any]) -> int:
+    return len(json.dumps(body, ensure_ascii=False).encode("utf-8")) + FRAMING_TOKENS
+
 
 logger = logging.getLogger("nocap.calls")
 
@@ -60,6 +77,9 @@ PRICES: dict[str, list[tuple[int | None, Price]]] = {
         (None, _usd("0.50", "0.625", "0.05", "2.50")),
     ],
     "claude-opus-5-5": [(None, _usd("4", "5", "0.20", "20"))],
+    # Phase F model comparison: the frontier model and the middle one (added 2026-12-29).
+    "claude-opus-5-6": [(None, _usd("4", "5", "0.20", "20"))],
+    "claude-sonnet-5-6": [(None, _usd("2", "2.50", "0.10", "10"))],
 }
 
 
@@ -67,13 +87,18 @@ PRICES: dict[str, list[tuple[int | None, Price]]] = {
 # with no error (both cache token counts 0). Copied by hand from CACHE_SOURCE ("Cache limitations")
 # on CACHE_READ_ON; docs/AI.md compares it with the system prompt's size.
 CACHE_SOURCE = "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
-CACHE_READ_ON = "2026-12-02"
-CACHE_MIN_TOKENS: dict[str, int] = {"claude-haiku-5-5": 512, "claude-opus-5-5": 512}
+CACHE_READ_ON = "2026-12-29"
+CACHE_MIN_TOKENS: dict[str, int] = {
+    "claude-haiku-5-5": 512,
+    "claude-opus-5-5": 512,
+    "claude-opus-5-6": 512,
+    "claude-sonnet-5-6": 512,
+}
 
 
 def cost_usd(record: CallRecord) -> Decimal | None:
     """What one request cost, or None when we can't know (unknown model, no usage on an error)."""
-    if record.outcome == "cached":
+    if record.outcome in ("cached", "capped", "paused"):  # nothing was sent
         return Decimal(0)
     tiers = PRICES.get(record.model)
     tokens = (record.input_tokens, record.cache_write_tokens, record.cache_read_tokens, record.output_tokens)

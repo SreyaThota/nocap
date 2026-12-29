@@ -8,6 +8,8 @@
 *.pem
 *.key
 data/private/
+.deployed
+.deployed.previous
 
 # --- Python ---
 __pycache__/
@@ -42,3 +44,6 @@ test-results/
 Thumbs.db
 .idea/
 .vscode/
+
+# Model comparison runs and hand-score sheets (docs/COMPARE_RUN.md): kept local unless Sreya decides
+data/compare*
