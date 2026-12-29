@@ -31,7 +31,7 @@ if TYPE_CHECKING:  # only for types: the cost report must not load the SDK
     from nocap.claude import CallRecord
 
 PRICE_SOURCE = "https://platform.claude.com/docs/en/about-claude/pricing"
-PRICES_READ_ON = "2026-11-30"
+PRICES_READ_ON = "2026-12-29"
 MTOK = Decimal(1_000_000)
 
 logger = logging.getLogger("nocap.calls")
@@ -60,6 +60,9 @@ PRICES: dict[str, list[tuple[int | None, Price]]] = {
         (None, _usd("0.50", "0.625", "0.05", "2.50")),
     ],
     "claude-opus-5-5": [(None, _usd("4", "5", "0.20", "20"))],
+    # Phase F model comparison: the frontier model and the middle one (added 2026-12-29).
+    "claude-opus-5-6": [(None, _usd("4", "5", "0.20", "20"))],
+    "claude-sonnet-5-6": [(None, _usd("2", "2.50", "0.10", "10"))],
 }
 
 
