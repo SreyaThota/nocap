@@ -41,6 +41,7 @@ HELP = {
     "nocap.db": [["--help"], ["-h"]],
     "nocap.worker": [["--help"], ["-h"]],
     "nocap.compare": [["--help"], ["-h"]],
+    "nocap.agent": [["--help"], ["-h"]],
 }
 
 USAGE_ERRORS = {
@@ -69,6 +70,7 @@ USAGE_ERRORS = {
         ["report", f"{GONE}/run.jsonl"],
         ["judge", "--real", "--max-usd", "1", f"{GONE}/run.jsonl"],
     ],
+    "nocap.agent": [[], ["--nope", "x.json"], ["send", "x.json"], ["trace", f"{GONE}/r.json"], ["sheet", f"{GONE}/s.md"]],
 }
 
 
