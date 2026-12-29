@@ -192,7 +192,7 @@ jobs:
 
       - name: Validate production Compose configuration (no containers started)
         run: |
-          POSTGRES_PASSWORD="$(openssl rand -hex 24)" NOCAP_DOMAIN=nocap.example NOCAP_PREVIEW_USER=ci \
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)" NOCAP_DOMAIN=nocap.example NOCAP_PREVIEW_USER=ci-check \
             NOCAP_PREVIEW_HASH='$2a$14$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' \
             sh scripts/production-compose.sh config --quiet
 
