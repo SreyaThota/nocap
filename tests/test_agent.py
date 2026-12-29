@@ -247,7 +247,7 @@ class TemplateTest(unittest.TestCase):
         for snap in snapshots:
             for language in ("de", "en"):
                 with self.subTest(snap.check_id, language=language):
-                    self.assertEqual(check_draft(template_draft(snap, language), snap, language), [])  # type: ignore[arg-type]  # a literal
+                    self.assertEqual(check_draft(template_draft(snap, language), snap, language), [])
 
     def test_render_fills_values_and_marks_gaps(self) -> None:
         shown = render(template_draft(SNAP, "de"), SNAP, "de")
