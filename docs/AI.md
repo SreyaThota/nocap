@@ -152,8 +152,8 @@ Short answer: **expected to, not yet seen.** Only the first real call can prove 
 - The request has no tools, so the part that can be cached is the system prompt alone: the cache
   marker sits on it, and the user message (the one finding) comes after.
   [`backend/nocap/claude.py`](../backend/nocap/claude.py) (`request_body`)
-- Anthropic caches a prefix only from a minimum length: **512 tokens** for both Haiku 5.5 and Opus
-  5.5 (prompt caching page, "Cache limitations", read on 2026-12-02). A shorter prefix is sent
+- Anthropic caches a prefix only from a minimum length: **512 tokens** for Haiku 5.5, Opus
+  5.5, Opus 5.6 and Sonnet 5.6 (prompt caching page, "Cache limitations", read on 2026-12-29). A shorter prefix is sent
   without caching and without an error. [`backend/nocap/costs.py`](../backend/nocap/costs.py)
   (`CACHE_MIN_TOKENS`, `CACHE_SOURCE`, `CACHE_READ_ON`)
 - Our system prompt is **3,587 bytes, 604 words**. Tokens can't be counted without a key (the

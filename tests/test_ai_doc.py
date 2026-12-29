@@ -115,7 +115,7 @@ class AiDocTest(unittest.TestCase):
         # Section 8: the minimum is pinned to the docs page on its date; every other number is
         # recomputed from the code and the price table, so a longer prompt or a new price fails here.
         self.assertEqual(costs.CACHE_SOURCE, "https://platform.claude.com/docs/en/build-with-claude/prompt-caching")
-        self.assertEqual(costs.CACHE_READ_ON, "2026-12-02")
+        self.assertEqual(costs.CACHE_READ_ON, "2026-12-29")
         self.assertEqual(costs.CACHE_MIN_TOKENS, {"claude-haiku-5-5": 512, "claude-opus-5-5": 512})
         self.assertEqual(set(costs.CACHE_MIN_TOKENS), set(costs.PRICES))
 
