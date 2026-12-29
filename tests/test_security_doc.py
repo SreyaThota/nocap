@@ -85,9 +85,10 @@ class SecurityDocTest(unittest.TestCase):
         self.assertIn("self.assertEqual(len(self.invoices), 86 + 57)", official)
 
     def test_ci_never_gets_a_key(self) -> None:
-        # No workflow sees the Claude key or an AWS key. Only the deploy workflow uses secrets, and only
-        # these: the server's address, the deploy SSH key and host key, and GitHub's own token.
-        allowed = {"deploy.yml": {"DEPLOY_HOST", "DEPLOY_SSH_KEY", "DEPLOY_KNOWN_HOSTS", "GITHUB_TOKEN"}}
+        # No workflow sees the Claude key or an AWS key. Only the deploy and monitor workflows use
+        # secrets, and only these: the server's address, the deploy SSH key and host key, GitHub's token.
+        server = {"DEPLOY_HOST", "DEPLOY_SSH_KEY", "DEPLOY_KNOWN_HOSTS", "GITHUB_TOKEN"}
+        allowed = {"deploy.yml": server, "monitor.yml": server}
         for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):
             text = workflow.read_text(encoding="utf-8")
             with self.subTest(workflow.name):

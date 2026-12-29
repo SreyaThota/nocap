@@ -132,6 +132,32 @@ class ProductionComposeTest(unittest.TestCase):
         self.assertNotIn("up ", command)
 
 
+class MonitorWorkflowTest(unittest.TestCase):
+    path = ROOT / ".github" / "workflows" / "monitor.yml"
+    workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=ComposeLoader)
+    text = path.read_text(encoding="utf-8")
+
+    def test_daily_or_by_hand_and_inert_without_the_secrets(self) -> None:
+        self.assertEqual(set(self.workflow[True]), {"schedule", "workflow_dispatch"})
+        self.assertIn("Monitor skipped", self.text)
+        steps = self.workflow["jobs"]["health"]["steps"]
+        later = [step for step in steps if step.get("if") not in (None, "always()")]
+        self.assertTrue(later)
+        self.assertTrue(all(step["if"] == "steps.health.outputs.go == 'true'" for step in later))
+
+    def test_runs_the_health_script_and_prunes_only_when_told(self) -> None:
+        self.assertIn("sh scripts/server-health.sh", self.text)
+        self.assertIn('if [ "$MODE" = apply ]; then apply=--apply; fi', self.text)
+        self.assertIn('--protect "$LIVE" --protect "$PREVIOUS"', self.text)
+
+    def test_least_privilege_and_its_own_concurrency_group(self) -> None:
+        self.assertEqual(self.workflow["permissions"], {})
+        self.assertEqual(self.workflow["jobs"]["health"]["permissions"], {"packages": "write"})
+        self.assertEqual(self.workflow["concurrency"]["group"], "monitor")
+        self.assertIn("StrictHostKeyChecking=yes", self.text)
+        self.assertNotIn("AWS_", self.text)
+
+
 class DeployWorkflowTest(unittest.TestCase):
     workflow = yaml.load(
         (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8"), Loader=ComposeLoader

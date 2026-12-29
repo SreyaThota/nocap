@@ -100,9 +100,10 @@ else spends money with it.
   message (a message may echo the request). [`backend/nocap/costs.py`](../backend/nocap/costs.py)
   (`call_line`)
 - CI has no key: the workflow passes no secret, and every test runs against a fake API.
-  [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). The deploy workflow has only the
-  server's address, the deploy SSH key and host key, and GitHub's own token; no Claude or AWS key
-  ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)).
+  [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). The deploy and monitor workflows have
+  only the server's address, the deploy SSH key and host key, and GitHub's own token; no Claude or
+  AWS key ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml),
+  [`.github/workflows/monitor.yml`](../.github/workflows/monitor.yml)).
 - The CI `secrets` job runs gitleaks over every commit in the history, so a key that was committed
   and deleted again still fails CI. It knows the formats of common keys and tokens (an Anthropic
   key among them) plus a high-entropy rule; it does not find a password in plain words, content that
