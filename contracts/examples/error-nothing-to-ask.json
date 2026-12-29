@@ -1,0 +1,7 @@
+{
+  "type": "https://nocap.example/problems/nothing-to-ask",
+  "title": "Nothing to ask the sender about",
+  "status": 409,
+  "detail": "KoSIT reported no error to ask the sender about.",
+  "code": "nothing_to_ask"
+}

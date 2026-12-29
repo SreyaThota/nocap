@@ -1,0 +1,5 @@
+# Public: anyone with the link. Only allowed once the privacy and imprint pages have no TODO left.
+{$NOCAP_DOMAIN} {
+	import common
+	reverse_proxy web:3000
+}

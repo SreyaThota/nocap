@@ -111,6 +111,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/checks/{check_id}/correction-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: components["parameters"]["CheckId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft an email asking the sender for a corrected e-invoice
+         * @description Only for a check with errors KoSIT did not tolerate. Returns a draft the user edits, copies or opens in their own mail program; NoCap sends nothing. The draft names only errors KoSIT reported. `source` is `template` when no model wrote it (API off, or the model's draft failed a check), `model` when the model's draft passed every check. Invoice values are filled in by the server; the model never sees them.
+         */
+        post: operations["draftCorrectionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -126,6 +148,25 @@ export interface components {
          */
         Money: string;
         CheckLink: string;
+        CorrectionRequest: {
+            /**
+             * @default de
+             * @enum {string}
+             */
+            language: "de" | "en";
+        };
+        CorrectionDraft: {
+            /** @enum {string} */
+            language: "de" | "en";
+            subject: string;
+            body: string;
+            /** @description A mailto link with subject and body and no address; the user adds the sender's. */
+            mailto: string;
+            /** @enum {string} */
+            source: "model" | "template";
+            /** @description The rule ids the draft names; always every error KoSIT reported and nothing else. */
+            cited_rules: string[];
+        };
         /** @description RFC 9457 problem details. `code` is stable; `title` and `detail` are for people. */
         Problem: {
             /** Format: uri */
@@ -134,7 +175,7 @@ export interface components {
             status: number;
             detail: string;
             /** @enum {string} */
-            code: "file_too_large" | "unsupported_type" | "rate_limited" | "not_found" | "result_not_ready" | "validator_unavailable";
+            code: "file_too_large" | "unsupported_type" | "rate_limited" | "not_found" | "result_not_ready" | "validator_unavailable" | "nothing_to_ask" | "unsupported_language";
         };
         FileTooLargeProblem: components["schemas"]["Problem"] & {
             /** @constant */
@@ -636,6 +677,51 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["ResultNotReady"];
+        };
+    };
+    draftCorrectionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: components["parameters"]["CheckId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionDraft"];
+                };
+            };
+            /** @description The body asks for a language other than de or en, or has other fields. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description The check is still running, failed, or has no error to ask the sender about. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
 }

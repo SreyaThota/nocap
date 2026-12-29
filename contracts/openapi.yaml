@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NoCap API
-  version: 0.1.6
+  version: 0.1.7
   summary: Check a received e-invoice (XRechnung or ZUGFeRD) against the official KoSIT validator.
   description: >
     v0.1 is receiving only: upload one file, follow the check step by step, read the result,
@@ -275,6 +275,58 @@ paths:
         "409":
           $ref: "#/components/responses/ResultNotReady"
 
+  /v1/checks/{check_id}/correction-request:
+    parameters:
+      - $ref: "#/components/parameters/CheckId"
+    post:
+      tags: [evidence]
+      operationId: draftCorrectionRequest
+      summary: Draft an email asking the sender for a corrected e-invoice
+      description: >
+        Only for a check with errors KoSIT did not tolerate. Returns a draft the user edits, copies or
+        opens in their own mail program; NoCap sends nothing. The draft names only errors KoSIT
+        reported. `source` is `template` when no model wrote it (API off, or the model's draft failed a
+        check), `model` when the model's draft passed every check. Invoice values are filled in by the
+        server; the model never sees them.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectionRequest"
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrectionDraft"
+              examples:
+                template:
+                  externalValue: examples/correction-draft.json
+        "400":
+          description: The body asks for a language other than de or en, or has other fields.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unsupported_language:
+                  externalValue: examples/error-unsupported-language.json
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The check is still running, failed, or has no error to ask the sender about.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                result_not_ready:
+                  externalValue: examples/error-result-not-ready.json
+                nothing_to_ask:
+                  externalValue: examples/error-nothing-to-ask.json
+
 components:
   securitySchemes:
     session:
@@ -364,6 +416,37 @@ components:
       type: string
       pattern: "^/v1/checks/[0-9a-f-]{36}(/.*)?$"
 
+    CorrectionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        language:
+          type: string
+          enum: [de, en]
+          default: de
+    CorrectionDraft:
+      type: object
+      additionalProperties: false
+      required: [language, subject, body, mailto, source, cited_rules]
+      properties:
+        language:
+          type: string
+          enum: [de, en]
+        subject:
+          type: string
+        body:
+          type: string
+        mailto:
+          type: string
+          description: A mailto link with subject and body and no address; the user adds the sender's.
+        source:
+          type: string
+          enum: [model, template]
+        cited_rules:
+          type: array
+          description: The rule ids the draft names; always every error KoSIT reported and nothing else.
+          items:
+            type: string
     Problem:
       type: object
       description: RFC 9457 problem details. `code` is stable; `title` and `detail` are for people.
@@ -389,6 +472,8 @@ components:
             - not_found
             - result_not_ready
             - validator_unavailable
+            - nothing_to_ask
+            - unsupported_language
 
     FileTooLargeProblem:
       allOf:

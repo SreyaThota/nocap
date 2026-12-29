@@ -85,11 +85,17 @@ class SecurityDocTest(unittest.TestCase):
         self.assertIn("self.assertEqual(len(self.invoices), 86 + 57)", official)
 
     def test_ci_never_gets_a_key(self) -> None:
+        # No workflow sees the Claude key or an AWS key. Only the deploy and monitor workflows use
+        # secrets, and only these: the server's address, the deploy SSH key and host key, GitHub's token.
+        server = {"DEPLOY_HOST", "DEPLOY_SSH_KEY", "DEPLOY_KNOWN_HOSTS", "GITHUB_TOKEN"}
+        allowed = {"deploy.yml": server, "monitor.yml": server}
         for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):
             text = workflow.read_text(encoding="utf-8")
             with self.subTest(workflow.name):
-                self.assertNotIn("secrets.", text)
+                used = set(re.findall(r"secrets\.([A-Z_]+)", text))
+                self.assertLessEqual(used, allowed.get(workflow.name, set()))
                 self.assertNotIn("ANTHROPIC_", text)
+                self.assertNotIn("AWS_", text)
 
     def test_the_disclaimer_stays(self) -> None:
         self.assertIn("It is not tax advice and not an archive", TEXT)

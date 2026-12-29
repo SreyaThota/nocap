@@ -1,4 +1,39 @@
-# Correction-agent scaffold (Phase G)
+# Correction-request agent (Phase G)
+
+**Built 29 Dec 2026 with a fake model only. No real model has written a draft.**
+
+When KoSIT rejects an invoice, the user has to get the sender to send a corrected one. NoCap drafts
+that email; the user edits it, copies it or opens it in their own mail program. **NoCap sends
+nothing**: there is no mail code, and no tool can write or send (tests/test_agent.py,
+`NoWriteNoSendTest`).
+
+- Code: [`backend/nocap/agent.py`](../backend/nocap/agent.py). API:
+  `POST /v1/checks/{id}/correction-request` (contracts/openapi.yaml 0.1.7). UI: the "Absender um
+  Korrektur bitten" box on a result with errors (`frontend/src/components/AskSender.tsx`).
+- Tools (read-only, short answers): `get_findings`, `get_rule_text`, `get_invoice_fields`,
+  `get_sender`. Invoice facts come back as placeholders (`{{invoice_number}}`); the server fills them
+  in after the checks, so no invoice value ever reaches a model.
+- Limits: at most 8 tool calls and 4 model rounds per draft, and at most 0.05 USD per draft counted
+  as the worst case before each call (Opus 5.6 does not fit, Haiku 5.5 does). Older rounds are
+  summarized, one line per tool call; each call logs `agent_call` with its context size in bytes,
+  tokens, tool names, time and cost, never text.
+- Checks on a draft: it names every error KoSIT reported and no other rule id; only the four
+  placeholders; German drafts use "Sie" and never "du". A draft that fails gets replaced by the
+  template, with the reason.
+- The template: the same email built from the findings and the official rule texts, no model. It is
+  what the API returns today (`source: template`): the API does not use a model at all yet.
+  Switching the model on for users needs the monthly cap (nocap.spend) wired into the agent and
+  Sreya's decision.
+- Trace view, for Sreya, not for users: `python -m nocap.agent trace RESULT.json` (from `backend/`)
+  runs the fake model on a stored result and prints each model round and tool call with its input,
+  a short output, tokens, context size and time.
+- Review: [AGENT_REVIEW.md](AGENT_REVIEW.md), 20 drafts for 20 broken files, boxes for correct,
+  complete, polite, would send as-is. Not scored yet.
+
+The rest of this page describes the older proposal scaffold (`backend/nocap/correction.py`), which
+proposes edits to a copy of the invoice. It is separate from the email agent and unchanged.
+
+# Correction-agent scaffold (proposals for an invoice copy)
 
 This is a deterministic backend scaffold for proposing changes to an invoice copy. It is not an
 agent that edits uploads: there is no model call, API key, external request, XML serializer, or

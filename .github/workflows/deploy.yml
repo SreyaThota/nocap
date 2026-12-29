@@ -1,0 +1,133 @@
+# Deploys main to the one server (docs/DEPLOY.md) after CI passed on a push to main, which is what a
+# merged pull request is. By hand (Actions tab, "Run workflow") it deploys a commit of main you name:
+# that is the rollback to an older commit.
+#
+# It does nothing until the three secrets exist (DEPLOY_HOST, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS):
+# the `ready` job then ends green with a note, and no image is built.
+#
+# No AWS key is here. GitHub's own short-lived token pushes the images to GitHub's registry (GHCR)
+# and, sent over SSH on standard input, lets the server pull them; it expires when the job ends.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Full commit id of main to deploy (an older one rolls back)"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false # never stop a deploy halfway; the next one waits
+
+jobs:
+  ready:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+      commit: ${{ steps.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || inputs.commit }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KNOWN" ]; then
+            echo "::notice::Deploy skipped: DEPLOY_HOST, DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS are not all set (docs/DEPLOY.md)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s' "$COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Not a full commit id: $COMMIT"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+            echo "::error::$COMMIT is not on main; only commits of main are deployed."
+            exit 1
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: ready
+    if: needs.ready.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMMIT: ${{ needs.ready.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.ready.outputs.commit }}
+          persist-credentials: false
+      - name: Build and push the images of this commit (skipped if they exist, as on a rollback)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nocap"
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for part in backend:backend web:frontend validator:validator; do
+            name=${part%%:*}; dir=${part#*:}
+            image="$prefix-$name:$COMMIT"
+            if docker manifest inspect "$image" >/dev/null 2>&1; then
+              echo "$image exists"
+              continue
+            fi
+            docker build --pull -t "$image" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$COMMIT" "$dir"
+            docker push -q "$image"
+          done
+          docker logout ghcr.io
+
+  deploy:
+    needs: [ready, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      packages: read
+    env:
+      COMMIT: ${{ needs.ready.outputs.commit }}
+    steps:
+      - name: Deploy over SSH (scripts/deploy.sh rolls back to the live commit if this one fails)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          # The registry token goes over standard input only: never in the command line or a log.
+          printf '%s' "$TOKEN" | ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "deploy@$HOST" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin >/dev/null \
+              && cd nocap && git fetch -q origin && sh scripts/deploy.sh $COMMIT; status=\$?; \
+              docker logout ghcr.io >/dev/null; exit \$status"
+      - name: Forget the key
+        if: always()
+        run: rm -f ~/.ssh/deploy

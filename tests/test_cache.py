@@ -201,7 +201,7 @@ class ExplainerTest(Store):
 
 class SwitchTest(unittest.TestCase):
     def test_claude_gets_the_cache_from_env(self) -> None:
-        on = {"ANTHROPIC_API_KEY": "sk-test-key"}
+        on = {"ANTHROPIC_API_KEY": "sk-test-key", "NOCAP_USD_PER_EUR": "1.07"}
         cases = [
             ({}, DEFAULT_PATH),
             ({"NOCAP_EXPLANATION_CACHE": " "}, DEFAULT_PATH),

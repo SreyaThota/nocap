@@ -72,6 +72,9 @@ files = [
     "../data/broken/generate.py",
     "../data/samples/zugferd/fetch.py",
     "../scripts/check_production_secrets.py",
+    "../scripts/ghcr_prune.py",
+    "../ml/dataset.py",
+    "../ml/train.py",
     "../tests",
 ]
 # Empty since P2-74: every test module is type-clean (P2-64 started tests/ with 212 strict errors).
