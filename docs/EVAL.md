@@ -417,3 +417,51 @@ placeholders only, "Sie") pass for both languages on every broken file with erro
 |---|---|---|---|---|---|
 | — | template (fake model) | not scored | | | |
 | — | a real model | not run | | | |
+
+## 4. Upload classifier (Phase H)
+
+**Question:** can a small learned model tell what kind of file was uploaded better than the rules
+in `nocap.formats`?
+
+**Answer (2026-12-29): no, not where the rules decide.** Logistic regression has the higher macro-F1 (0.915 against 0.801), and all of that
+difference comes from one class. The learned models only win on telling a
+PDF that is not an invoice from a PDF invoice without XML, which the rules do not try (they never
+read the PDF picture), and that win rests on one narrow kind of non-invoice PDF. **The data is too
+small to trust**: 315 files from 97 templates, the test set has 106 files from 27 templates, and
+three classes (MINIMUM, BASIC-WL, BASIC) have no test file at all. Nothing is switched on.
+
+Run: `ml/.venv/Scripts/python ml/dataset.py` then `ml/.venv/Scripts/python ml/train.py`
+(ml/README.md). Numbers below are copied from `ml/results.json`; `tests/test_ml.py` fails if they
+differ. Data: [ml/DATASHEET.md](../ml/DATASHEET.md).
+
+Test files per class: UBL 42, CII 28, EN16931 10, EXTENDED 5, PDF no XML 10, not invoice 11; MINIMUM, BASIC-WL, BASIC 0.
+Macro-F1 is over the classes present in the test set; the 95 % interval is a bootstrap over test
+files (106 files, 2,000 resamples), so it ignores that files of one template are alike and is
+too narrow.
+
+| Method | Macro-F1 | 95 % CI | UBL | CII | EN16931 | EXTENDED | PDF no XML | not invoice |
+|---|---|---|---|---|---|---|---|---|
+| rules (nocap.formats) | 0.801 | 0.745–0.865 | 0.98 | 1.00 | 1.00 | 1.00 | 1.00 | 0.09 |
+| logistic regression, seed 0 | 0.915 | 0.842–0.968 | 1.00 | 1.00 | 0.40 | 1.00 | 1.00 | 1.00 |
+| logistic regression, seed 1 | 0.915 | 0.841–0.969 | 1.00 | 1.00 | 0.40 | 1.00 | 1.00 | 1.00 |
+| logistic regression, seed 2 | 0.915 | 0.839–0.967 | 1.00 | 1.00 | 0.40 | 1.00 | 1.00 | 1.00 |
+| MiniLM + head, seed 0 | 0.879 | 0.784–0.958 | 1.00 | 1.00 | 0.50 | 1.00 | 1.00 | 0.91 |
+| MiniLM + head, seed 1 | 0.879 | 0.781–0.961 | 1.00 | 1.00 | 0.50 | 1.00 | 1.00 | 0.91 |
+| MiniLM + head, seed 2 | 0.800 | 0.762–0.825 | 1.00 | 1.00 | 1.00 | 0.00 | 1.00 | 1.00 |
+
+Recall per class in the last six columns.
+
+- **Rules** are right on every format question except one: they call every PDF without XML a "PDF
+  invoice without XML", so 10 of 11 non-invoice PDFs (FeRD validation reports) are wrong. The one
+  UBL miss is `ubl-truncated.xml`, which is not well-formed; production still sends it to KoSIT.
+- **Logistic regression** (TF-IDF character 3–5-grams, `class_weight=balanced`) gets the
+  non-invoices right but calls 5 of 10 EN 16931 PDFs "CII XML" and 1 "BASIC": the profile is one
+  field, and the rest of the text is the same CII XML. Its three seeds give the same result: the
+  solver is deterministic, so the seed changes nothing.
+- **MiniLM + head** (frozen all-MiniLM-L6-v2, 384→64→9 head, dropout 0.3, AdamW weight decay
+  0.01, early stopping on held-out training groups) confuses EN 16931 and EXTENDED: seeds 0 and 1
+  call 5 of 10 EN 16931 files EXTENDED, seed 2 calls all 5 EXTENDED files EN 16931. The seed
+  changes which class fails, which says the head is not learning the profile.
+- What a model could add: a yes/no "is this PDF an invoice at all" check for files with no XML,
+  next to the rules. It needs real non-invoice uploads to train and test on, which NoCap does not
+  have.

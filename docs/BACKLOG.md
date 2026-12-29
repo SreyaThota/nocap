@@ -80,6 +80,11 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
 - Found in Phase E, built 29 Dec in Phase F: the worker's 10 EUR monthly Claude cap (`DbBudget`,
   table `claude_spend`) and P4-01. The secret check now accepts a key only with `NOCAP_USD_PER_EUR`,
   a cap of at most 10 EUR and a priced model. Not tested with a real key.
+- Phase H, open: a yes/no "is this PDF an invoice at all" check for PDFs without XML is the only
+  place a model could add something (docs/EVAL.md section 4). It needs real non-invoice uploads
+  and real PDF invoices without XML, which NoCap does not have. Not built.
+- Phase H, open: MINIMUM, BASIC-WL and BASIC have 2, 2 and 3 public files and no test file; more
+  public samples are needed before anything can be said about them.
 - Phase G, open: the correction-request agent runs on a fake model only. The API answers with the
   template; a real model needs the monthly cap wired into `nocap.agent.Agent` (today it has its own
   per-draft limit only) and Sreya's decision. Then: 20 real drafts scored in docs/AGENT_REVIEW.md.

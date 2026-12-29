@@ -901,3 +901,20 @@ nothing and nothing leaves the machine.
 What we lose: laptop speed says nothing about server latency; its p50/p95 are not comparable with
 Claude's.
 Revisit when: an open-weight model scores close enough to be a production option.
+
+## 29 Dec 2026: Phase H decisions made while Sreya was away (to confirm or undo)
+
+- **Labels from the source, not the rules.** A file's class comes from where it was published
+  (folder, file name, broken-file recipe), so the rules are measured, not used as the answer key.
+- **Split by template.** Whole origin groups go to test (hash of the group name), so a UBL/CII twin
+  or a broken copy of a test file is never in training. Not stratified: three tiny classes got no
+  test file.
+- **"PDF invoice without XML" is made by stripping the XML from FeRD PDFs.** No public example of
+  the class exists. Documented as a weakness in ml/DATASHEET.md.
+- **ML runs in its own environment** (`ml/.venv`, `ml/requirements.txt`): torch is not added to the
+  backend or its images. Packages: torch (CPU), transformers (to load MiniLM), scikit-learn,
+  mlflow-skinny, numpy. You named PyTorch, MiniLM, scikit-learn and MLflow; transformers and numpy
+  are what those need.
+- **Not served in the worker.** The brief says to switch the model on only if it beats the rules on
+  held-out files. It does not (docs/EVAL.md section 4), so no flag and no torch in the worker.
+
