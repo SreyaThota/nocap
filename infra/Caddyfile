@@ -1,0 +1,27 @@
+# HTTPS in front of the web app. Caddy gets and renews the certificate for NOCAP_DOMAIN itself
+# (Let's Encrypt, over ports 80 and 443) and sends every request on to the web container.
+#
+# - No access log: Caddy writes none unless a `log` directive asks for one, so no visitor IP is kept.
+# - X-Forwarded-For: Caddy ignores what the visitor sent and sets the address it saw itself
+#   (no trusted_proxies here), so nobody can pick their own address for the upload limit.
+# - No admin API: nothing on the server needs to change the configuration while it runs.
+# - site.caddy is infra/caddy/preview.caddy (a password in front of everything) or
+#   infra/caddy/public.caddy, chosen by NOCAP_SITE_MODE. scripts/check_production_secrets.py refuses
+#   "public" while the privacy or imprint page still has a TODO.
+{
+	admin off
+}
+
+(common) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+# For the container's health check only; port 2020 is not published.
+:2020 {
+	respond /caddy-health 200
+}
+
+import /etc/caddy/site.caddy
