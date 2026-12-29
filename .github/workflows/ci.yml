@@ -270,6 +270,10 @@ jobs:
       - name: Smoke test (a real KoSIT accept and reject)
         run: sh scripts/smoke.sh
 
+      # Invoice values carry a random marker; no container's log may contain it (SECURITY.md).
+      - name: No invoice content in any log
+        run: sh scripts/log-leak-check.sh
+
       - name: Container logs
         if: failure()
         run: docker compose logs --no-color
