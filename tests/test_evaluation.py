@@ -47,11 +47,10 @@ from test_samples import TOLERATED_ERRORS  # noqa: E402
 
 from nocap import evaluation  # noqa: E402
 from nocap.claude import DEFAULT_MODEL, MAX_RETRIES, MAX_TOKENS, request_body  # noqa: E402
-from nocap.costs import PRICE_SOURCE, PRICES, PRICES_READ_ON  # noqa: E402
+from nocap.costs import FRAMING_TOKENS, PRICE_SOURCE, PRICES, PRICES_READ_ON, prompt_token_bound  # noqa: E402  # noqa: E402
 from nocap.evaluation import (  # noqa: E402
     CHECKS,
     EXCERPT_CASES,
-    FRAMING_TOKENS,
     REFERENCES,
     EvalError,
     SpendLimit,
@@ -61,7 +60,6 @@ from nocap.evaluation import (  # noqa: E402
     main,
     preview,
     preview_excerpt,
-    prompt_token_bound,
     record,
     record_summary,
     recording_cost_bound,

@@ -39,7 +39,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Protocol, TextIO
+from typing import TYPE_CHECKING, Any, Protocol, TextIO
 
 from nocap import headline
 from nocap.cii import parse_cii
@@ -53,6 +53,9 @@ from nocap.model import Invoice
 from nocap.summary import invoice_summary, specification
 from nocap.ubl import parse_ubl
 from nocap.written import ModelThenReference, Written
+
+if TYPE_CHECKING:  # the worker's database sessions; nothing here loads SQLAlchemy at import
+    from sqlalchemy.orm import Session, sessionmaker
 
 logger = logging.getLogger("nocap.result")
 
@@ -72,15 +75,20 @@ class ApiOff:
         return self.written.explain(finding) if self.written else Explanation.unavailable()
 
 
-def explainer_from_env(env: Mapping[str, str] = os.environ) -> ApiOff | ModelThenReference:
+def explainer_from_env(
+    env: Mapping[str, str] = os.environ, *, sessions: sessionmaker[Session] | None = None
+) -> ApiOff | ModelThenReference:
     """ANTHROPIC_API_KEY set → Claude (model from NOCAP_MODEL); not set → ApiOff. Nothing else turns it on.
 
     Both fall back to the checked written explanations (nocap.written: references for business
     rules, templates for schema/XML errors; references.json `checked`).
 
     The SDK is imported only here, after the key check, so a NoCap without a key never loads it.
-    Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache) and
-    logs one cost line per request (nocap.costs).
+    Claude comes with the explanation cache (file from NOCAP_EXPLANATION_CACHE, nocap.cache), logs
+    one cost line per request (nocap.costs), and always has both limits of nocap.spend: the monthly
+    cap (NOCAP_CLAUDE_CAP_EUR × NOCAP_USD_PER_EUR; SpendSettingsError if they are missing or wrong)
+    and the 24-hour pause after a failed rule. With `sessions` (the worker) both live in the
+    database and hold for every worker; without, they hold for this process only.
     """
     written = Written.from_file()
     key = env.get("ANTHROPIC_API_KEY", "").strip()
@@ -89,9 +97,15 @@ def explainer_from_env(env: Mapping[str, str] = os.environ) -> ApiOff | ModelThe
     from nocap.cache import ExplanationCache
     from nocap.claude import DEFAULT_MODEL, ClaudeExplainer
     from nocap.costs import log_call
+    from nocap.spend import Budget, DbBudget, DbPauses, MemoryBudget, MemoryPauses, Pauses, cap_usd_from_env
 
+    cap = cap_usd_from_env(env)
+    budget: Budget = MemoryBudget(cap) if sessions is None else DbBudget(sessions, cap)
+    pauses: Pauses = MemoryPauses() if sessions is None else DbPauses(sessions)
     model = env.get("NOCAP_MODEL", "").strip() or DEFAULT_MODEL
-    claude = ClaudeExplainer.from_key(key, model=model, cache=ExplanationCache.from_env(env), on_call=log_call)
+    claude = ClaudeExplainer.from_key(
+        key, model=model, cache=ExplanationCache.from_env(env), on_call=log_call, budget=budget, pauses=pauses
+    )
     return ModelThenReference(claude, written)
 
 
@@ -310,7 +324,12 @@ def main(
     if problem := missing_file([args.file]):
         return refuse(parser.prog, problem, err)
     day = args.day or berlin_today()
-    explainer = explainer_from_env(env)
+    from nocap.spend import SpendSettingsError
+
+    try:
+        explainer = explainer_from_env(env)
+    except SpendSettingsError as exc:
+        return refuse(parser.prog, str(exc), err)
     if isinstance(explainer, ApiOff):
         print(API_OFF, file=err)
     try:

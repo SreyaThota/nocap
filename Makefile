@@ -17,6 +17,7 @@
 # make eval      scores the explanation references (self-check) and every recording in data/eval/recorded/,
 #                offline, no API (nocap.evaluation). Recording a model is a manual, paid step:
 #                ANTHROPIC_API_KEY=... NOCAP_MODEL=... python -m nocap.evaluation record --max-usd N OUT.json
+#                Then the model comparison's offline self-test with fake models (nocap.compare; docs/COMPARE_RUN.md).
 #                (from backend/; step by step in docs/FIRST_RUN.md)
 # make lock      regenerate both lock files after editing backend/pyproject.toml. Runs pip-compile
 #                inside the pinned Python 3.12 image, so the pins match CI, not the laptop's Python.
@@ -66,6 +67,7 @@ cost-report:
 
 eval:
 	cd backend && ../.venv/bin/python -m nocap.evaluation
+	cd backend && ../.venv/bin/python -m nocap.compare selftest
 
 lock:
 	docker run --rm -v "$(CURDIR)/backend":/src -w /src $(PYTHON_IMAGE) sh -c '\

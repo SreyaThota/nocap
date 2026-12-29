@@ -1,0 +1,79 @@
+# The alert: once a day, SSH to the server and run scripts/server-health.sh (disk, newest backup,
+# certificate, containers, a real accept and reject through Caddy). A problem fails this workflow,
+# and GitHub emails the owner about the failed run: that email is the alert, no other service.
+# Once a week it also deletes old image versions from GitHub's registry (scripts/ghcr_prune.py),
+# keeping the newest five and the live and previous commits, but only when the repository
+# variable GHCR_PRUNE is "apply"; otherwise it prints what it would delete.
+#
+# Like deploy.yml it does nothing until DEPLOY_HOST, DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS exist.
+# GitHub turns scheduled workflows off after 60 days without a commit; it emails before it does.
+name: monitor
+
+on:
+  schedule:
+    - cron: "41 6 * * *" # daily 06:41 UTC, after the 03:17 backup; not on the hour
+  workflow_dispatch:
+
+permissions: {}
+
+# Its own group: sharing deploy's group would let a queued health check replace a queued deploy.
+# A deploy running at 06:41 can make the smoke check fail once; the next day's run tells.
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write # only for the weekly image cleanup
+    steps:
+      - name: Health check over SSH
+        id: health
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KNOWN" ]; then
+            echo "::notice::Monitor skipped: DEPLOY_HOST, DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS are not all set (docs/DEPLOY.md)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          remote() { ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes "deploy@$HOST" "$@"; }
+          live=$(remote "cat nocap/.deployed 2>/dev/null" || true)
+          previous=$(remote "cat nocap/.deployed.previous 2>/dev/null" || true)
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          remote "cd nocap && sh scripts/server-health.sh"
+      - name: Forget the key
+        if: always()
+        run: rm -f ~/.ssh/deploy
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.health.outputs.go == 'true'
+        with:
+          persist-credentials: false
+      - name: Weekly image cleanup (dry run unless GHCR_PRUNE is "apply")
+        if: steps.health.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIVE: ${{ steps.health.outputs.live }}
+          PREVIOUS: ${{ steps.health.outputs.previous }}
+          MODE: ${{ vars.GHCR_PRUNE }}
+        run: |
+          set -eu
+          if [ "$(date -u +%u)" != 1 ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            echo "Image cleanup runs on Mondays only."
+            exit 0
+          fi
+          apply=""
+          if [ "$MODE" = apply ]; then apply=--apply; fi
+          python3 scripts/ghcr_prune.py "$GITHUB_REPOSITORY_OWNER" --keep 5 \
+            --protect "$LIVE" --protect "$PREVIOUS" $apply

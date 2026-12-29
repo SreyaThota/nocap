@@ -30,9 +30,9 @@ here once, with its old id, so nothing is lost.
 - P2-26: Phase F harness ready: provenance, offline estimate, and capped real-run guard are in
   place. Still pending: owner provides a key, chooses the cap, runs the model eval, and reviews
   failures; no real eval has been made or marked done.
-- P4-01: decided on 10 Dec, not built. A ceiling for explanations that keep failing: after a failed
-  explanation, do not ask about that rule again for 24 hours (docs/DECISIONS.md). Build it before an
-  API key is used on a public server (Phase E).
+- P4-01: decided on 10 Dec, built 29 Dec in Phase F (`backend/nocap/spend.py`, `DbPauses`): after a
+  failed explanation the same rule input is not asked again for 24 hours. Tested with fakes only
+  (`tests/test_spend.py`); never seen with a real model.
 - Found in Phase A, done in Phase C: four validator containers at once made Docker lose one on
   this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The server starts no container
   per upload: the worker asks a KoSIT service that checks one file at a time, and asks once more
@@ -63,15 +63,35 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
 
 ## Before a public server (Phase E)
 
-- Send `/v1` from the load balancer straight to the API and set `FORWARDED_ALLOW_IPS`, so the upload
-  limit counts visitors, not the web server (docs/DECISIONS.md, 10 Dec).
+- ~~Send `/v1` from the load balancer straight to the API and set `FORWARDED_ALLOW_IPS`, so the upload
+  limit counts visitors, not the web server (docs/DECISIONS.md, 10 Dec).~~ Solved another way in
+  Phase E: Caddy replaces `X-Forwarded-For`, web passes it on, the API trusts only web (tested 27 Dec,
+  docs/walkthroughs/E.md).
 - Scan the server and web images as the validator image is scanned.
 - Fill in the privacy and imprint TODOs and have both pages checked.
-- Found in Phase C: no test follows a marker value from the upload through the worker, KoSIT and the
+- Done in Phase E (29 Dec): `scripts/log-leak-check.sh`, run by CI's smoke job, uploads two invoices
+  with a random marker and searches every container's log; it found none (walkthrough E). Without a
+  model key the explanation step uses the written texts, so a Claude call is not in that path yet.
+  The original item: no test follows a marker value from the upload through the worker, KoSIT and the
   explanation and then reads every container's log. The worker and API tests read the log inside the
   test process (`tests/test_worker.py`, `tests/test_api_guard.py`), and only the KoSIT runner's test
   reads a container's log (`tests/test_kosit_runner.py`). Write it before real invoices are uploaded
   to a public server.
+- Found in Phase E, built 29 Dec in Phase F: the worker's 10 EUR monthly Claude cap (`DbBudget`,
+  table `claude_spend`) and P4-01. The secret check now accepts a key only with `NOCAP_USD_PER_EUR`,
+  a cap of at most 10 EUR and a priced model. Not tested with a real key.
+- Phase F, open: the model comparison (`python -m nocap.compare`, docs/COMPARE_RUN.md) has run with
+  fake models only. Sreya runs it once with a key; then EVAL.md section 2 gets its numbers.
+- Phase F, open: the cap converts EUR with a rate Sreya sets by hand (`NOCAP_USD_PER_EUR`). If the rate
+  moves, the cap moves with it until the setting is changed. Nothing fetches a rate.
+- Found in Phase E, mostly done 29 Dec: `.github/workflows/monitor.yml` + `scripts/server-health.sh`
+  check disk, backup age, certificate, containers and a smoke test daily; a failed run emails the
+  owner. Still missing: an alert for rising error rates inside the app. Not run on a real server.
+- Found in Phase E, done 29 Dec (not run for real): the Monday image cleanup in monitor.yml
+  (`scripts/ghcr_prune.py`), a dry run until the repository variable GHCR_PRUNE is "apply".
+- Found in Phase E: `scripts/server-setup.sh` and the deploy over SSH have not run on a real server;
+  the rollback drill ran on the laptop only. Repeat it on the server with a deliberately broken
+  commit on a test branch, dispatched by hand.
 
 ## Sreya's own (Phase B)
 

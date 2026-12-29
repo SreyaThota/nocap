@@ -168,7 +168,7 @@ per request, real prompts are ~1.2k tokens), plus 2,000 for framing and the outp
 instructions Anthropic adds and we can't see (an assumption, not a measured number). Every prompt
 token is priced as a cache write, the dearest input price; every request writes the full 4,096
 output tokens; and every case uses all 3 requests the SDK may make (1 + 2 retries), so 147 per model,
-each billed. Prices are the pinned table of 2026-11-30.
+each billed. Prices are the pinned table of 2026-12-29.
 [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`recording_cost_bound`,
 `FRAMING_TOKENS`), [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`PRICES`). A test
 recomputes every number in this paragraph from the code:
@@ -334,3 +334,70 @@ reasons in the [broken README](../data/broken/README.md#vat-categories-with-a-br
   rule text; these are the hardest to explain without guessing.
 - The references are written by the same team that wrote the guards. Until Sreya has checked them
   (and a native speaker the German), they are a consistency check, not ground truth.
+
+## 2. Model comparison (Phase F)
+
+**Question:** which model should write the explanations, and does a shorter prompt hold up? Three
+models on the same 49 cases, each with two prompt versions, scored the same way.
+
+**Status (2026-12-29): no model has been measured; 0 real API calls.** The harness runs end to end
+with fake models only (`python -m nocap.compare selftest`, in CI). Every number below the fake
+table is empty until Sreya runs [COMPARE_RUN.md](COMPARE_RUN.md) once.
+
+### What is compared
+
+| Role | Model spec | Why this one |
+|---|---|---|
+| frontier | `anthropic:claude-opus-5-6` | the most capable model at a price per answer we can still log |
+| small | `anthropic:claude-haiku-5-5` | the production default (decision of 2026-11-29) |
+| open weights | `local:<model>` (e.g. `local:qwen3:8b` through Ollama) | runs on Sreya's laptop: no sign-up, no bill, no data leaves the machine |
+
+Prompt versions ([`backend/nocap/compare.py`](../backend/nocap/compare.py), `PROMPTS`): `explain-v1`
+(what production sends) and `explain-v1-terse` (the same plus one paragraph asking for one or two
+short sentences per field). The terse one is there because, once the system prompt is cached,
+output tokens are most of the cost.
+
+### What each answer gets
+
+1. The four checks of section 1 (answered, guards, who, grounded).
+2. An LLM judge ([`backend/nocap/judge.py`](../backend/nocap/judge.py), `judge-v1`): four yes/no
+   questions, the same rubric Sreya scores by hand:
+
+```
+1. correct: everything the answer says about the rule agrees with the official rule text or KoSIT
+   message in the input. Nothing in it contradicts the input.
+2. complete: it says what is wrong, why it matters and what to do, in German and in English, and
+   names who should fix it.
+3. grounded: it uses only the rule id, business terms, field names and rule text given in the
+   input. It invents no other rule, field, value, amount, law or deadline.
+4. clear: a small business owner who has never read an e-invoice standard could act on it without
+   asking what a word means.
+```
+
+3. Logged per answer: input, output and cache tokens, cost in USD (the pinned table of
+   2026-12-29, `nocap.costs`), latency. The report gives p50/p95 latency (nearest rank, a value
+   that really occurred) and the share of prompt tokens read from the cache.
+
+The judge is a model too. It is trusted only as far as it agrees with Sreya: `compare sheet` picks
+20 answers spread over every model and prompt (models hidden as A1..A20), Sreya ticks the same four
+questions, and `compare agreement` gives agreement and Cohen's kappa per question. With 20
+answers a kappa is a rough sign, not a measurement to two decimals. When the judge is Opus and
+the answer is Opus, it may favour its own wording; the report names the judge.
+
+### Results
+
+Fake run (`python -m nocap.compare selftest`, 2026-12-29). This tests the harness, **not a model**:
+`fake:reference` answers with the references, `fake:broken` breaks every fifth answer (not JSON) and
+every third `who`. The fake judge says yes to everything, which is exactly why the agreement check exists.
+
+| Model | Prompt | answered | guards | who | grounded | all four | judge |
+|---|---|---|---|---|---|---|---|
+| fake:broken | explain-v1 | 39/49 | 39/49 | 26/49 | 39/49 | 26/49 | 39/39 |
+| fake:reference | explain-v1 | 49/49 | 49/49 | 49/49 | 49/49 | 49/49 | 49/49 |
+
+| Model | Prompt | all four | judge | USD/case | p50 ms | p95 ms | cache read |
+|---|---|---|---|---|---|---|---|
+| claude-opus-5-6 | both | not measured | | | | | |
+| claude-haiku-5-5 | both | not measured | | | | | |
+| local open-weight | both | not measured | | | | | |
+| Judge vs Sreya (20 answers) | | not measured | | | | | |

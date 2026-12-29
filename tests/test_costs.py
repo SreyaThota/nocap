@@ -67,10 +67,11 @@ def record(model: str = HAIKU, **changes: object) -> CallRecord:
 
 class PriceTableTest(unittest.TestCase):
     def test_pinned_to_the_page_on_its_date(self) -> None:
-        # platform.claude.com/docs/en/about-claude/pricing, read 2026-11-30: "All prices are in USD."
+        # platform.claude.com/docs/en/about-claude/pricing, read 2026-11-30 and again 2026-12-29 (Opus 5.6
+        # and Sonnet 5.6 added; the older rows unchanged): "All prices are in USD."
         D = Decimal
         self.assertEqual(PRICE_SOURCE, "https://platform.claude.com/docs/en/about-claude/pricing")
-        self.assertEqual(PRICES_READ_ON, "2026-11-30")
+        self.assertEqual(PRICES_READ_ON, "2026-12-29")
         self.assertEqual(
             PRICES,
             {
@@ -79,6 +80,8 @@ class PriceTableTest(unittest.TestCase):
                     (None, Price(D("0.50"), D("0.625"), D("0.05"), D("2.50"))),
                 ],
                 OPUS: [(None, Price(D("4"), D("5"), D("0.20"), D("20")))],
+                "claude-opus-5-6": [(None, Price(D("4"), D("5"), D("0.20"), D("20")))],
+                "claude-sonnet-5-6": [(None, Price(D("2"), D("2.50"), D("0.10"), D("10")))],
             },
         )
 
@@ -156,7 +159,7 @@ class WiringTest(unittest.TestCase):
         self.assertIsNone(records[1].input_tokens)
 
     def test_env_switch_logs_each_call(self) -> None:
-        wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key"})
+        wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", "NOCAP_USD_PER_EUR": "1.07"})
         assert isinstance(wrapped, ModelThenReference)  # model first, then the written fallback
         claude = wrapped.model
         assert isinstance(claude, ClaudeExplainer)

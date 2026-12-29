@@ -46,6 +46,7 @@ from nocap.result import (
     result_document,
 )
 from nocap.settings import Settings, SettingsError
+from nocap.spend import SpendSettingsError
 from nocap.storage import REPORT_HTML, REPORT_XML, UPLOAD, LocalStorage, Storage
 
 CLAIM_TIMEOUT = timedelta(minutes=10)  # longer than any check; only a crashed worker leaves one this old
@@ -280,7 +281,7 @@ def worker_for(settings: Settings, env: Mapping[str, str]) -> Worker:
         sessions=sessions,
         files=LocalStorage(settings.storage_dir),
         validate=functools.partial(run_kosit_http, url=settings.kosit_url),
-        explainer=explainer_from_env(env),
+        explainer=explainer_from_env(env, sessions=sessions),  # with a key: the cap and pauses in the database
         retention=settings.retention,
     )
 
@@ -301,7 +302,10 @@ def main(argv: list[str], env: Mapping[str, str] = os.environ, *, err: TextIO | 
     except SettingsError as exc:
         return refuse(parser.prog, str(exc), err)
     logs.configure()
-    worker = worker_for(settings, env)
+    try:
+        worker = worker_for(settings, env)
+    except SpendSettingsError as exc:  # a key without a cap that can be worked out: refuse, never run uncapped
+        return refuse(parser.prog, str(exc), err)
     if args.once:
         worker.tidy()
         worker.drain()
