@@ -1,0 +1,7 @@
+{
+  "type": "https://nocap.example/problems/unsupported-language",
+  "title": "Unsupported language",
+  "status": 400,
+  "detail": "Ask for {\"language\": \"de\"} or {\"language\": \"en\"}.",
+  "code": "unsupported_language"
+}

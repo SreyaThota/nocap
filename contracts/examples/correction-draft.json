@@ -1,0 +1,10 @@
+{
+  "language": "de",
+  "subject": "Bitte um eine korrigierte E-Rechnung 123456XX",
+  "body": "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihre E-Rechnung 123456XX vom 04.04.2016. Bei der Prüfung mit dem offiziellen Prüfwerkzeug für XRechnung (KoSIT-Validator) wurden diese Fehler gemeldet:\n\n- BR-DE-15 (BT-10): [BR-DE-15] Das Element \"Buyer reference\" (BT-10) muss übermittelt werden.\n\nDie Texte nach den Regelnummern sind die offiziellen Regeltexte. Bitte senden Sie uns eine korrigierte E-Rechnung. Bis dahin können wir die Rechnung leider nicht weiter bearbeiten.\n\nMit freundlichen Grüßen\n[Buyer name]",
+  "mailto": "mailto:?subject=Bitte%20um%20eine%20korrigierte%20E-Rechnung%20123456XX&body=Sehr%20geehrte%20Damen%20und%20Herren%2C%0A%0Avielen%20Dank%20f%C3%BCr%20Ihre%20E-Rechnung%20123456XX%20vom%2004.04.2016.%20Bei%20der%20Pr%C3%BCfung%20mit%20dem%20offiziellen%20Pr%C3%BCfwerkzeug%20f%C3%BCr%20XRechnung%20%28KoSIT-Validator%29%20wurden%20diese%20Fehler%20gemeldet%3A%0A%0A-%20BR-DE-15%20%28BT-10%29%3A%20%5BBR-DE-15%5D%20Das%20Element%20%22Buyer%20reference%22%20%28BT-10%29%20muss%20%C3%BCbermittelt%20werden.%0A%0ADie%20Texte%20nach%20den%20Regelnummern%20sind%20die%20offiziellen%20Regeltexte.%20Bitte%20senden%20Sie%20uns%20eine%20korrigierte%20E-Rechnung.%20Bis%20dahin%20k%C3%B6nnen%20wir%20die%20Rechnung%20leider%20nicht%20weiter%20bearbeiten.%0A%0AMit%20freundlichen%20Gr%C3%BC%C3%9Fen%0A%5BBuyer%20name%5D",
+  "source": "template",
+  "cited_rules": [
+    "BR-DE-15"
+  ]
+}

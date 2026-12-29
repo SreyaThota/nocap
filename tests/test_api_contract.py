@@ -59,6 +59,8 @@ ERRORS = (
     "error-rate-limited.json",
     "error-result-not-ready.json",
     "error-unsupported-type.json",
+    "error-nothing-to-ask.json",
+    "error-unsupported-language.json",
 )
 
 
@@ -278,6 +280,7 @@ class WholeContractTest(Running):
             "check-status-validating.json",
             "check-status-failed.json",
             "checks-list.json",
+            "correction-draft.json",  # tests/test_agent.py: the server answers exactly this
         }
         self.assertEqual({p.name for p in EXAMPLES.glob("*.json")}, covered)
 

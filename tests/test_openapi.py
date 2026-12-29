@@ -38,6 +38,7 @@ OPERATIONS = {
     ("get", "/v1/checks/{check_id}/result"),
     ("get", "/v1/checks/{check_id}/report"),
     ("get", "/v1/checks/{check_id}/export"),
+    ("post", "/v1/checks/{check_id}/correction-request"),
 }
 HTTP_METHODS = {"get", "put", "post", "delete", "patch", "head", "options", "trace"}
 
@@ -116,7 +117,7 @@ class OpenApiDocumentTest(unittest.TestCase):
 
     def test_version_and_operations(self) -> None:
         self.assertEqual(self.spec["openapi"], "3.1.0")
-        self.assertEqual(self.spec["info"]["version"], "0.1.6")
+        self.assertEqual(self.spec["info"]["version"], "0.1.7")
         operations = {
             (method, path) for path, item in self.spec["paths"].items() for method in item if method in HTTP_METHODS
         }

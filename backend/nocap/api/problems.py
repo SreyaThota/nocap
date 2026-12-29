@@ -42,6 +42,16 @@ def result_not_ready(detail: str = "The check is still running. Fetch the result
     return Problem(409, "result_not_ready", "Result not ready", detail)
 
 
+def nothing_to_ask() -> Problem:
+    detail = "KoSIT reported no error to ask the sender about."
+    return Problem(409, "nothing_to_ask", "Nothing to ask the sender about", detail)
+
+
+def unsupported_language() -> Problem:
+    detail = 'Ask for {"language": "de"} or {"language": "en"}.'
+    return Problem(400, "unsupported_language", "Unsupported language", detail)
+
+
 def unsupported_type() -> Problem:
     detail = "Upload an XRechnung (.xml) or a ZUGFeRD/Factur-X invoice (.pdf)."
     return Problem(415, "unsupported_type", "Unsupported file type", detail)
