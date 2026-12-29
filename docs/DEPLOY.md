@@ -103,6 +103,8 @@ first, so a missing password or a public site with unfinished legal pages cannot
 10. **Backup check, once.** On the server, as `deploy`:
     `cd ~/nocap && sh scripts/backup.sh && sh scripts/restore-test.sh`. Both must end with "done" /
     "passed".
+    Then Actions → monitor → Run workflow: it must end green ("server health: all checks OK"), and
+    check that GitHub emails you about failed workflow runs (section Monitoring).
 11. **24-hour deletion check, once:** the section of that name below.
 12. **Legal pages, then public.** Fill in the privacy and imprint TODOs (including the backup
     sentence under "Backups" below) and have them, the retention and backup periods, the host region
@@ -222,17 +224,39 @@ All real secrets live only in the server's `.env` (chmod 600) and in GitHub secr
 
 ## Monitoring
 
-What exists: GitHub emails you when a deploy fails; every service has a health check and Docker
-restarts it; `~/backup.log` shows the last backup. What does **not** exist yet: an alert for a missed
-backup, a full disk, an expiring certificate or rising errors. Until it does, look at `ps`,
-`df -h /` and `~/backup.log` once a week (docs/BACKLOG.md).
+`.github/workflows/monitor.yml` runs every day at 06:41 UTC (or by hand: Actions → monitor → Run
+workflow). It logs in with the deploy key and runs `sh scripts/server-health.sh`, which checks:
+
+| Check | Problem when |
+|---|---|
+| disk | the root disk is 80 % full or more |
+| backup | the newest `backups/<epoch>.dump` in the bucket is 26 hours old or older, or none can be read |
+| cert | the certificate Caddy serves expires within 14 days (Caddy renews at 30, so renewal is failing) |
+| services | a container is not running or not healthy |
+| smoke | the real accept and reject through Caddy fails |
+
+A problem fails the workflow, and GitHub emails you about the failed run: that email is the alert.
+Make sure GitHub → Settings → Notifications → Actions sends failed workflows by email. Run the same
+check by hand on the server: `cd nocap && sh scripts/server-health.sh`.
+
+Not covered: rising error rates inside the app, and anything between two daily runs. GitHub turns a
+scheduled workflow off after 60 days without a commit to the repository (it emails first); a
+commit or "Enable workflow" turns it back on.
+
+Image cleanup: on Mondays the same workflow lists old image versions in GitHub's registry and
+keeps the newest five plus the live and previous commits (`scripts/ghcr_prune.py`). It only
+prints what it would delete until you set the repository variable `GHCR_PRUNE` to `apply`
+(Settings → Secrets and variables → Actions → Variables). Read one dry run's output first. Not
+tested against the real registry: whether GitHub's own token may delete versions of a
+user-owned package depends on the package's settings ("Manage Actions access": give this
+repository the Admin role).
 
 ## Cost
 
 Lightsail 4 GB: about 22 EUR a month, which includes the static IP, 80 GB disk and 4 TB transfer
 (AWS price list, 26 Dec 2026, at 1.0704 USD per EUR). S3 for one small dump a day: cents. GHCR: check
 GitHub's current Packages storage pricing before the first deploy; every deployed commit adds three
-images, so old versions should be deleted from time to time (docs/BACKLOG.md). Domain: whatever the
+images; the Monday cleanup in monitor.yml keeps the newest five once you switch it on (Monitoring). Domain: whatever the
 registrar charges. The budget alert (step 2) is the guard; the Claude cap (step 13) the second.
 Any spending decision is the owner's.
 

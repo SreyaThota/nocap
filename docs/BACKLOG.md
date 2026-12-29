@@ -69,7 +69,10 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
   docs/walkthroughs/E.md).
 - Scan the server and web images as the validator image is scanned.
 - Fill in the privacy and imprint TODOs and have both pages checked.
-- Found in Phase C: no test follows a marker value from the upload through the worker, KoSIT and the
+- Done in Phase E (29 Dec): `scripts/log-leak-check.sh`, run by CI's smoke job, uploads two invoices
+  with a random marker and searches every container's log; it found none (walkthrough E). Without a
+  model key the explanation step uses the written texts, so a Claude call is not in that path yet.
+  The original item: no test follows a marker value from the upload through the worker, KoSIT and the
   explanation and then reads every container's log. The worker and API tests read the log inside the
   test process (`tests/test_worker.py`, `tests/test_api_guard.py`), and only the KoSIT runner's test
   reads a container's log (`tests/test_kosit_runner.py`). Write it before real invoices are uploaded
@@ -77,10 +80,11 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
 - Found in Phase E: the worker's 10 EUR monthly Claude cap and P4-01 are not built. Until they are,
   `scripts/check_production_secrets.py` refuses any `ANTHROPIC_API_KEY` on the server
   (`CLAUDE_CAP_BUILT = False`).
-- Found in Phase E: no alert for a missed backup, a disk above 80 %, an expiring certificate or rising
-  errors. GitHub's email on a failed deploy is the only alert.
-- Found in Phase E: every deployed commit adds three images to GHCR. Delete old versions (keep the
-  last few for rollback), by hand or with a scheduled job.
+- Found in Phase E, mostly done 29 Dec: `.github/workflows/monitor.yml` + `scripts/server-health.sh`
+  check disk, backup age, certificate, containers and a smoke test daily; a failed run emails the
+  owner. Still missing: an alert for rising error rates inside the app. Not run on a real server.
+- Found in Phase E, done 29 Dec (not run for real): the Monday image cleanup in monitor.yml
+  (`scripts/ghcr_prune.py`), a dry run until the repository variable GHCR_PRUNE is "apply".
 - Found in Phase E: `scripts/server-setup.sh` and the deploy over SSH have not run on a real server;
   the rollback drill ran on the laptop only. Repeat it on the server with a deliberately broken
   commit on a test branch, dispatched by hand.

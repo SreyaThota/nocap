@@ -156,6 +156,46 @@ missing settings and an empty dump are refused.
 to CI`, 137 s. A first run while the production stack was still busy took 246 s and had one failure:
 `test_security_doc.test_ci_never_gets_a_key` forbade any secret in any workflow (see the next section).
 
+## Added on 29 Dec: alerts, image cleanup, log leak check
+
+**Daily health check** (`scripts/server-health.sh`, run over SSH by `.github/workflows/monitor.yml`).
+It checks disk, the age of the newest backup in the bucket, the certificate, every container and a
+real accept and reject through Caddy, and fails the workflow on any problem. Why this way: GitHub
+already emails the owner when a workflow fails, so the alert needs no new service or sign-up.
+
+**Image cleanup** (`scripts/ghcr_prune.py`, Mondays in monitor.yml). Keeps the newest five image
+versions plus the live and previous commits and deletes the rest, but only prints what it would do
+until the repository variable `GHCR_PRUNE` is `apply`. Why: deleting is the one step here that
+cannot be undone, so you see one dry run before it does anything.
+
+**Log leak check** (`scripts/log-leak-check.sh`, in CI's smoke job). Uploads two invoices with a
+random marker in the buyer name, invoice number and (broken file) currency, then searches every
+container's log for it. Why: SECURITY.md promises no invoice content in logs, and until now no test
+read the real containers' logs after a real upload.
+
+Checks, run on 29 Dec on this laptop:
+
+- `python -m unittest test_server_health` (in tests/): 5 tests OK (disk under/over the limit; a
+  3-hour-old backup OK; none, or only a 27-hour-old one, is a problem; a bucket it cannot read is a
+  problem, not a pass; every check runs after a problem).
+- `python -m unittest test_ghcr_prune`: 6 tests OK (newest and protected kept; dry run sends only
+  GETs; apply deletes exactly the chosen version in each of the three images; `--keep 1` refused).
+- `docker compose up -d --wait` then `sh scripts/log-leak-check.sh`:
+
+  ```
+  checks finished: valid file done, broken file done
+  searched 947 log lines from every service for the marker
+  log leak check passed: no log line contains the invoice values
+  ```
+
+  The first try reported "a check did not finish": a check can only be read with the cookie of the
+  browser that uploaded it, and the script had none. Fixed with a cookie jar. To make sure the marker
+  really went through, a hand upload of the same broken file showed the marker in the result (buyer
+  name and currency) and KoSIT's BR-CL-04 for the currency: the values reached KoSIT and came back,
+  and still no log had them.
+- Not run: `server-health.sh`'s cert, services and smoke checks (they need the production stack
+  behind Caddy with a real domain), monitor.yml itself, and any deletion in GitHub's registry.
+
 ## Choices I made that you did not decide
 
 All in [DECISIONS.md](../DECISIONS.md), 27 Dec:
@@ -172,6 +212,9 @@ All in [DECISIONS.md](../DECISIONS.md), 27 Dec:
   (server address, SSH key, host key, GitHub's token); no workflow may name a Claude or AWS key.
 - The Claude cap in the worker and P4-01 are **not built** in this phase: your list for this run did
   not include them. Instead the secret check refuses any Claude key on the server.
+- 29 Dec: the alert is a failed GitHub workflow (an email), not a paid monitoring service; image
+  cleanup keeps 5 versions and starts as a dry run; monitor.yml has its own concurrency group, so it
+  can never replace a queued deploy.
 
 ## Not done
 
@@ -181,9 +224,9 @@ All in [DECISIONS.md](../DECISIONS.md), 27 Dec:
 - The rollback drill ran on the laptop, not on the server through GitHub Actions.
 - The 24-hour deletion check on the live server (DEPLOY.md) is not done.
 - The worker's 10 EUR monthly cap and P4-01 (backlog).
-- No alert for a missed backup, a full disk or an expiring certificate (backlog).
+- monitor.yml and server-health.sh have not run on a server; no alert for rising error rates in the app.
 - Privacy and imprint pages: TODOs left as they are, as you asked; they need the 48-hour backup sentence.
-- Old images in GHCR are never deleted (backlog).
+- Image cleanup is a dry run until you set `GHCR_PRUNE=apply`; never run against the real registry.
 
 ## Interview questions
 
