@@ -40,6 +40,7 @@ HELP = {
     "nocap.timing": [["--help"], ["-h"]],
     "nocap.db": [["--help"], ["-h"]],
     "nocap.worker": [["--help"], ["-h"]],
+    "nocap.compare": [["--help"], ["-h"]],
 }
 
 USAGE_ERRORS = {
@@ -60,6 +61,14 @@ USAGE_ERRORS = {
     "nocap.timing": [[], ["--nope", "x.xml"], [f"{GONE}/invoice.xml"], [GONE]],
     "nocap.db": [["--nope"], ["head"]],
     "nocap.worker": [["--nope"], ["twice"]],
+    "nocap.compare": [
+        ["--nope"],
+        ["run", "--nope", "x.jsonl"],
+        ["run", "--max", "1", "x.jsonl"],  # never taken for --max-usd
+        ["run", f"{GONE}/run.jsonl"],
+        ["report", f"{GONE}/run.jsonl"],
+        ["judge", "--real", "--max-usd", "1", f"{GONE}/run.jsonl"],
+    ],
 }
 
 
