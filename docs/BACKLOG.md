@@ -80,6 +80,11 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
 - Found in Phase E, built 29 Dec in Phase F: the worker's 10 EUR monthly Claude cap (`DbBudget`,
   table `claude_spend`) and P4-01. The secret check now accepts a key only with `NOCAP_USD_PER_EUR`,
   a cap of at most 10 EUR and a priced model. Not tested with a real key.
+- Phase G, open: the correction-request agent runs on a fake model only. The API answers with the
+  template; a real model needs the monthly cap wired into `nocap.agent.Agent` (today it has its own
+  per-draft limit only) and Sreya's decision. Then: 20 real drafts scored in docs/AGENT_REVIEW.md.
+- Phase G, open: the result has no e-mail address for the sender (BT-43 is not in the contract), so
+  the mailto link has no recipient; the user adds it.
 - Phase F, open: the model comparison (`python -m nocap.compare`, docs/COMPARE_RUN.md) has run with
   fake models only. Sreya runs it once with a key; then EVAL.md section 2 gets its numbers.
 - Phase F, open: the cap converts EUR with a rate Sreya sets by hand (`NOCAP_USD_PER_EUR`). If the rate

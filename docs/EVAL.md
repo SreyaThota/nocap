@@ -401,3 +401,19 @@ every third `who`. The fake judge says yes to everything, which is exactly why t
 | claude-haiku-5-5 | both | not measured | | | | | |
 | local open-weight | both | not measured | | | | | |
 | Judge vs Sreya (20 answers) | | not measured | | | | | |
+
+## 3. Correction-request drafts (Phase G)
+
+**Question:** is the email NoCap drafts correct, complete and polite enough to send as it is?
+
+**Status (2026-12-29): not scored. No model has written a draft.** [AGENT_REVIEW.md](AGENT_REVIEW.md)
+holds 20 drafts for 20 broken files from data/broken (the first 20 in cases.json with errors). They
+come from the template through the fake model, so they measure the template, not a model. The
+checks every draft must pass before it is shown (names every reported error and no other rule,
+placeholders only, "Sie") pass for both languages on every broken file with errors
+(`tests/test_agent.py`, `test_the_template_passes_its_own_checks_for_every_broken_file`).
+
+| Date | Drafts from | correct | complete | polite | would send as-is |
+|---|---|---|---|---|---|
+| — | template (fake model) | not scored | | | |
+| — | a real model | not run | | | |
