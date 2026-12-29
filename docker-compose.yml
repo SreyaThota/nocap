@@ -90,6 +90,8 @@ services:
       KOSIT_VALIDATOR_URL: http://kosit:8080
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       NOCAP_MODEL: ${NOCAP_MODEL:-}
+      NOCAP_CLAUDE_CAP_EUR: ${NOCAP_CLAUDE_CAP_EUR:-}
+      NOCAP_USD_PER_EUR: ${NOCAP_USD_PER_EUR:-}
     volumes:
       - uploads:/data/uploads
       - cache:/data/cache # explanations already paid for survive a new container

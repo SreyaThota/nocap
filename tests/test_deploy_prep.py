@@ -99,10 +99,24 @@ class ProductionComposeTest(unittest.TestCase):
                 self.assertTrue(secret_check.validate(valid_env(POSTGRES_PASSWORD=password)))
         self.assertTrue(secret_check.validate(valid_env(ANTHROPIC_API_KEY="replace-me-placeholder-api-key")))
 
-    def test_no_claude_key_is_accepted_before_the_monthly_cap_exists(self) -> None:
-        self.assertFalse(secret_check.CLAUDE_CAP_BUILT)
-        errors = secret_check.validate(valid_env(ANTHROPIC_API_KEY="sk-" + "x" * 40))
-        self.assertTrue(any("P4-01" in error for error in errors), errors)
+    def test_a_claude_key_needs_a_cap_the_worker_can_count(self) -> None:
+        self.assertTrue(secret_check.CLAUDE_CAP_BUILT)
+        key = "sk-" + "x" * 40
+        self.assertEqual(secret_check.validate(valid_env(ANTHROPIC_API_KEY=key, NOCAP_USD_PER_EUR="1.07")), [])
+        refused = [
+            {"ANTHROPIC_API_KEY": key},  # no exchange rate
+            {"ANTHROPIC_API_KEY": key, "NOCAP_USD_PER_EUR": "1.07", "NOCAP_CLAUDE_CAP_EUR": "50"},
+            {"ANTHROPIC_API_KEY": key, "NOCAP_USD_PER_EUR": "1.07", "NOCAP_MODEL": "some-other-model"},
+        ]
+        for changes in refused:
+            with self.subTest(changes=changes):
+                self.assertTrue(secret_check.validate(valid_env(**changes)))
+
+    def test_the_priced_models_match_the_price_table(self) -> None:
+        sys.path.insert(0, str(ROOT / "backend"))
+        from nocap.costs import PRICES
+
+        self.assertEqual(set(secret_check.PRICED_MODELS), set(PRICES))
 
     def test_preview_mode_needs_a_login_and_a_domain(self) -> None:
         for name in ("NOCAP_DOMAIN", "NOCAP_PREVIEW_USER", "NOCAP_PREVIEW_HASH"):
