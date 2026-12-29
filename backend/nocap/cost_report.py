@@ -64,6 +64,8 @@ def totals(calls: Iterable[dict[str, Any]]) -> dict[str, ModelTotals]:
         if call.get("outcome") == "cached":
             t.cached += 1
             continue
+        if call.get("outcome") in ("capped", "paused"):  # nothing sent: counted in outcomes only
+            continue
         t.requests += 1
         t.ms.append(int(call.get("ms") or 0))
         t.input_tokens += call.get("input_tokens") or 0

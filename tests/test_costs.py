@@ -159,7 +159,7 @@ class WiringTest(unittest.TestCase):
         self.assertIsNone(records[1].input_tokens)
 
     def test_env_switch_logs_each_call(self) -> None:
-        wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key"})
+        wrapped = explainer_from_env({"ANTHROPIC_API_KEY": "sk-test-key", "NOCAP_USD_PER_EUR": "1.07"})
         assert isinstance(wrapped, ModelThenReference)  # model first, then the written fallback
         claude = wrapped.model
         assert isinstance(claude, ClaudeExplainer)

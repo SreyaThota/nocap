@@ -168,7 +168,7 @@ per request, real prompts are ~1.2k tokens), plus 2,000 for framing and the outp
 instructions Anthropic adds and we can't see (an assumption, not a measured number). Every prompt
 token is priced as a cache write, the dearest input price; every request writes the full 4,096
 output tokens; and every case uses all 3 requests the SDK may make (1 + 2 retries), so 147 per model,
-each billed. Prices are the pinned table (nocap.costs, read 2026-12-29).
+each billed. Prices are the pinned table of 2026-12-29.
 [`backend/nocap/evaluation.py`](../backend/nocap/evaluation.py) (`recording_cost_bound`,
 `FRAMING_TOKENS`), [`backend/nocap/costs.py`](../backend/nocap/costs.py) (`PRICES`). A test
 recomputes every number in this paragraph from the code:

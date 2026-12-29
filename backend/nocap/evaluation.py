@@ -59,6 +59,7 @@ from pydantic import ValidationError
 
 from nocap import atomic
 from nocap.cli import Parser, missing_file, missing_folder, parse, refuse
+from nocap.costs import FRAMING_TOKENS, prompt_token_bound  # noqa: F401  (FRAMING_TOKENS: used by tests)
 from nocap.explanation import ExplanationDraft
 from nocap.guards import GUARDS_VERSION, check
 from nocap.prompt import PROMPT_VERSION, PromptInput
@@ -578,19 +579,8 @@ def preview_excerpt(cases: list[Case], model: str, ids: Iterable[str] = EXCERPT_
     return "\n".join(lines) + "\n"
 
 
-# The most recording one model can cost, known before any key exists. Not a measurement: every
-# step rounds up. Tokens can't be counted without the API (the token-count endpoint needs a key), so:
-# - prompt tokens ≤ UTF-8 bytes of the request body as JSON (a token is at least one byte; the JSON
-#   adds keys, quotes and escapes on top), plus FRAMING_TOKENS for what Anthropic adds that we can't
-#   see (message framing, the instructions for the output schema). That allowance is an assumption.
-# - every prompt token is priced as a cache write, the dearest input price;
-# - every request writes MAX_TOKENS of output, and every case uses all 1 + MAX_RETRIES requests
-#   (record keeps the first answer, so production's second attempt never happens here).
-FRAMING_TOKENS = 2_000
-
-
-def prompt_token_bound(body: Mapping[str, Any]) -> int:
-    return len(json.dumps(body, ensure_ascii=False).encode("utf-8")) + FRAMING_TOKENS
+# The most recording one model can cost, known before any key exists: nocap.costs explains the
+# bound (prompt_token_bound, FRAMING_TOKENS); the worker's monthly cap uses the same one.
 
 
 def case_cost_bound(case: Case, model: str) -> Decimal:
