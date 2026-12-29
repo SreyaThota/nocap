@@ -83,8 +83,9 @@ first, so a missing password or a public site with unfinished legal pages cannot
      signs), and `NOCAP_SMOKE_AUTH='<name>:<password>'` for the deploy's smoke test.
    - `NOCAP_IMAGES=ghcr.io/sreyathota/nocap` (lower case).
    - `NOCAP_BACKUP_BUCKET`, `NOCAP_BACKUP_KEY_ID`, `NOCAP_BACKUP_SECRET` from step 5.
-   - `ANTHROPIC_API_KEY` stays **empty**. The secret check refuses any key until the worker's 10 EUR
-     monthly cap and the 24-hour pause after a failed explanation (P4-01) are built.
+   - `ANTHROPIC_API_KEY` stays **empty** until you decide to switch explanations on. With a key, the
+     secret check also requires `NOCAP_USD_PER_EUR` (USD for one EUR) and a `NOCAP_CLAUDE_CAP_EUR` of
+     at most 10 (empty = 10); the worker refuses to start without them.
 8. **GitHub secrets** (repository → Settings → Secrets and variables → Actions → New repository secret):
    - `DEPLOY_HOST` — the static IP.
    - `DEPLOY_SSH_KEY` — the whole private key file `nocap-deploy` (then delete it from your laptop,

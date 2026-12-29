@@ -30,9 +30,9 @@ here once, with its old id, so nothing is lost.
 - P2-26: Phase F harness ready: provenance, offline estimate, and capped real-run guard are in
   place. Still pending: owner provides a key, chooses the cap, runs the model eval, and reviews
   failures; no real eval has been made or marked done.
-- P4-01: decided on 10 Dec, not built. A ceiling for explanations that keep failing: after a failed
-  explanation, do not ask about that rule again for 24 hours (docs/DECISIONS.md). Build it before an
-  API key is used on a public server (Phase E).
+- P4-01: decided on 10 Dec, built 29 Dec in Phase F (`backend/nocap/spend.py`, `DbPauses`): after a
+  failed explanation the same rule input is not asked again for 24 hours. Tested with fakes only
+  (`tests/test_spend.py`); never seen with a real model.
 - Found in Phase A, done in Phase C: four validator containers at once made Docker lose one on
   this laptop ("unexpected EOF", exit 125; docs/FAILURES.md, 8 Dec). The server starts no container
   per upload: the worker asks a KoSIT service that checks one file at a time, and asks once more
@@ -77,9 +77,13 @@ without vitest: lint, types and the browser tests, no separate unit test runner.
   test process (`tests/test_worker.py`, `tests/test_api_guard.py`), and only the KoSIT runner's test
   reads a container's log (`tests/test_kosit_runner.py`). Write it before real invoices are uploaded
   to a public server.
-- Found in Phase E: the worker's 10 EUR monthly Claude cap and P4-01 are not built. Until they are,
-  `scripts/check_production_secrets.py` refuses any `ANTHROPIC_API_KEY` on the server
-  (`CLAUDE_CAP_BUILT = False`).
+- Found in Phase E, built 29 Dec in Phase F: the worker's 10 EUR monthly Claude cap (`DbBudget`,
+  table `claude_spend`) and P4-01. The secret check now accepts a key only with `NOCAP_USD_PER_EUR`,
+  a cap of at most 10 EUR and a priced model. Not tested with a real key.
+- Phase F, open: the model comparison (`python -m nocap.compare`, docs/COMPARE_RUN.md) has run with
+  fake models only. Sreya runs it once with a key; then EVAL.md section 2 gets its numbers.
+- Phase F, open: the cap converts EUR with a rate Sreya sets by hand (`NOCAP_USD_PER_EUR`). If the rate
+  moves, the cap moves with it until the setting is changed. Nothing fetches a rate.
 - Found in Phase E, mostly done 29 Dec: `.github/workflows/monitor.yml` + `scripts/server-health.sh`
   check disk, backup age, certificate, containers and a smoke test daily; a failed run emails the
   owner. Still missing: an alert for rising error rates inside the app. Not run on a real server.

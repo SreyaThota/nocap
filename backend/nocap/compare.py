@@ -478,9 +478,7 @@ def _money_gate(specs: list[str], args: argparse.Namespace, env: Mapping[str, st
     return None
 
 
-def main(
-    argv: list[str], env: Mapping[str, str] = os.environ, out: TextIO = sys.stdout, err: TextIO = sys.stderr
-) -> int:
+def build_parser() -> Parser:
     parser = Parser(
         "python -m nocap.compare",
         "Compare models and prompt versions on the 49 eval cases (docs/EVAL.md section 2). "
@@ -510,6 +508,13 @@ def main(
     made.append(sub.add_parser("selftest", allow_abbrev=False))
     for p in made:  # one plain line for a mistake, as every nocap tool (nocap.cli)
         p.error = parser.error  # type: ignore[method-assign]  # sub-parsers answer like the main one
+    return parser
+
+
+def main(
+    argv: list[str], env: Mapping[str, str] = os.environ, out: TextIO = sys.stdout, err: TextIO = sys.stderr
+) -> int:
+    parser = build_parser()
     args = parse(parser, argv)
     if isinstance(args, int):
         return args

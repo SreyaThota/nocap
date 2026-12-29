@@ -104,7 +104,9 @@ class ProviderTest(unittest.TestCase):
         self.assertIsNotNone(reply.error)
 
     def test_specs(self) -> None:
-        self.assertEqual(provider_from_spec("local:m", {}).base_url, "http://127.0.0.1:11434/v1")  # type: ignore[attr-defined]
+        local = provider_from_spec("local:m", {})
+        assert isinstance(local, OpenAICompatibleProvider)
+        self.assertEqual(local.base_url, "http://127.0.0.1:11434/v1")
         for bad in ("anthropic", "nope:m", "anthropic:claude-haiku-5-5"):  # the last: no key
             with self.subTest(spec=bad), self.assertRaises(ValueError):
                 provider_from_spec(bad, {})
@@ -177,7 +179,7 @@ class RunTest(unittest.TestCase):
                 {},
                 "ANTHROPIC_API_KEY",
             ),
-            (["judge", "x.jsonl"], {"ANTHROPIC_API_KEY": "k"}, "--real"),
+            (["judge", str(ROOT / "docs" / "EVAL.md")], {"ANTHROPIC_API_KEY": "k"}, "--real"),
         ]
         for argv, env, word in cases:
             with self.subTest(argv=argv):
@@ -185,6 +187,23 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(compare.main(argv, env=env, out=io.StringIO(), err=err), 2)
                 self.assertIn(word, err.getvalue())
         self.assertNotIn("anthropic", vars(compare))
+
+
+class RunDocTest(unittest.TestCase):
+    def test_every_command_in_the_run_guide_parses(self) -> None:
+        text = (ROOT / "docs" / "COMPARE_RUN.md").read_text(encoding="utf-8")
+        lines = [ln.split("-m nocap.compare ", 1)[1] for ln in text.splitlines() if "-m nocap.compare " in ln]
+        self.assertGreaterEqual(len(lines), 8)
+        for line in lines:
+            with self.subTest(line=line):
+                args = compare.build_parser().parse_args(line.split())
+                for spec in getattr(args, "models", "").split(",") + [getattr(args, "judge", "")]:
+                    if spec:
+                        self.assertIn(spec.split(":")[0], ("anthropic", "local", "fake"))
+                if args.command in ("run", "judge") and "anthropic:" in (
+                    getattr(args, "models", "") + getattr(args, "judge", "")
+                ):
+                    self.assertTrue(args.real and args.max_usd, line)
 
 
 class CountingFake:
